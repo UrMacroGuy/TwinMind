@@ -1,0 +1,18 @@
+node_modules/
+out/
+dist/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+*.local
+.vite/
+
+Recycle Bin - Shortcut.lnk
+*.lnk
+TwinMind-License-Keys.txt

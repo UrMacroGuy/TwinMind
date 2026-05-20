@@ -1,0 +1,84 @@
+export interface TraitScore {
+  value: number           // 0.0–1.0 (higher = more of the trait)
+  confidence: number      // 0.0–1.0
+  evidenceCount: number
+  lastUpdated: number     // unix ms
+  topEvidenceIds: string[]
+}
+
+export interface PersonalityTraits {
+  analyticalVsImpulsive: TraitScore  // 1 = highly analytical, 0 = highly impulsive
+  optimism: TraitScore               // 1 = highly optimistic
+  riskTolerance: TraitScore          // 1 = high risk tolerance
+  socialTendency: TraitScore         // 1 = extroverted
+  consistency: TraitScore            // 1 = very consistent
+  curiosity: TraitScore              // 1 = highly curious
+  discipline: TraitScore             // 1 = highly disciplined
+  creativity: TraitScore             // 1 = highly creative
+}
+
+export interface MotivationDriver {
+  id: string
+  label: string
+  description: string
+  strength: number        // 0.0–1.0
+  evidenceIds: string[]
+}
+
+export interface BehaviorPattern {
+  id: string
+  title: string
+  description: string
+  frequency: number       // occurrences per month (estimated)
+  firstSeen: number       // unix ms
+  lastSeen: number
+  evidenceIds: string[]
+  tags: string[]
+  type: 'recurring' | 'cycle' | 'trigger' | 'tendency'
+}
+
+export interface BlindSpot {
+  id: string
+  title: string
+  description: string
+  type: 'repeated_mistake' | 'ignored_pattern' | 'self_contradiction' | 'bias' | 'cycle'
+  severity: number        // 0.0–1.0
+  evidenceIds: string[]
+  evidenceQuotes?: string[]  // key quotes from EvidenceLinker
+  detectedAt: number
+}
+
+export interface ThinkingStyleScore {
+  style: string
+  score: number     // 0.0–1.0, relative to dominant style
+  description: string
+}
+
+export interface ThinkingStyle {
+  dominant: string
+  styles: ThinkingStyleScore[]
+  confidence: number
+  evidenceIds: string[]
+}
+
+export interface TwinProfile {
+  id: string
+  personalityTraits: PersonalityTraits
+  behaviorPatterns: BehaviorPattern[]
+  motivationDrivers: MotivationDriver[]
+  blindSpots: BlindSpot[]
+  growthScore: number     // 0–100
+  evidenceCount: number
+  confidence: number      // overall twin confidence 0–1
+  updatedAt: number
+}
+
+export interface Insight {
+  id: string
+  title: string
+  body: string
+  type: 'pattern' | 'growth' | 'risk' | 'strength' | 'prediction'
+  confidence: number
+  evidenceIds: string[]
+  createdAt: number
+}
