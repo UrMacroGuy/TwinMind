@@ -287,6 +287,7 @@ export class InferenceEngine {
     const traitConfidences = Object.values(traits).map(t => t.confidence)
     const avgConfidence = traitConfidences.reduce((a, b) => a + b, 0) / traitConfidences.length
     const volumeBonus = Math.min(memories.length / 100, 0.2)
-    return Math.min(avgConfidence + volumeBonus, 1)
+    // Hard cap at 0.98 — the twin can never be "certain"; there's always unknown data
+    return Math.min(avgConfidence + volumeBonus, 0.98)
   }
 }

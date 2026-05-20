@@ -1,4 +1,5 @@
 import { ReactNode, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 
@@ -26,7 +27,10 @@ export default function Modal({ open, onClose, title, children, width = 'md' }: 
     return () => document.removeEventListener('keydown', handleKey)
   }, [open, onClose])
 
-  return (
+  // Portal to document.body — keeps the modal outside any CSS-transformed
+  // ancestor (Framer Motion layout wrappers), which would otherwise trap
+  // position:fixed children and break backdrop + click handling.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -66,7 +70,7 @@ export default function Modal({ open, onClose, title, children, width = 'md' }: 
           <motion.div
             className={`
               relative z-10 w-full ${widths[width]}
-              bg-[#0d0d0d]/97 border border-white/[0.09] rounded-2xl
+              bg-[#0d0d0d] border border-white/[0.09] rounded-2xl
               shadow-2xl flex flex-col max-h-[88vh]
             `}
             initial={{ opacity: 0, scale: 0.94, y: 14 }}
@@ -117,6 +121,7 @@ export default function Modal({ open, onClose, title, children, width = 'md' }: 
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   )
 }

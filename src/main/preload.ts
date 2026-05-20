@@ -78,7 +78,9 @@ const api = {
     removeNode: (id: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REMOVE_NODE, id),
     rebuild: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REBUILD)
+      ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REBUILD),
+    autoBuild: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.GRAPH_AUTO_BUILD)
   }
 }
 

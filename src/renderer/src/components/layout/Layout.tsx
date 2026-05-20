@@ -12,10 +12,10 @@ const SHORTCUT_ROUTES: Record<string, string> = {
   '2': '/twin',
   '3': '/memories',
   '4': '/future',
-  '5': '/past',
-  '6': '/projects',
-  '7': '/blindspots',
-  '8': '/graph',
+  '5': '/projects',
+  '6': '/blindspots',
+  '7': '/graph',
+  '8': '/guide',
   '9': '/settings',
 }
 
@@ -65,15 +65,19 @@ export default function Layout() {
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden relative z-10">
         <TopBar />
 
-        <main className="flex-1 min-h-0 overflow-hidden">
-          <AnimatePresence mode="wait">
+        <main className="flex-1 min-h-0 overflow-hidden relative">
+          {/* mode="sync" — new route mounts immediately alongside the exiting one.
+              Both pages are absolutely positioned so they overlap in the same space;
+              without absolute, block stacking pushes the entering page below the fold
+              where overflow-hidden clips it, making every tab appear blank. */}
+          <AnimatePresence mode="sync">
             <motion.div
               key={location.pathname}
-              className="h-full overflow-y-auto"
-              initial={{ opacity: 0, y: 10, filter: 'blur(2px)' }}
-              animate={{ opacity: 1, y: 0,  filter: 'blur(0px)' }}
-              exit={{    opacity: 0, y: -6, filter: 'blur(1px)' }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute inset-0 overflow-y-auto"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{    opacity: 0 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
             >
               <Outlet />
             </motion.div>

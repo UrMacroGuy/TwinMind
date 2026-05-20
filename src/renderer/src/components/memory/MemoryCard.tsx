@@ -72,8 +72,7 @@ export default function MemoryCard({ memory, compact = false, index = 0 }: Memor
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: deleting ? 0 : 1, y: 0, scale: deleting ? 0.97 : 1 }}
       exit={{ opacity: 0, scale: 0.97 }}
-      transition={{ duration: 0.22, delay: index * 0.03 }}
-      layout
+      transition={{ duration: 0.22, delay: Math.min(index * 0.03, 0.35) }}
     >
       <div className="group relative rounded-xl border border-white/[0.05] bg-white/[0.02] hover:bg-white/[0.03] hover:border-white/[0.07] transition-all duration-200 overflow-hidden">
         {/* Importance strip along bottom edge */}

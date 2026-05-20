@@ -220,9 +220,9 @@ function PatternCard({ pattern, index }: { pattern: BehaviorPattern; index: numb
           transition={{ duration: 3 + index * 0.4, repeat: Infinity, delay: index * 0.7 }}
         />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <p className="text-[13px] font-medium text-white/60 truncate">{pattern.title}</p>
-            <span className="text-[10px] font-mono text-white/28 flex-shrink-0">
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <p className="text-[13px] font-medium text-white/60 leading-snug">{pattern.title}</p>
+            <span className="text-[10px] font-mono text-white/28 flex-shrink-0 mt-0.5">
               ×{pattern.frequency.toFixed(1)}/mo
             </span>
           </div>

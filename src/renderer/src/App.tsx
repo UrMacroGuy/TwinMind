@@ -7,7 +7,6 @@ import Dashboard from '@pages/Dashboard'
 import TwinProfile from '@pages/TwinProfile'
 import MemoryTimeline from '@pages/MemoryTimeline'
 import FutureSimulator from '@pages/FutureSimulator'
-import PastSimulator from '@pages/PastSimulator'
 import Projects from '@pages/Projects'
 import BlindSpots from '@pages/BlindSpots'
 import KnowledgeGraphPage from '@pages/KnowledgeGraph'
@@ -41,7 +40,6 @@ export default function App() {
           <Route path="twin"       element={<TwinProfile />} />
           <Route path="memories"   element={<MemoryTimeline />} />
           <Route path="future"     element={<FutureSimulator />} />
-          <Route path="past"       element={<PastSimulator />} />
           <Route path="projects"   element={<Projects />} />
           <Route path="blindspots" element={<BlindSpots />} />
           <Route path="graph"      element={<KnowledgeGraphPage />} />

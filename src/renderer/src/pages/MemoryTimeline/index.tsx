@@ -307,7 +307,7 @@ export default function MemoryTimeline() {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="sync">
           {activeTab === 'memories' ? (
             <motion.div
               key="memories"
@@ -388,7 +388,7 @@ export default function MemoryTimeline() {
                     </p>
                   </div>
                 ) : (
-                  <AnimatePresence mode="popLayout">
+                  <AnimatePresence>
                     {displayed.map((m, i) => (
                       <MemoryCard key={m.id} memory={m} index={i} />
                     ))}

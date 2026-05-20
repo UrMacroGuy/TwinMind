@@ -1,8 +1,8 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  LayoutDashboard, User, Clock, Zap, Rewind, FolderOpen,
-  Eye, Network, Settings, ChevronRight, BookOpen, Sparkles, Home
+  LayoutDashboard, User, Clock, Zap, FolderOpen,
+  Eye, Network, Settings, ChevronRight, BookOpen, Sparkles
 } from 'lucide-react'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
@@ -21,11 +21,10 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/twin',       icon: User,            label: 'Twin Profile', shortcut: '⌘2' },
   { path: '/memories',   icon: Clock,           label: 'Memory',       shortcut: '⌘3' },
   { path: '/future',     icon: Zap,             label: 'Future Self',  shortcut: '⌘4' },
-  { path: '/past',       icon: Rewind,          label: 'Past Self',    shortcut: '⌘5' },
-  { path: '/projects',   icon: FolderOpen,      label: 'Projects',     shortcut: '⌘6' },
-  { path: '/blindspots', icon: Eye,             label: 'Blind Spots',  shortcut: '⌘7' },
-  { path: '/graph',      icon: Network,         label: 'Knowledge',    shortcut: '⌘8' },
-  { path: '/guide',      icon: BookOpen,        label: 'How It Works' },
+  { path: '/projects',   icon: FolderOpen,      label: 'Projects',     shortcut: '⌘5' },
+  { path: '/blindspots', icon: Eye,             label: 'Blind Spots',  shortcut: '⌘6' },
+  { path: '/graph',      icon: Network,         label: 'Knowledge',    shortcut: '⌘7' },
+  { path: '/guide',      icon: BookOpen,        label: 'How It Works', shortcut: '⌘8' },
   { path: '/settings',   icon: Settings,        label: 'Settings',     shortcut: '⌘9' },
 ]
 
@@ -34,7 +33,6 @@ const NAV_ACCENT: Record<string, { icon: string; stripe: string; bg: string; glo
   '/twin':       { icon: 'text-violet-400', stripe: 'bg-violet-400/60', bg: 'bg-violet-950/50', glow: '167,139,250' },
   '/memories':   { icon: 'text-teal-400',   stripe: 'bg-teal-400/60',   bg: 'bg-teal-950/50',   glow: '45,212,191'  },
   '/future':     { icon: 'text-cyan-400',   stripe: 'bg-cyan-400/60',   bg: 'bg-cyan-950/50',   glow: '34,211,238'  },
-  '/past':       { icon: 'text-indigo-400', stripe: 'bg-indigo-400/60', bg: 'bg-indigo-950/50', glow: '129,140,248' },
   '/projects':   { icon: 'text-orange-400', stripe: 'bg-orange-400/60', bg: 'bg-orange-950/50', glow: '251,146,60'  },
   '/blindspots': { icon: 'text-red-400',    stripe: 'bg-red-400/60',    bg: 'bg-red-950/50',    glow: '248,113,113' },
   '/graph':      { icon: 'text-amber-400',  stripe: 'bg-amber-400/60',  bg: 'bg-amber-950/50',  glow: '251,191,36'  },
@@ -42,7 +40,7 @@ const NAV_ACCENT: Record<string, { icon: string; stripe: string; bg: string; glo
   '/settings':   { icon: 'text-zinc-400',   stripe: 'bg-zinc-400/50',   bg: 'bg-zinc-900/30',   glow: '161,161,170' },
 }
 
-const PRO_ROUTES = new Set(['/future', '/past', '/graph', '/blindspots'])
+const PRO_ROUTES = new Set(['/future', '/graph', '/blindspots'])
 
 export default function Sidebar() {
   const collapsed  = useAppStore(s => s.sidebarCollapsed)

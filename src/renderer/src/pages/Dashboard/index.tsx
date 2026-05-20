@@ -695,9 +695,9 @@ function RiskPanel({
                 transition={{ delay: 0.2 + i * 0.07, ease: [0.16, 1, 0.3, 1] }}
                 className="space-y-1.5"
               >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-text-secondary leading-snug flex-1 min-w-0 pr-2 truncate">{p.title}</p>
-                  <span className="text-[10px] font-mono text-text-dim flex-shrink-0">{p.frequency.toFixed(1)}×/mo</span>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs text-text-secondary leading-snug flex-1 min-w-0 line-clamp-2">{p.title}</p>
+                  <span className="text-[10px] font-mono text-text-dim flex-shrink-0 mt-0.5">{p.frequency.toFixed(1)}×/mo</span>
                 </div>
                 <div className="h-[2px] rounded-full bg-white/[0.05] overflow-hidden">
                   <motion.div
