@@ -19,6 +19,9 @@ import { registerMemoryHandlers } from './ipc/memoryHandlers'
 import { registerTwinHandlers } from './ipc/twinHandlers'
 import { registerInferenceHandlers } from './ipc/inferenceHandlers'
 import { registerProjectHandlers } from './ipc/projectHandlers'
+import { registerBlindspotHandlers } from './ipc/blindspotHandlers'
+import { registerGoalHandlers } from './ipc/goalHandlers'
+import { registerDigestHandlers } from './ipc/digestHandlers'
 
 // Stored reference so IPC handlers always target the right window,
 // even on frameless builds where getFocusedWindow() can return null.
@@ -85,6 +88,9 @@ app.whenReady().then(async () => {
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
   registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector)
   registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder)
+  registerBlindspotHandlers(db)
+  registerGoalHandlers(memRepo)
+  registerDigestHandlers(db, memRepo, projectRepo, blindSpotDetector)
 
   // ── License file handlers (userData — survives localStorage clears) ──────
   const licenseFilePath = join(app.getPath('userData'), 'twinmind-license.json')

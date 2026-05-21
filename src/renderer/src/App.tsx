@@ -9,6 +9,8 @@ import MemoryTimeline from '@pages/MemoryTimeline'
 import FutureSimulator from '@pages/FutureSimulator'
 import Projects from '@pages/Projects'
 import BlindSpots from '@pages/BlindSpots'
+import Goals from '@pages/Goals'
+import Digest from '@pages/Digest'
 import KnowledgeGraphPage from '@pages/KnowledgeGraph'
 import Settings from '@pages/Settings'
 import HowItWorks from '@pages/HowItWorks'
@@ -42,6 +44,8 @@ export default function App() {
           <Route path="future"     element={<FutureSimulator />} />
           <Route path="projects"   element={<Projects />} />
           <Route path="blindspots" element={<BlindSpots />} />
+          <Route path="goals"      element={<Goals />} />
+          <Route path="digest"     element={<Digest />} />
           <Route path="graph"      element={<KnowledgeGraphPage />} />
           <Route path="guide"      element={<HowItWorks />} />
           <Route path="settings"   element={<Settings />} />

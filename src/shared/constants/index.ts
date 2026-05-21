@@ -68,7 +68,18 @@ export const IPC_CHANNELS = {
 
   TWIN_GET_THINKING_STYLE: 'twin:get-thinking-style',
 
-  TIMELINE_AUTO_GENERATE: 'timeline:auto-generate'
+  TIMELINE_AUTO_GENERATE: 'timeline:auto-generate',
+
+  BLINDSPOT_RESOLVE:      'blindspot:resolve',
+  BLINDSPOT_GET_RESOLVED: 'blindspot:get-resolved',
+  BLINDSPOT_UNRESOLVE:    'blindspot:unresolve',
+
+  GOAL_ANALYZE: 'goal:analyze',
+
+  DIGEST_GENERATE: 'digest:generate',
+  DIGEST_LIST:     'digest:list',
+
+  MEMORY_STREAK: 'memory:streak'
 } as const
 
 export const CONFIDENCE_THRESHOLDS = {

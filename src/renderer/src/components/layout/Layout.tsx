@@ -14,8 +14,8 @@ const SHORTCUT_ROUTES: Record<string, string> = {
   '4': '/future',
   '5': '/projects',
   '6': '/blindspots',
-  '7': '/graph',
-  '8': '/guide',
+  '7': '/goals',
+  '8': '/digest',
   '9': '/settings',
 }
 

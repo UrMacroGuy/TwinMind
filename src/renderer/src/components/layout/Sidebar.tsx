@@ -2,11 +2,13 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, User, Clock, Zap, FolderOpen,
-  Eye, Network, Settings, ChevronRight, BookOpen, Sparkles
+  Eye, Network, Settings, ChevronRight, BookOpen, Sparkles,
+  Target, CalendarDays, Flame
 } from 'lucide-react'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
+import { useMemoryStore } from '@store/memoryStore'
 import type { LucideIcon } from 'lucide-react'
 
 interface NavItem {
@@ -23,21 +25,25 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/future',     icon: Zap,             label: 'Future Self',  shortcut: '⌘4' },
   { path: '/projects',   icon: FolderOpen,      label: 'Projects',     shortcut: '⌘5' },
   { path: '/blindspots', icon: Eye,             label: 'Blind Spots',  shortcut: '⌘6' },
-  { path: '/graph',      icon: Network,         label: 'Knowledge',    shortcut: '⌘7' },
-  { path: '/guide',      icon: BookOpen,        label: 'How It Works', shortcut: '⌘8' },
-  { path: '/settings',   icon: Settings,        label: 'Settings',     shortcut: '⌘9' },
+  { path: '/goals',      icon: Target,          label: 'Goals',        shortcut: '⌘7' },
+  { path: '/digest',     icon: CalendarDays,    label: 'Weekly Digest',shortcut: '⌘8' },
+  { path: '/graph',      icon: Network,         label: 'Knowledge'                    },
+  { path: '/guide',      icon: BookOpen,        label: 'How It Works'                 },
+  { path: '/settings',   icon: Settings,        label: 'Settings'                     },
 ]
 
 const NAV_ACCENT: Record<string, { icon: string; stripe: string; bg: string; glow: string }> = {
-  '/dashboard':  { icon: 'text-sky-400',    stripe: 'bg-sky-400/60',    bg: 'bg-sky-950/50',    glow: '56,189,248'  },
-  '/twin':       { icon: 'text-violet-400', stripe: 'bg-violet-400/60', bg: 'bg-violet-950/50', glow: '167,139,250' },
-  '/memories':   { icon: 'text-teal-400',   stripe: 'bg-teal-400/60',   bg: 'bg-teal-950/50',   glow: '45,212,191'  },
-  '/future':     { icon: 'text-cyan-400',   stripe: 'bg-cyan-400/60',   bg: 'bg-cyan-950/50',   glow: '34,211,238'  },
-  '/projects':   { icon: 'text-orange-400', stripe: 'bg-orange-400/60', bg: 'bg-orange-950/50', glow: '251,146,60'  },
-  '/blindspots': { icon: 'text-red-400',    stripe: 'bg-red-400/60',    bg: 'bg-red-950/50',    glow: '248,113,113' },
-  '/graph':      { icon: 'text-amber-400',  stripe: 'bg-amber-400/60',  bg: 'bg-amber-950/50',  glow: '251,191,36'  },
-  '/guide':      { icon: 'text-slate-400',  stripe: 'bg-slate-400/50',  bg: 'bg-slate-900/30',  glow: '148,163,184' },
-  '/settings':   { icon: 'text-zinc-400',   stripe: 'bg-zinc-400/50',   bg: 'bg-zinc-900/30',   glow: '161,161,170' },
+  '/dashboard':  { icon: 'text-sky-400',     stripe: 'bg-sky-400/60',     bg: 'bg-sky-950/50',     glow: '56,189,248'  },
+  '/twin':       { icon: 'text-violet-400',  stripe: 'bg-violet-400/60',  bg: 'bg-violet-950/50',  glow: '167,139,250' },
+  '/memories':   { icon: 'text-teal-400',    stripe: 'bg-teal-400/60',    bg: 'bg-teal-950/50',    glow: '45,212,191'  },
+  '/future':     { icon: 'text-cyan-400',    stripe: 'bg-cyan-400/60',    bg: 'bg-cyan-950/50',    glow: '34,211,238'  },
+  '/projects':   { icon: 'text-orange-400',  stripe: 'bg-orange-400/60',  bg: 'bg-orange-950/50',  glow: '251,146,60'  },
+  '/blindspots': { icon: 'text-red-400',     stripe: 'bg-red-400/60',     bg: 'bg-red-950/50',     glow: '248,113,113' },
+  '/goals':      { icon: 'text-sky-400',     stripe: 'bg-sky-400/60',     bg: 'bg-sky-950/50',     glow: '56,189,248'  },
+  '/digest':     { icon: 'text-indigo-400',  stripe: 'bg-indigo-400/60',  bg: 'bg-indigo-950/50',  glow: '129,140,248' },
+  '/graph':      { icon: 'text-amber-400',   stripe: 'bg-amber-400/60',   bg: 'bg-amber-950/50',   glow: '251,191,36'  },
+  '/guide':      { icon: 'text-slate-400',   stripe: 'bg-slate-400/50',   bg: 'bg-slate-900/30',   glow: '148,163,184' },
+  '/settings':   { icon: 'text-zinc-400',    stripe: 'bg-zinc-400/50',    bg: 'bg-zinc-900/30',    glow: '161,161,170' },
 }
 
 const PRO_ROUTES = new Set(['/future', '/graph', '/blindspots'])
@@ -48,8 +54,26 @@ export default function Sidebar() {
   const profile    = useTwinStore(s => s.profile)
   const blindSpots = useTwinStore(s => s.blindSpots)
   const isPro      = useLicenseStore(s => s.isPro)
+  const memories   = useMemoryStore(s => s.memories)
   const location   = useLocation()
   const navigate   = useNavigate()
+
+  // Live streak computed from available memories
+  const liveStreak = (() => {
+    if (memories.length === 0) return 0
+    const daySet = new Set(memories.map(m => {
+      const d = new Date(m.createdAt)
+      return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    }))
+    let s = 0
+    const cursor = new Date()
+    for (let i = 0; i < 365; i++) {
+      const key = `${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`
+      if (daySet.has(key)) { s++; cursor.setDate(cursor.getDate() - 1) }
+      else { if (i === 0) { cursor.setDate(cursor.getDate() - 1); continue } break }
+    }
+    return s
+  })()
 
   return (
     <motion.aside
@@ -281,7 +305,17 @@ export default function Sidebar() {
                         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
                       />
                     </div>
-                    <p className="text-[10px] text-white/22">{profile.evidenceCount} memories</p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] text-white/22">{profile.evidenceCount} memories</p>
+                      {liveStreak > 0 && (
+                        <div className="flex items-center gap-1">
+                          <Flame size={9} className={liveStreak >= 7 ? 'text-amber-400/80' : 'text-white/25'} />
+                          <span className={`text-[10px] font-mono tabular-nums ${liveStreak >= 7 ? 'text-amber-400/70' : 'text-white/28'}`}>
+                            {liveStreak}d
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </motion.div>
                 ) : (
                   <motion.div key="col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="flex justify-center">

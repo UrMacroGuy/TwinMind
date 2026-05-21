@@ -70,6 +70,27 @@ const api = {
     removeNode: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REMOVE_NODE, id),
     rebuild: () => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REBUILD),
     autoBuild: () => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_AUTO_BUILD)
+  },
+
+  blindspots: {
+    getResolved: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.BLINDSPOT_GET_RESOLVED),
+    resolve: (spot: { title: string; type: string; description: string }) =>
+      ipcRenderer.invoke(IPC_CHANNELS.BLINDSPOT_RESOLVE, spot),
+    unresolve: (title: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.BLINDSPOT_UNRESOLVE, title)
+  },
+
+  goals: {
+    analyze: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.GOAL_ANALYZE)
+  },
+
+  digest: {
+    generate: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.DIGEST_GENERATE),
+    list: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.DIGEST_LIST)
   }
 }
 

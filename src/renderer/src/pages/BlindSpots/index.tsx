@@ -2,12 +2,12 @@ import { useEffect, useState, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import {
   Eye, RefreshCw, AlertTriangle, Repeat, Crosshair,
-  TrendingDown, ChevronDown, Activity, Scan
+  TrendingDown, ChevronDown, Activity, Scan, CheckCircle2, RotateCcw
 } from 'lucide-react'
 import EmptyState from '@components/ui/EmptyState'
 import ProgressBar from '@components/ui/ProgressBar'
 import { useTwinStore } from '@store/twinStore'
-import type { BlindSpot, BehaviorPattern } from '../../../../shared/types'
+import type { BlindSpot, BehaviorPattern, ResolvedBlindSpot } from '../../../../shared/types'
 
 // ── Type config ────────────────────────────────────────────────────────────
 
@@ -84,12 +84,25 @@ function useCountUp(target: number, duration = 600, delay = 0) {
 
 // ── BlindSpotCard ──────────────────────────────────────────────────────────
 
-function BlindSpotCard({ spot, index }: { spot: BlindSpot; index: number }) {
+function BlindSpotCard({ spot, index, onResolve, isRelapse = false }: {
+  spot: BlindSpot
+  index: number
+  onResolve?: () => void
+  isRelapse?: boolean
+}) {
   const [expanded, setExpanded] = useState(false)
+  const [resolving, setResolving] = useState(false)
   const config = TYPE_CONFIG[spot.type] ?? TYPE_CONFIG.ignored_pattern
   const Icon = config.icon
   const hasQuotes = spot.evidenceQuotes && spot.evidenceQuotes.length > 0
   const isHigh = spot.severity >= 0.6
+
+  const handleResolve = async () => {
+    if (!onResolve || resolving) return
+    setResolving(true)
+    await onResolve()
+    // card fades out via parent removing it from the list
+  }
 
   return (
     <motion.div
@@ -117,7 +130,14 @@ function BlindSpotCard({ spot, index }: { spot: BlindSpot; index: number }) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-[13px] font-medium text-white/82 leading-snug">{spot.title}</h3>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-[13px] font-medium text-white/82 leading-snug">{spot.title}</h3>
+                  {isRelapse && (
+                    <span className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-400/80 border border-red-500/20 flex-shrink-0">
+                      Relapse
+                    </span>
+                  )}
+                </div>
                 <div className="flex-shrink-0 flex items-center gap-1.5">
                   {isHigh && (
                     <motion.div
@@ -154,19 +174,34 @@ function BlindSpotCard({ spot, index }: { spot: BlindSpot; index: number }) {
             <span className="text-[11px] text-white/22">
               {spot.evidenceIds.length} evidence point{spot.evidenceIds.length !== 1 ? 's' : ''}
             </span>
-            {hasQuotes && (
-              <motion.button
-                onClick={() => setExpanded(v => !v)}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                className="flex items-center gap-1 text-[10px] text-white/28 hover:text-white/55 transition-colors"
-              >
-                {expanded ? 'Hide quotes' : 'Show evidence'}
-                <motion.div animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
-                  <ChevronDown size={10} />
-                </motion.div>
-              </motion.button>
-            )}
+            <div className="flex items-center gap-2">
+              {onResolve && (
+                <motion.button
+                  onClick={handleResolve}
+                  disabled={resolving}
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="flex items-center gap-1 text-[10px] text-emerald-400/50 hover:text-emerald-400/80 transition-colors"
+                  title="Mark as resolved"
+                >
+                  <CheckCircle2 size={10} />
+                  {resolving ? 'Resolving…' : 'Resolve'}
+                </motion.button>
+              )}
+              {hasQuotes && (
+                <motion.button
+                  onClick={() => setExpanded(v => !v)}
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="flex items-center gap-1 text-[10px] text-white/28 hover:text-white/55 transition-colors"
+                >
+                  {expanded ? 'Hide quotes' : 'Show evidence'}
+                  <motion.div animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                    <ChevronDown size={10} />
+                  </motion.div>
+                </motion.button>
+              )}
+            </div>
           </div>
 
           {/* Evidence quotes */}
@@ -292,25 +327,51 @@ function ScanningEmptyState() {
 // ── Main page ──────────────────────────────────────────────────────────────
 
 export default function BlindSpots() {
-  const { blindSpots, patterns, loadBlindSpots, loadPatterns } = useTwinStore()
-  const [loading, setLoading] = useState(false)
+  const {
+    blindSpots, patterns, resolvedSpots,
+    loadBlindSpots, loadPatterns, loadResolvedSpots, resolveSpot, unresolveSpot
+  } = useTwinStore()
+  const [loading, setLoading]           = useState(false)
+  const [resolvedOpen, setResolvedOpen] = useState(false)
   const statsRef = useRef(null)
   const statsInView = useInView(statsRef, { once: true })
 
   const refresh = async () => {
     setLoading(true)
-    await Promise.all([loadBlindSpots(), loadPatterns()])
+    await Promise.all([loadBlindSpots(), loadPatterns(), loadResolvedSpots()])
     setLoading(false)
   }
 
   useEffect(() => { refresh() }, [])
 
-  const highSeverity = blindSpots.filter(b => b.severity >= 0.6)
-  const moderate     = blindSpots.filter(b => b.severity < 0.6)
+  // A spot is a "relapse" if it was previously resolved but re-detected
+  const resolvedTitles = new Set(resolvedSpots.map(r => r.title))
 
-  const highCount  = useCountUp(highSeverity.length, 500, 200)
-  const modCount   = useCountUp(moderate.length,     500, 280)
-  const patCount   = useCountUp(patterns.length,     500, 360)
+  // Filter out resolved spots from active lists
+  const activeSpots   = blindSpots.filter(b => !resolvedTitles.has(b.title))
+  const relapseSpots  = blindSpots.filter(b => resolvedTitles.has(b.title))
+
+  const highSeverity = activeSpots.filter(b => b.severity >= 0.6)
+  const moderate     = activeSpots.filter(b => b.severity < 0.6)
+
+  // Combine relapses back into high/moderate for display with badge
+  const allHighSeverity = [...highSeverity, ...relapseSpots.filter(b => b.severity >= 0.6)]
+  const allModerate     = [...moderate,     ...relapseSpots.filter(b => b.severity < 0.6)]
+
+  const handleResolve = async (spot: BlindSpot) => {
+    await resolveSpot({ title: spot.title, type: spot.type, description: spot.description })
+    // Refresh to update counts
+    await loadBlindSpots()
+  }
+
+  const handleUnresolve = async (title: string) => {
+    await unresolveSpot(title)
+    await loadResolvedSpots()
+  }
+
+  const highCount  = useCountUp(allHighSeverity.length, 500, 200)
+  const modCount   = useCountUp(allModerate.length,     500, 280)
+  const patCount   = useCountUp(patterns.length,        500, 360)
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
@@ -350,10 +411,10 @@ export default function BlindSpots() {
         </motion.div>
 
         {/* ── Empty state ───────────────────────────────────────────────── */}
-        {!loading && blindSpots.length === 0 && <ScanningEmptyState />}
+        {!loading && blindSpots.length === 0 && resolvedSpots.length === 0 && <ScanningEmptyState />}
 
         {/* ── Summary stats ─────────────────────────────────────────────── */}
-        {blindSpots.length > 0 && (
+        {(blindSpots.length > 0 || resolvedSpots.length > 0) && (
           <div ref={statsRef} className="grid grid-cols-3 gap-3">
             {[
               { value: statsInView ? highCount : 0,  label: 'High severity',  color: 'text-red-400/80',   glow: '248,113,113' },
@@ -383,7 +444,7 @@ export default function BlindSpots() {
         )}
 
         {/* ── High severity ─────────────────────────────────────────────── */}
-        {highSeverity.length > 0 && (
+        {allHighSeverity.length > 0 && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -397,30 +458,38 @@ export default function BlindSpots() {
                 <AlertTriangle size={10} className="text-red-400" />
               </motion.div>
               <p className="text-[10px] font-semibold text-red-400/80 uppercase tracking-widest">
-                High severity · {highSeverity.length} signal{highSeverity.length !== 1 ? 's' : ''}
+                High severity · {allHighSeverity.length} signal{allHighSeverity.length !== 1 ? 's' : ''}
               </p>
             </div>
             <div className="space-y-3">
-              {highSeverity.map((b, i) => (
-                <BlindSpotCard key={b.id} spot={b} index={i} />
+              {allHighSeverity.map((b, i) => (
+                <BlindSpotCard
+                  key={b.id} spot={b} index={i}
+                  onResolve={() => handleResolve(b)}
+                  isRelapse={resolvedTitles.has(b.title)}
+                />
               ))}
             </div>
           </motion.div>
         )}
 
         {/* ── Moderate ──────────────────────────────────────────────────── */}
-        {moderate.length > 0 && (
+        {allModerate.length > 0 && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.15 }}
           >
             <p className="text-[10px] font-semibold text-amber-400/55 uppercase tracking-widest mb-3.5 mt-2">
-              Moderate · {moderate.length} signal{moderate.length !== 1 ? 's' : ''}
+              Moderate · {allModerate.length} signal{allModerate.length !== 1 ? 's' : ''}
             </p>
             <div className="space-y-3">
-              {moderate.map((b, i) => (
-                <BlindSpotCard key={b.id} spot={b} index={highSeverity.length + i} />
+              {allModerate.map((b, i) => (
+                <BlindSpotCard
+                  key={b.id} spot={b} index={allHighSeverity.length + i}
+                  onResolve={() => handleResolve(b)}
+                  isRelapse={resolvedTitles.has(b.title)}
+                />
               ))}
             </div>
           </motion.div>
@@ -446,6 +515,70 @@ export default function BlindSpots() {
                 <PatternCard key={p.id} pattern={p} index={i} />
               ))}
             </div>
+          </motion.div>
+        )}
+
+        {/* ── Resolved ──────────────────────────────────────────────────── */}
+        {resolvedSpots.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.25 }}
+          >
+            <button
+              onClick={() => setResolvedOpen(v => !v)}
+              className="flex items-center gap-2 mb-3 group"
+            >
+              <CheckCircle2 size={10} className="text-emerald-400/50" />
+              <p className="text-[10px] font-semibold text-emerald-400/50 uppercase tracking-widest group-hover:text-emerald-400/70 transition-colors">
+                Resolved · {resolvedSpots.length}
+              </p>
+              <motion.div
+                animate={{ rotate: resolvedOpen ? 180 : 0 }}
+                transition={{ duration: 0.2 }}
+                className="text-white/20"
+              >
+                <ChevronDown size={10} />
+              </motion.div>
+            </button>
+
+            <AnimatePresence>
+              {resolvedOpen && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="space-y-2">
+                    {resolvedSpots.map((r) => (
+                      <div
+                        key={r.title}
+                        className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl border border-emerald-500/[0.08] bg-emerald-950/10"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[12px] font-medium text-white/40 leading-snug">{r.title}</p>
+                          <p className="text-[10px] text-white/20 mt-0.5">
+                            Resolved {new Date(r.resolvedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </p>
+                        </div>
+                        <motion.button
+                          onClick={() => handleUnresolve(r.title)}
+                          whileHover={{ scale: 1.06 }}
+                          whileTap={{ scale: 0.94 }}
+                          className="flex items-center gap-1 text-[10px] text-white/18 hover:text-white/45 transition-colors flex-shrink-0"
+                          title="Mark as unresolved"
+                        >
+                          <RotateCcw size={9} />
+                          Reopen
+                        </motion.button>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
 

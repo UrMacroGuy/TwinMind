@@ -73,6 +73,27 @@ export interface TwinProfile {
   updatedAt: number
 }
 
+export interface ResolvedBlindSpot {
+  title: string
+  type: BlindSpot['type']
+  description: string
+  resolvedAt: number
+}
+
+export interface WeeklyDigest {
+  id: string
+  weekStart: number              // unix ms, Monday 00:00
+  weekEnd: number                // unix ms, Sunday 23:59
+  memoriesLogged: number
+  memoriesByType: Record<string, number>
+  newBlindSpotsCount: number
+  topTheme: string | null
+  topThemeCount: number
+  insightOfTheWeek: string
+  streakDays: number
+  generatedAt: number
+}
+
 export interface Insight {
   id: string
   title: string
