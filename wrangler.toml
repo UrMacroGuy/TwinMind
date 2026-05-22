@@ -1,4 +1,4 @@
-name       = "twinmind-api"
+name       = "twinmind"
 main       = "cloudflare/worker.ts"
 compatibility_date = "2024-09-23"
 
@@ -7,7 +7,7 @@ compatibility_date = "2024-09-23"
 [[d1_databases]]
 binding      = "DB"
 database_name = "twinmind-db"
-database_id  = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+database_id  = "e25d88fa-4358-4c54-92ec-0a60615a694d"
 
 # ── Local dev ─────────────────────────────────────────────────────────────────
 [dev]
