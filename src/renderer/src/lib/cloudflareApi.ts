@@ -48,12 +48,28 @@ import type {
 import type { TwinMindAPI } from '../../../preload/index'
 
 // ── Session ID ────────────────────────────────────────────────────────────────
+// If a Clerk userId is provided (cross-device auth), it is used as the session_id
+// so the user's data follows them to any device. Otherwise falls back to a
+// persistent UUID stored in localStorage (anonymous, single-device).
 
-function getSessionId(): string {
+let _resolvedSessionId: string | null = null
+
+function resolveSessionId(userId?: string): string {
+  if (userId) {
+    // Clerk user — stable across devices
+    _resolvedSessionId = userId
+    return userId
+  }
+  if (_resolvedSessionId) return _resolvedSessionId
   const key = 'tm:cf_session_id'
   let id = localStorage.getItem(key)
   if (!id) { id = uuid(); localStorage.setItem(key, id) }
+  _resolvedSessionId = id
   return id
+}
+
+function getSessionId(): string {
+  return _resolvedSessionId ?? resolveSessionId()
 }
 
 // ── Worker fetch helper ───────────────────────────────────────────────────────
@@ -122,8 +138,8 @@ function memoryToRow(sid: string, m: CreateMemoryInput & { id?: string }): Recor
 
 // ── Build API ─────────────────────────────────────────────────────────────────
 
-export async function buildCloudflareApi(workerUrl: string): Promise<TwinMindAPI> {
-  const sid = getSessionId()
+export async function buildCloudflareApi(workerUrl: string, userId?: string): Promise<TwinMindAPI> {
+  const sid = resolveSessionId(userId)
 
   // 1. Init local sql.js as inference cache (same as webApi.ts)
   const db = await initBrowserDb()
