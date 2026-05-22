@@ -129,9 +129,14 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
         const memories = memRepo.findAll()
         return inferenceEngine.generateInsightsAsync(profile, memories)
       },
-      getThinkingStyle: async () => inferenceEngine.getThinkingStyle(memRepo.findAll()),
+      refreshInsights: async () => {
+        const profile = await inferenceEngine.recompute()
+        const memories = memRepo.findAll()
+        return inferenceEngine.generateInsightsAsync(profile, memories)
+      },
+      getThinkingStyle: async () => null, // not implemented in browser
       chat: async (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) => {
-        const profile = twinRepo.get()
+        const profile  = twinRepo.get()
         const memories = memRepo.findAll()
         return twinAgent.chatWithTwin(message, history, profile, memories)
       }
@@ -139,29 +144,32 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
 
     inference: {
       simulateFuture: async (scenario: string) => {
-        const memories = memRepo.findAll()
-        const projects = projectRepo.findAll()
         const profile  = twinRepo.get()
-        return inferenceEngine.simulateFuture(scenario, memories, projects, profile)
+        const memories = memRepo.findAll()
+        return twinAgent.simulateFuture(scenario, profile, memories)
       },
       simulatePast: async (scenario: string, period: string) => {
+        const profile  = twinRepo.get()
         const memories = memRepo.findAll()
-        return inferenceEngine.simulatePast(scenario, period, memories)
+        return twinAgent.simulatePast(scenario, period, memories, profile)
       },
       debate: async (topic: string) => {
-        const memories = memRepo.findAll()
         const profile  = twinRepo.get()
-        return inferenceEngine.debate(topic, memories, profile)
+        const memories = memRepo.findAll()
+        return twinAgent.debate(topic, profile, memories)
       },
       detectBlindSpots: async () => {
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
         return blindSpotDetector.detectBlindSpots(memories, projects)
       },
-      getPatterns: async () => {
-        const memories = memRepo.findAll()
-        return inferenceEngine.getPatterns(memories)
-      }
+      getPatterns: async () => [], // patterns not implemented in browser inference engine
+      configureNvidia: async (config: { apiKey: string; enabled: boolean }) => {
+        aiAnalyzer.configure(config.apiKey)
+        twinAgent.setNvidiaConfig(config)
+        if (config.apiKey) localStorage.setItem(NVIDIA_API_KEY_STORAGE_KEY, config.apiKey)
+        return true
+      },
     },
 
     projects: {

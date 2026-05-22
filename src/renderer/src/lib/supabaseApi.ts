@@ -194,7 +194,7 @@ export async function buildSupabaseWebApi(): Promise<TwinMindAPI> {
         persistBrowserDb()
         inferenceEngine.recompute().catch(() => {})
         // Async Supabase write — don't block the UI
-        sb.from('memories').upsert(memoryToRow(m, sessionId)).catch(console.warn)
+        void sb.from('memories').upsert(memoryToRow(m, sessionId)).then(null, console.warn)
         return m
       },
 
@@ -215,23 +215,22 @@ export async function buildSupabaseWebApi(): Promise<TwinMindAPI> {
         } : patch
         const updated = memRepo.update(id, enrichedPatch)
         persistBrowserDb()
-        sb.from('memories').upsert(memoryToRow(updated, sessionId)).catch(console.warn)
+        void sb.from('memories').upsert(memoryToRow(updated, sessionId)).then(null, console.warn)
         return updated
       },
 
       remove: async (id: string) => {
         memRepo.delete(id)
         persistBrowserDb()
-        sb.from('memories').delete().eq('id', id).eq('session_id', sessionId).catch(console.warn)
+        void sb.from('memories').delete().eq('id', id).eq('session_id', sessionId).then(null, console.warn)
         return true
       },
 
       link: async (fromId: string, toId: string) => {
-        const from = memRepo.findById(fromId)
-        const to   = memRepo.findById(toId)
-        if (!from || !to) return false
-        const linked = memRepo.update(fromId, { linkedMemoryIds: [...(from.linkedMemoryIds ?? []), toId] })
-        sb.from('memories').upsert(memoryToRow(linked, sessionId)).catch(console.warn)
+        memRepo.link(fromId, toId)
+        persistBrowserDb()
+        const updated = memRepo.findById(fromId)
+        if (updated) void sb.from('memories').upsert(memoryToRow(updated, sessionId)).then(null, console.warn)
         return true
       },
 
@@ -240,22 +239,45 @@ export async function buildSupabaseWebApi(): Promise<TwinMindAPI> {
 
     // ── Twin — runs entirely in-browser ────────────────────────────────────
     twin: {
-      getProfile:       async () => inferenceEngine.getProfile(),
-      recompute:        async () => inferenceEngine.recompute(),
-      getInsights:      async () => inferenceEngine.getInsights(),
-      getThinkingStyle: async () => (inferenceEngine as unknown as { getThinkingStyle?: () => unknown }).getThinkingStyle?.() ?? null,
-      refreshInsights:  async () => inferenceEngine.getInsights(),
-      chat: async (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) =>
-        twinAgent.chat(message, history, memRepo.findAll()),
+      getProfile: async () => twinRepo.get(),
+      recompute:  async () => { const p = await inferenceEngine.recompute(); persistBrowserDb(); return p },
+      getInsights: async () => {
+        const profile  = await inferenceEngine.recompute()
+        const memories = memRepo.findAll()
+        return inferenceEngine.generateInsightsAsync(profile, memories)
+      },
+      refreshInsights: async () => {
+        const profile  = await inferenceEngine.recompute()
+        const memories = memRepo.findAll()
+        return inferenceEngine.generateInsightsAsync(profile, memories)
+      },
+      getThinkingStyle: async () => null, // not implemented in browser
+      chat: async (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) => {
+        const profile  = twinRepo.get()
+        const memories = memRepo.findAll()
+        return twinAgent.chatWithTwin(message, history, profile, memories)
+      },
     },
 
     // ── Inference ──────────────────────────────────────────────────────────
     inference: {
-      simulateFuture:   async (scenario: string) => twinAgent.simulateFuture(scenario, memRepo.findAll()),
-      simulatePast:     async (scenario: string, period: string) => twinAgent.simulatePast(scenario, period, memRepo.findAll()),
-      debate:           async (topic: string) => twinAgent.debate(topic, memRepo.findAll()),
+      simulateFuture: async (scenario: string) => {
+        const profile  = twinRepo.get()
+        const memories = memRepo.findAll()
+        return twinAgent.simulateFuture(scenario, profile, memories)
+      },
+      simulatePast: async (scenario: string, period: string) => {
+        const profile  = twinRepo.get()
+        const memories = memRepo.findAll()
+        return twinAgent.simulatePast(scenario, period, memories, profile)
+      },
+      debate: async (topic: string) => {
+        const profile  = twinRepo.get()
+        const memories = memRepo.findAll()
+        return twinAgent.debate(topic, profile, memories)
+      },
       detectBlindSpots: async () => blindSpotDetector.detectBlindSpots(memRepo.findAll(), projectRepo.findAll()),
-      getPatterns:      async () => inferenceEngine.getPatterns?.() ?? [],
+      getPatterns:      async () => [],
       configureNvidia:  async (config: { apiKey: string; enabled: boolean }) => {
         aiAnalyzer.configure(config.apiKey)
         twinAgent.setNvidiaConfig(config)
@@ -270,16 +292,22 @@ export async function buildSupabaseWebApi(): Promise<TwinMindAPI> {
       create:      async (input: CreateProjectInput) => { const p = projectRepo.create(input); persistBrowserDb(); return p },
       update:      async (id: string, patch: UpdateProjectInput) => { const p = projectRepo.update(id, patch); persistBrowserDb(); return p },
       remove:      async (id: string) => { projectRepo.delete(id); persistBrowserDb(); return true },
-      getAnalysis: async () => inferenceEngine.analyzeProjects?.() ?? [],
+      getAnalysis: async () => ({
+        totalProjects: projectRepo.findAll().length,
+        abandonedCount: projectRepo.findAll().filter(p => p.status === 'abandoned').length,
+        completedCount: projectRepo.findAll().filter(p => p.status === 'completed').length,
+        averagePhaseAtAbandon: null, mostCommonAbandonPhase: null, patterns: []
+      }),
     },
 
     // ── Timeline ───────────────────────────────────────────────────────────
     timeline: {
       list:           async () => timelineRepo.findAll(),
-      create:         async (input: CreateTimelineInput) => { const e = timelineService.create(input); persistBrowserDb(); return e },
-      getGrowthTrend: async (memories?: unknown[]) => timelineService.getGrowthTrend((memories ?? memRepo.findAll()) as Memory[]),
+      create:         async (input: CreateTimelineInput) => { const e = timelineRepo.create(input); persistBrowserDb(); return e },
+      getGrowthTrend: async (memories?: unknown[]) =>
+        timelineService.generateGrowthTrend((memories ?? memRepo.findAll()) as Memory[]),
       autoGenerate:   async () => {
-        const entries = await timelineService.autoGenerate(memRepo.findAll(), aiAnalyzer)
+        const entries = timelineService.autoGenerate(memRepo.findAll(), projectRepo.findAll())
         persistBrowserDb()
         return entries
       },
@@ -287,12 +315,31 @@ export async function buildSupabaseWebApi(): Promise<TwinMindAPI> {
 
     // ── Graph ──────────────────────────────────────────────────────────────
     graph: {
-      getData:     async () => graphBuilder.readGraph(),
-      addNode:     async (node: CreateNodeInput) => { const n = graphBuilder.addNode(node); persistBrowserDb(); return n },
-      addEdge:     async (edge: CreateEdgeInput) => { const e = graphBuilder.addEdge(edge); persistBrowserDb(); return e },
-      removeNode:  async (id: string) => { graphBuilder.removeNode(id); persistBrowserDb(); return true },
-      rebuild:     async () => { await graphBuilder.rebuild(memRepo.findAll(), projectRepo.findAll()); persistBrowserDb(); return graphBuilder.readGraph() },
-      autoBuild:   async () => { await graphBuilder.rebuild(memRepo.findAll(), projectRepo.findAll()); persistBrowserDb(); return { ...graphBuilder.readGraph(), analysis: null } },
+      getData:    async () => graphBuilder.readGraph(),
+      addNode:    async (node: CreateNodeInput) => {
+        const data = graphBuilder.addManualNode(node.label, node.type)
+        persistBrowserDb()
+        return data.nodes.find(n => n.label === node.label && n.type === node.type)!
+      },
+      addEdge:    async (edge: CreateEdgeInput) => {
+        const id = uuid()
+        db.prepare(
+          'INSERT INTO kg_edges (id, source_id, target_id, relation, weight) VALUES (?, ?, ?, ?, ?)'
+        ).run(id, edge.sourceId, edge.targetId, edge.relation, edge.weight ?? 1.0)
+        persistBrowserDb()
+        return { id, sourceId: edge.sourceId, targetId: edge.targetId, relation: edge.relation, weight: edge.weight ?? 1.0 }
+      },
+      removeNode: async (id: string) => { graphBuilder.removeNode(id); persistBrowserDb(); return true },
+      rebuild:    async () => {
+        const result = graphBuilder.build(memRepo.findAll(), projectRepo.findAll())
+        persistBrowserDb()
+        return result
+      },
+      autoBuild:  async () => {
+        const result = graphBuilder.build(memRepo.findAll(), projectRepo.findAll())
+        persistBrowserDb()
+        return result
+      },
       analyze:     async () => ({ summary: 'AI graph analysis requires the desktop app.', insights: [], dominantTheme: '', orphanedGoals: [], generatedAt: Date.now() }),
       explainNode: async (label: string, type: string, connected: string[]) =>
         `"${label}" is a ${type} node connected to ${connected.length} elements.`,

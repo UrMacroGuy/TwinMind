@@ -737,7 +737,7 @@ HOW TO RESPOND:
     const discipline = traits.discipline?.value ?? 0.5
     const optimism   = traits.optimism?.value ?? 0.5
     const risk       = traits.riskTolerance?.value ?? 0.5
-    const empathy    = traits.empathyVsDetachment?.value ?? 0.5
+    const empathy    = traits.socialTendency?.value ?? 0.5
     const topDriver = profile.motivationDrivers?.[0]?.label ?? 'growth'
     const topPattern = profile.behaviorPatterns?.[0]
     const topBlindSpot = profile.blindSpots?.[0]

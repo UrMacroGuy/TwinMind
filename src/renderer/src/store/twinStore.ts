@@ -1,11 +1,12 @@
 import { create } from 'zustand'
-import type { TwinProfile, Insight, BlindSpot, BehaviorPattern } from '../../../shared/types'
+import type { TwinProfile, Insight, BlindSpot, BehaviorPattern, ResolvedBlindSpot } from '../../../shared/types'
 
 interface TwinState {
   profile: TwinProfile | null
   insights: Insight[]
   blindSpots: BlindSpot[]
   patterns: BehaviorPattern[]
+  resolvedSpots: ResolvedBlindSpot[]
   isLoading: boolean
   isRecomputing: boolean
 
@@ -14,6 +15,9 @@ interface TwinState {
   loadInsights: () => Promise<void>
   loadBlindSpots: () => Promise<void>
   loadPatterns: () => Promise<void>
+  loadResolvedSpots: () => Promise<void>
+  resolveSpot: (spot: { title: string; type: string; description: string }) => Promise<void>
+  unresolveSpot: (title: string) => Promise<void>
 }
 
 export const useTwinStore = create<TwinState>((set) => ({
@@ -21,6 +25,7 @@ export const useTwinStore = create<TwinState>((set) => ({
   insights: [],
   blindSpots: [],
   patterns: [],
+  resolvedSpots: [],
   isLoading: false,
   isRecomputing: false,
 
@@ -57,5 +62,20 @@ export const useTwinStore = create<TwinState>((set) => ({
   loadPatterns: async () => {
     const patterns = await window.api.inference.getPatterns()
     set({ patterns })
-  }
+  },
+
+  loadResolvedSpots: async () => {
+    const resolvedSpots = await window.api.blindspots.getResolved()
+    set({ resolvedSpots })
+  },
+
+  resolveSpot: async (spot) => {
+    const resolvedSpots = await window.api.blindspots.resolve(spot)
+    set({ resolvedSpots })
+  },
+
+  unresolveSpot: async (title) => {
+    const resolvedSpots = await window.api.blindspots.unresolve(title)
+    set({ resolvedSpots })
+  },
 }))

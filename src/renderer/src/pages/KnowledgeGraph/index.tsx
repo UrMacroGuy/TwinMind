@@ -444,16 +444,23 @@ function DetailPanel({
         {/* Metadata */}
         {node.metadata && Object.keys(node.metadata).some(k => !['auto', 'memoryId', 'memberIds'].includes(k)) && (
           <div className="px-4 pt-3 pb-2 border-t border-white/[0.04]">
-            <p className="text-[9px] font-semibold uppercase tracking-widest text-white/20 mb-2">Details</p>
-            {node.metadata.status && (
-              <p className="text-[10px] text-white/35">Status: <span className="text-white/55 capitalize">{String(node.metadata.status)}</span></p>
-            )}
-            {node.metadata.memberCount && (
-              <p className="text-[10px] text-white/35">Sources: <span className="text-white/55">{String(node.metadata.memberCount)} entries</span></p>
-            )}
-            {node.metadata.mentionCount && (
-              <p className="text-[10px] text-white/35">Mentions: <span className="text-white/55">{String(node.metadata.mentionCount)}×</span></p>
-            )}
+            {(() => {
+              const meta = node.metadata as Record<string, unknown>
+              return (
+                <>
+                  <p className="text-[9px] font-semibold uppercase tracking-widest text-white/20 mb-2">Details</p>
+                  {meta.status && (
+                    <p className="text-[10px] text-white/35">Status: <span className="text-white/55 capitalize">{String(meta.status)}</span></p>
+                  )}
+                  {meta.memberCount && (
+                    <p className="text-[10px] text-white/35">Sources: <span className="text-white/55">{String(meta.memberCount)} entries</span></p>
+                  )}
+                  {meta.mentionCount && (
+                    <p className="text-[10px] text-white/35">Mentions: <span className="text-white/55">{String(meta.mentionCount)}×</span></p>
+                  )}
+                </>
+              )
+            })()}
           </div>
         )}
       </div>
@@ -539,7 +546,7 @@ export default function KnowledgeGraphPage() {
     if (memIds.length === 0) { setSourceMemories([]); return }
 
     window.api.memory.list().then(allMems => {
-      setSourceMemories(allMems.filter(m => memIds.includes(m.id)).slice(0, 3))
+      setSourceMemories(allMems.filter((m: Memory) => memIds.includes(m.id)).slice(0, 3))
     }).catch(() => setSourceMemories([]))
   }, [selectedNodeId, graphData])
 
