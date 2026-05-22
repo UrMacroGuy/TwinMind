@@ -80,10 +80,19 @@ export interface ResolvedBlindSpot {
   resolvedAt: number
 }
 
+export interface DigestMemoryEntry {
+  id: string
+  content: string
+  type: string
+  createdAt: number
+  importance: number
+  emotionScore: number
+}
+
 export interface WeeklyDigest {
   id: string
-  weekStart: number              // unix ms, Monday 00:00
-  weekEnd: number                // unix ms, Sunday 23:59
+  weekStart: number              // unix ms — start of rolling 7-day window
+  weekEnd: number                // unix ms — moment digest was generated
   memoriesLogged: number
   memoriesByType: Record<string, number>
   newBlindSpotsCount: number
@@ -91,6 +100,24 @@ export interface WeeklyDigest {
   topThemeCount: number
   insightOfTheWeek: string
   streakDays: number
+  generatedAt: number
+  topMemories: DigestMemoryEntry[]  // actual memory entries, sorted by importance
+}
+
+// ── Knowledge Graph AI Analysis ──────────────────────────────────────────────
+
+export interface GraphInsight {
+  type: 'strength' | 'gap' | 'conflict' | 'pattern' | 'recommendation'
+  title: string
+  body: string
+  relatedNodes?: string[]
+}
+
+export interface GraphAnalysis {
+  summary: string
+  insights: GraphInsight[]
+  dominantTheme: string
+  orphanedGoals: string[]
   generatedAt: number
 }
 

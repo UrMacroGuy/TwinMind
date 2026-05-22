@@ -65,6 +65,8 @@ export const IPC_CHANNELS = {
   GRAPH_REMOVE_NODE: 'graph:remove-node',
   GRAPH_REBUILD: 'graph:rebuild',
   GRAPH_AUTO_BUILD: 'graph:auto-build',
+  GRAPH_ANALYZE: 'graph:analyze',
+  GRAPH_EXPLAIN_NODE: 'graph:explain-node',
 
   TWIN_GET_THINKING_STYLE: 'twin:get-thinking-style',
 
@@ -75,11 +77,20 @@ export const IPC_CHANNELS = {
   BLINDSPOT_UNRESOLVE:    'blindspot:unresolve',
 
   GOAL_ANALYZE: 'goal:analyze',
+  GOAL_USER_LIST:       'goal:user-list',
+  GOAL_USER_CREATE:     'goal:user-create',
+  GOAL_USER_UPDATE:     'goal:user-update',
+  GOAL_USER_DELETE:     'goal:user-delete',
+  GOAL_USER_ADD_UPDATE: 'goal:user-add-update',
 
   DIGEST_GENERATE: 'digest:generate',
   DIGEST_LIST:     'digest:list',
 
-  MEMORY_STREAK: 'memory:streak'
+  MEMORY_STREAK: 'memory:streak',
+
+  TWIN_CHAT: 'twin:chat',
+
+  TWIN_REFRESH_INSIGHTS: 'twin:refresh-insights'
 } as const
 
 export const CONFIDENCE_THRESHOLDS = {
@@ -89,8 +100,18 @@ export const CONFIDENCE_THRESHOLDS = {
 }
 
 export const MIN_MEMORIES_FOR_INFERENCE = 5
+export const TWIN_CHAT_MIN_MEMORIES = 20
 
 export const EMBEDDING_REBUILD_DEBOUNCE_MS = 2000
 
+// Legacy Ollama constants — kept so Settings imports don't break during transition
 export const OLLAMA_DEFAULT_URL = 'http://localhost:11434'
 export const OLLAMA_DEFAULT_MODEL = 'llama3'
+
+// ── NVIDIA AI (OpenAI-compatible API) ─────────────────────────────────────────
+export const NVIDIA_API_URL = 'https://integrate.api.nvidia.com/v1'
+export const NVIDIA_DEFAULT_MODEL = 'meta/llama-3.1-8b-instruct'
+export const NVIDIA_API_KEY_STORAGE_KEY = 'tm:nvidia_api_key'
+
+// IPC channel for sending NVIDIA config from renderer → main
+export const INFERENCE_CONFIGURE_NVIDIA = 'inference:configure-nvidia'

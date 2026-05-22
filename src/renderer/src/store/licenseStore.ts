@@ -7,9 +7,11 @@ export type ProFeature    =
   | 'past_self'
   | 'knowledge_graph'
   | 'blind_spots_full'
+  | 'goal_tracker'
   | 'advanced_insights'
   | 'unlimited_memories'
   | 'unlimited_projects'
+  | 'twin_chat'
 
 export const FREE_LIMITS = {
   maxMemories:  30,
@@ -320,8 +322,8 @@ export const useLicenseStore = create<LicenseState>((set, get) => ({
   canUse: (feature) => {
     const proOnly: ProFeature[] = [
       'future_self', 'past_self', 'knowledge_graph',
-      'blind_spots_full', 'advanced_insights',
-      'unlimited_memories', 'unlimited_projects',
+      'blind_spots_full', 'goal_tracker', 'advanced_insights',
+      'unlimited_memories', 'unlimited_projects', 'twin_chat',
     ]
     if (!proOnly.includes(feature)) return true
     return get().tier === 'pro'

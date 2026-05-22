@@ -1,10 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_CHANNELS } from '../shared/constants'
+import { IPC_CHANNELS, INFERENCE_CONFIGURE_NVIDIA } from '../shared/constants'
 import type {
   CreateMemoryInput, MemoryFilter, UpdateMemoryInput,
   CreateProjectInput, UpdateProjectInput,
   CreateTimelineInput, CreateNodeInput, CreateEdgeInput
 } from '../shared/types'
+
+type ChatMessage = { role: 'user' | 'assistant'; content: string }
 
 const api = {
   memory: {
@@ -28,7 +30,11 @@ const api = {
     recompute: () =>
       ipcRenderer.invoke(IPC_CHANNELS.TWIN_RECOMPUTE),
     getInsights: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.TWIN_GET_INSIGHTS)
+      ipcRenderer.invoke(IPC_CHANNELS.TWIN_GET_INSIGHTS),
+    chat: (message: string, history: ChatMessage[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TWIN_CHAT, message, history),
+    refreshInsights: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.TWIN_REFRESH_INSIGHTS)
   },
 
   inference: {
@@ -41,7 +47,9 @@ const api = {
     detectBlindSpots: () =>
       ipcRenderer.invoke(IPC_CHANNELS.INFERENCE_BLIND_SPOTS),
     getPatterns: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.INFERENCE_PATTERNS)
+      ipcRenderer.invoke(IPC_CHANNELS.INFERENCE_PATTERNS),
+    configureNvidia: (config: { apiKey: string; enabled: boolean }) =>
+      ipcRenderer.invoke(INFERENCE_CONFIGURE_NVIDIA, config)
   },
 
   projects: {
@@ -81,10 +89,41 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REBUILD),
     autoBuild: () =>
       ipcRenderer.invoke(IPC_CHANNELS.GRAPH_AUTO_BUILD)
+  },
+
+  blindspots: {
+    getResolved: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.BLINDSPOT_GET_RESOLVED),
+    resolve: (spot: { title: string; type: string; description: string }) =>
+      ipcRenderer.invoke(IPC_CHANNELS.BLINDSPOT_RESOLVE, spot),
+    unresolve: (title: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.BLINDSPOT_UNRESOLVE, title)
+  },
+
+  goals: {
+    analyze: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.GOAL_ANALYZE)
+  },
+
+  digest: {
+    generate: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.DIGEST_GENERATE),
+    list: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.DIGEST_LIST)
   }
 }
 
 contextBridge.exposeInMainWorld('api', api)
+
+// NVIDIA key management — write-only from renderer perspective.
+// The key is stored in OS-level encrypted storage (safeStorage).
+// The renderer can SET or CLEAR the key, and query whether one is active.
+// The actual key value is NEVER returned to the renderer.
+contextBridge.exposeInMainWorld('nvidiaKey', {
+  set:    (apiKey: string)  => ipcRenderer.invoke('nvidia:set-key', apiKey),
+  hasKey: ()                => ipcRenderer.invoke('nvidia:has-key'),
+  clear:  ()                => ipcRenderer.invoke('nvidia:clear-key'),
+})
 
 // License file storage (userData directory — permanent, not cleared with localStorage)
 contextBridge.exposeInMainWorld('licenseFile', {

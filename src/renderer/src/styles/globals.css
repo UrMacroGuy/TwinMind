@@ -1,5 +1,5 @@
 /* ─── Import Inter font (must be first) ─────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -14,22 +14,42 @@
   }
 
   :root {
-    --sidebar-width: 224px;
-    --sidebar-collapsed: 64px;
-    --topbar-height: 52px;
+    /* Layout */
+    --sidebar-width: 220px;
+    --sidebar-collapsed: 60px;
+    --topbar-height: 48px;
+
+    /* Scrollbar */
     --scrollbar-track: transparent;
     --scrollbar-thumb: rgba(255,255,255,0.06);
     --scrollbar-thumb-hover: rgba(255,255,255,0.12);
 
-    /* Premium glow tokens */
-    --glow-white-sm:   0 0 12px rgba(255,255,255,0.04);
-    --glow-white-md:   0 0 24px rgba(255,255,255,0.06);
-    --glow-white-lg:   0 0 48px rgba(255,255,255,0.05);
-    --shadow-deep:     0 8px 32px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.04);
-    --shadow-card:     0 1px 3px rgba(0,0,0,0.6),   0 0 0 1px rgba(255,255,255,0.03);
-    --shadow-hover:    0 4px 20px rgba(0,0,0,0.7),   0 0 0 1px rgba(255,255,255,0.07);
-    --inset-top:       inset 0 1px 0 rgba(255,255,255,0.05);
-    --inset-top-sm:    inset 0 1px 0 rgba(255,255,255,0.03);
+    /* ── Apple-grade design tokens ── */
+    --bg-base:          #000000;
+    --bg-surface:       #000000;
+    --bg-card:          rgba(255,255,255,0.04);
+    --bg-card-hover:    rgba(255,255,255,0.06);
+    --border-hairline:  rgba(255,255,255,0.07);
+    --border-subtle:    rgba(255,255,255,0.08);
+    --text-primary:     rgba(255,255,255,0.90);
+    --text-secondary:   rgba(255,255,255,0.55);
+    --text-muted:       rgba(255,255,255,0.28);
+    --text-dim:         rgba(255,255,255,0.18);
+    --accent:           #0071e3;
+    --accent-hover:     #0077ed;
+    --accent-subtle:    rgba(0,113,227,0.12);
+    --accent-border:    rgba(0,113,227,0.28);
+
+    /* Separator */
+    --separator:        rgba(255,255,255,0.08);
+
+    /* Shadow system */
+    --shadow-card:      0 1px 2px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.04);
+    --shadow-hover:     0 4px 20px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.06);
+    --shadow-deep:      0 8px 40px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.05);
+    --shadow-float:     0 20px 60px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.06);
+    --inset-top:        inset 0 1px 0 rgba(255,255,255,0.05);
+    --inset-top-sm:     inset 0 1px 0 rgba(255,255,255,0.03);
   }
 
   html, body, #root {
@@ -39,33 +59,17 @@
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    background-color: #070707;
-    color: #f0f0f0;
-    font-size: 14px;
-    line-height: 1.5;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+    background-color: #000000;
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     user-select: none;
-    font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "tnum" 0;
-    letter-spacing: -0.01em;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "ss01" 1, "tnum" 0;
+    letter-spacing: -0.011em;
     text-rendering: optimizeLegibility;
-  }
-
-  /* ─── Noise texture overlay for premium depth ─────────────────────────── */
-  body::after {
-    content: "";
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 99999;
-    pointer-events: none;
-    opacity: 0.028;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-    background-size: 200px 200px;
   }
 
   input, textarea {
@@ -107,7 +111,7 @@
 
   /* ─── Focus ring ─────────────────────────────────────────────────────── */
   :focus-visible {
-    outline: 1.5px solid rgba(255, 255, 255, 0.25);
+    outline: 1.5px solid rgba(0, 113, 227, 0.55);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -185,18 +189,16 @@
 /* ─── Components ─────────────────────────────────────────────────────────── */
 @layer components {
 
-  /* Glassmorphism card — backdrop blur + inset top highlight */
+  /* Card — clean dark surface */
   .glass-card {
-    background: rgba(14, 14, 14, 0.85);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    box-shadow: var(--inset-top), var(--shadow-card);
+    background: var(--bg-card);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-card);
   }
 
   /* Panel section divider */
   .panel-section {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.042);
   }
   .panel-section:last-child {
     border-bottom: none;
@@ -211,10 +213,21 @@
 
   /* Text gradient utility */
   .text-gradient {
-    background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.5) 100%);
+    background: linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.52) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  /* Display heading gradient — large hero numbers */
+  .text-display {
+    background: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.72) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.04em;
+    font-weight: 700;
+    line-height: 1;
   }
 
   /* Shimmer skeleton sweep — use on bg elements */
@@ -222,25 +235,25 @@
     background: linear-gradient(
       90deg,
       rgba(255,255,255,0.00) 0%,
-      rgba(255,255,255,0.05) 40%,
-      rgba(255,255,255,0.09) 50%,
-      rgba(255,255,255,0.05) 60%,
+      rgba(255,255,255,0.04) 40%,
+      rgba(255,255,255,0.07) 50%,
+      rgba(255,255,255,0.04) 60%,
       rgba(255,255,255,0.00) 100%
     );
     background-size: 300% 100%;
-    animation: shimmer-sweep 2.2s ease-in-out infinite;
+    animation: shimmer-sweep 2.4s ease-in-out infinite;
   }
 
   /* Interactive card — hover elevation */
   .card-hover {
-    transition: box-shadow 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+    transition: box-shadow 0.22s cubic-bezier(0.16,1,0.3,1), border-color 0.22s, background 0.22s, transform 0.22s;
     box-shadow: var(--shadow-card);
   }
   .card-hover:hover {
-    background: #1a1a1a;
-    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(255,255,255,0.038);
+    border-color: rgba(255, 255, 255, 0.082);
     box-shadow: var(--shadow-hover);
-    transform: translateY(-1px);
+    transform: translateY(-1.5px);
   }
 
   /* Glow utilities */
@@ -248,13 +261,37 @@
   .glow-md  { box-shadow: var(--glow-white-md); }
   .inset-top { box-shadow: var(--inset-top); }
 
+  /* Section label — 11px all-caps, Apple style */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.28);
+  }
+
   /* Progress ring classes */
   .ring-progress-track { stroke: rgba(255, 255, 255, 0.05); }
-  .ring-progress-fill  { stroke: rgba(255, 255, 255, 0.80); stroke-linecap: round; }
+  .ring-progress-fill  { stroke: rgba(255, 255, 255, 0.82); stroke-linecap: round; }
 
-  /* Premium input focus glow */
+  /* Premium input focus ring — Apple blue */
   .input-glow:focus {
-    box-shadow: 0 0 0 3px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.04);
+    box-shadow: 0 0 0 3px rgba(0,113,227,0.30);
+    border-color: rgba(0,113,227,0.50) !important;
+  }
+
+  /* Accent button — Apple #0071e3 */
+  .btn-accent {
+    background: #0071e3;
+    border: none;
+    color: #ffffff;
+    transition: all 0.18s cubic-bezier(0.16,1,0.3,1);
+  }
+  .btn-accent:hover {
+    background: #0077ed;
+  }
+  .btn-accent:active {
+    background: #006ad6;
   }
 }
 

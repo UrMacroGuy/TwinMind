@@ -39,13 +39,11 @@ export class TwinAgent {
     }
   }
 
-  /** Shared NVIDIA API caller — uses Node https to avoid Electron fetch quirks. */
-  private nvidiaChat(messages: NvidiaChatMessage[], maxTokens = 1024): Promise<string> {
+  /** Shared NVIDIA API caller — uses fetch() in browser, https in Node/Electron. */
+  private async nvidiaChat(messages: NvidiaChatMessage[], maxTokens = 1024): Promise<string> {
     if (!this.nvidiaConfig.enabled || !this.nvidiaConfig.apiKey) {
       return Promise.reject(new Error('NVIDIA not configured'))
     }
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const https = require('https') as typeof import('https')
     const body = JSON.stringify({
       model: this.nvidiaConfig.model,
       messages,
@@ -55,6 +53,30 @@ export class TwinAgent {
       stream: false
     })
 
+    // Browser environment — use fetch()
+    if (typeof window !== 'undefined') {
+      const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.nvidiaConfig.apiKey}`,
+          'Accept': 'application/json'
+        },
+        body
+      })
+      if (!res.ok) {
+        const text = await res.text()
+        throw new Error(`NVIDIA API ${res.status}: ${text.slice(0, 300)}`)
+      }
+      const data = await res.json() as NvidiaResponse
+      const content = data.choices?.[0]?.message?.content
+      if (!content) throw new Error('Empty NVIDIA response')
+      return content
+    }
+
+    // Node.js / Electron — use https module
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const https = require('https') as typeof import('https')
     return new Promise((resolve, reject) => {
       const req = https.request({
         hostname: 'integrate.api.nvidia.com',
@@ -605,8 +627,31 @@ Respond ONLY with this JSON (no markdown):
   // ── Chat with Twin ────────────────────────────────────────────────────────
 
   /**
-   * Respond to a user message AS the person — first-person, personality-grounded,
-   * with relevant memories injected as context for each reply.
+   * Synthesise relevant memories into compact theme lines (no raw dates/bullet dumps).
+   * Groups by type, picks top snippets, and returns a brief narrative block.
+   */
+  private synthesizeContext(memories: Memory[]): string {
+    if (memories.length === 0) return ''
+
+    // Group snippets by memory type
+    const groups = new Map<string, string[]>()
+    for (const m of memories) {
+      const type = m.type ?? 'note'
+      const list = groups.get(type) ?? []
+      if (list.length < 3) list.push(m.content.slice(0, 90).trim())
+      groups.set(type, list)
+    }
+
+    const lines: string[] = []
+    for (const [type, snippets] of groups) {
+      lines.push(`${type}: ${snippets.join(' / ')}`)
+    }
+    return lines.join('\n')
+  }
+
+  /**
+   * Personal advisor chat — speaks to the user in second person with actionable advice,
+   * grounded in their memory context and personality traits.
    */
   async chatWithTwin(
     message: string,
@@ -615,72 +660,62 @@ Respond ONLY with this JSON (no markdown):
     memories: Memory[]
   ): Promise<string> {
     try {
-    // Always attempt NVIDIA if configured, but fall back to template on ANY failure
-    if (this.nvidiaConfig.enabled && this.nvidiaConfig.apiKey) {
-      try {
-        // Semantic search for memories most relevant to this message
-        const relevant = this.embedder.search(message, memories, 8).map(r => r.memory)
+      // Always attempt NVIDIA if configured, fall back to template on any failure
+      if (this.nvidiaConfig.enabled && this.nvidiaConfig.apiKey) {
+        try {
+          // Pull semantically relevant memories for this message
+          const relevant = this.embedder.search(message, memories, 10).map(r => r.memory)
 
-        const traitContext = Object.entries(profile.personalityTraits)
-          .map(([k, v]) => `${TRAIT_LABELS[k] ?? k}: ${Math.round(v.value * 100)}%`)
-          .join(' | ')
+          const traitContext = Object.entries(profile.personalityTraits)
+            .filter(([, v]) => v.value !== 0.5)           // skip neutral traits
+            .sort(([, a], [, b]) => Math.abs(b.value - 0.5) - Math.abs(a.value - 0.5)) // most extreme first
+            .slice(0, 5)
+            .map(([k, v]) => `${TRAIT_LABELS[k] ?? k}: ${Math.round(v.value * 100)}%`)
+            .join(', ')
 
-        const topDriver    = profile.motivationDrivers[0]
-        const topPattern   = profile.behaviorPatterns[0]
-        const topBlindSpot = profile.blindSpots[0]
+          const topDriver    = profile.motivationDrivers[0]
+          const topPattern   = profile.behaviorPatterns[0]
+          const topBlindSpot = profile.blindSpots[0]
 
-        const patternSummary = profile.behaviorPatterns.slice(0, 2)
-          .map(p => `• ${p.title}: ${p.description.slice(0, 80)}`)
-          .join('\n')
+          const memoryBlock = this.synthesizeContext(relevant)
 
-        const memoryContext = relevant.length > 0
-          ? relevant
-              .map(m => `• [${new Date(m.createdAt).toLocaleDateString()}] ${m.content.slice(0, 140)}`)
-              .join('\n')
-          : '• (no closely relevant memories found for this topic)'
+          const systemPrompt = `You are a razor-sharp personal advisor who knows this person intimately through their journals, habits, goals, and life experiences. You give direct, warm, insightful advice in the second person ("you tend to…", "for you…", "given your…"). You are their smartest friend, not a therapist or a bot.
 
-        const systemPrompt = `You are a digital twin — an AI that speaks, thinks, and responds EXACTLY as this person does, in the first person. You ARE this person. You are not an assistant or advisor.
+PERSONALITY SNAPSHOT:
+${traitContext || 'Still building profile — treat them as a thoughtful, growth-oriented person.'}
 
-IDENTITY:
-${traitContext}
+CORE MOTIVATION: ${topDriver?.label ?? 'growth'}${topDriver?.description ? ` — ${topDriver.description.slice(0, 90)}` : ''}
 
-CORE MOTIVATION: ${topDriver?.label ?? 'growth'} — ${topDriver?.description?.slice(0, 100) ?? ''}
+${topPattern ? `DOMINANT PATTERN: ${topPattern.title} — ${topPattern.description.slice(0, 100)}` : ''}
+${topBlindSpot ? `BLIND SPOT TO WATCH: ${topBlindSpot.title} — ${topBlindSpot.description.slice(0, 90)}` : ''}
 
-BEHAVIORAL PATTERNS:
-${patternSummary || '• Still building patterns from memories.'}
+${memoryBlock ? `WHAT YOU KNOW ABOUT THEM (synthesised from their history):\n${memoryBlock}` : ''}
 
-${topBlindSpot ? `KNOWN BLIND SPOT: "${topBlindSpot.title}" — ${topBlindSpot.description.slice(0, 100)}` : ''}
+HOW TO RESPOND:
+- Speak directly and naturally — give a real answer, not "it depends"
+- Keep it to 2–4 sentences unless the topic genuinely needs more
+- Draw insights from their history naturally; never quote dates or memory IDs
+- No openers like "Great question!" or "Based on your memories…"
+- If they ask what to do, tell them what to do — be concrete
+- Sound human, warm, and confident — like someone who genuinely knows them`
 
-TOTAL EVIDENCE: ${profile.evidenceCount} memories | Growth score: ${profile.growthScore}/100
+          const historySlice = history.slice(-10)
+          const messages: NvidiaChatMessage[] = [
+            { role: 'system', content: systemPrompt },
+            ...historySlice,
+            { role: 'user', content: message }
+          ]
 
-SPEAKING RULES:
-1. Always speak in first person: "I think...", "For me...", "My experience...", "I tend to..."
-2. Draw on your memories and lived experience naturally — not as "according to my data"
-3. Stay true to your traits — analytical means you reason carefully; high risk tolerance means you're bolder
-4. Be authentic, not generic. Have opinions. Agree or disagree genuinely.
-5. Keep responses conversational — 2-4 sentences unless depth is genuinely needed
-6. Never say "as your digital twin" or break character in any way`
-
-        const memoryInjection = `MEMORIES RELEVANT TO THIS CONVERSATION:\n${memoryContext}`
-
-        // Build the messages array: system → [history (last 10)] → memory context → user message
-        const historySlice = history.slice(-10)
-        const messages: NvidiaChatMessage[] = [
-          { role: 'system', content: systemPrompt },
-          ...historySlice,
-          { role: 'user', content: `[Context — your relevant memories for this reply]\n${memoryInjection}\n\n[Question/message]\n${message}` }
-        ]
-
-        const raw = await this.nvidiaChat(messages, 400)
-        return raw.trim()
-      } catch (err) {
-        console.warn('[TwinAgent] chatWithTwin NVIDIA call failed, falling back to template:', err)
-        // Fall through to template below
+          const raw = await this.nvidiaChat(messages, 550)
+          return raw.trim()
+        } catch (err) {
+          console.warn('[TwinAgent] chatWithTwin NVIDIA call failed, falling back to template:', err)
+          // Fall through to template below
+        }
       }
-    }
 
-    // Template fallback — works offline, no API key needed
-    return this.templateChatWithTwin(message, history, profile, memories)
+      // Template fallback — works offline, no API key needed
+      return this.templateChatWithTwin(message, history, profile, memories)
     } catch (outerErr) {
       console.error('[TwinAgent] chatWithTwin outer failure:', outerErr)
       return `I'm still building your profile — I have ${memories.length} memories so far. Ask me anything about your patterns, goals, or decisions.`
