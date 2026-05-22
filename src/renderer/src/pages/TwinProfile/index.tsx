@@ -10,16 +10,15 @@ import { useTwinStore } from '@store/twinStore'
 import { TRAIT_LABELS, TRAIT_DESCRIPTIONS } from '../../../../shared/constants'
 import type { PersonalityTraits } from '../../../../shared/types'
 
-// Per-trait accent colors for the spectrum dot
-const TRAIT_COLORS = [
-  { dot: 'rgba(167,139,250,1)', glow: 'rgba(139,92,246,0.5)',  fill: 'linear-gradient(90deg, rgba(139,92,246,0.4) 0%, rgba(167,139,250,0.75) 100%)' },
-  { dot: 'rgba(125,211,252,1)', glow: 'rgba(56,189,248,0.5)',  fill: 'linear-gradient(90deg, rgba(56,189,248,0.4) 0%, rgba(125,211,252,0.75) 100%)' },
-  { dot: 'rgba(110,231,183,1)', glow: 'rgba(52,211,153,0.5)',  fill: 'linear-gradient(90deg, rgba(52,211,153,0.4) 0%, rgba(110,231,183,0.75) 100%)' },
-  { dot: 'rgba(252,211,77,1)',  glow: 'rgba(251,191,36,0.5)',  fill: 'linear-gradient(90deg, rgba(251,191,36,0.4) 0%, rgba(252,211,77,0.75)  100%)' },
-  { dot: 'rgba(252,165,165,1)', glow: 'rgba(248,113,113,0.5)', fill: 'linear-gradient(90deg, rgba(248,113,113,0.4) 0%, rgba(252,165,165,0.75) 100%)' },
-  { dot: 'rgba(165,180,252,1)', glow: 'rgba(129,140,248,0.5)', fill: 'linear-gradient(90deg, rgba(129,140,248,0.4) 0%, rgba(165,180,252,0.75) 100%)' },
-  { dot: 'rgba(103,232,249,1)', glow: 'rgba(34,211,238,0.5)',  fill: 'linear-gradient(90deg, rgba(34,211,238,0.4) 0%, rgba(103,232,249,0.75)  100%)' },
-  { dot: 'rgba(253,186,116,1)', glow: 'rgba(251,146,60,0.5)',  fill: 'linear-gradient(90deg, rgba(251,146,60,0.4) 0%, rgba(253,186,116,0.75)  100%)' },
+const TRAIT_GRADIENTS = [
+  'linear-gradient(90deg, rgba(139,92,246,0.5) 0%, rgba(167,139,250,0.85) 100%)',
+  'linear-gradient(90deg, rgba(56,189,248,0.5) 0%, rgba(125,211,252,0.85) 100%)',
+  'linear-gradient(90deg, rgba(52,211,153,0.5) 0%, rgba(110,231,183,0.85) 100%)',
+  'linear-gradient(90deg, rgba(251,191,36,0.5) 0%, rgba(252,211,77,0.85)  100%)',
+  'linear-gradient(90deg, rgba(248,113,113,0.5) 0%, rgba(252,165,165,0.85) 100%)',
+  'linear-gradient(90deg, rgba(129,140,248,0.5) 0%, rgba(165,180,252,0.85) 100%)',
+  'linear-gradient(90deg, rgba(34,211,238,0.5) 0%, rgba(103,232,249,0.85)  100%)',
+  'linear-gradient(90deg, rgba(251,146,60,0.5) 0%, rgba(253,186,116,0.85)  100%)',
 ]
 
 function TraitRow({
@@ -31,106 +30,52 @@ function TraitRow({
   trait: { value: number; confidence: number; evidenceCount: number; lastUpdated: number }
   index: number
 }) {
-  const label    = TRAIT_LABELS[traitKey] ?? traitKey
+  const label = TRAIT_LABELS[traitKey] ?? traitKey
   const [lowLabel, highLabel] = TRAIT_DESCRIPTIONS[traitKey] ?? ['Low', 'High']
-  const valuePct  = Math.round(trait.value * 100)
-  const confPct   = Math.round(trait.confidence * 100)
-  const colors    = TRAIT_COLORS[index % TRAIT_COLORS.length]
-  const evidenceDots = Math.min(trait.evidenceCount, 10)
-
-  // Lean classification
-  const isBalanced = Math.abs(trait.value - 0.5) < 0.12
-  const leansHigh  = !isBalanced && trait.value > 0.5
-  const leanLabel  = isBalanced ? 'Balanced' : leansHigh ? `Leans ${highLabel}` : `Leans ${lowLabel}`
-  const leanColor  = isBalanced
-    ? 'text-white/30 bg-white/[0.04] border-white/[0.06]'
-    : 'text-white/55 bg-white/[0.06] border-white/[0.10]'
-
-  // Confidence tier
-  const confTier  = confPct > 60 ? 'high' : confPct > 30 ? 'mid' : 'low'
-  const confColor = confTier === 'high'
-    ? 'text-emerald-400/80 bg-emerald-950/30 border-emerald-900/35'
-    : confTier === 'mid'
-    ? 'text-amber-400/70 bg-amber-950/25 border-amber-900/30'
-    : 'text-white/22 bg-white/[0.03] border-white/[0.06]'
-
-  // Bidirectional fill from center to value
-  const fillFromCenter = trait.value >= 0.5
-    ? { left: '50%', right: `${100 - valuePct}%` }
-    : { left: `${valuePct}%`, right: '50%' }
+  const valuePct = Math.round(trait.value * 100)
+  const confPct  = Math.round(trait.confidence * 100)
+  const gradient = TRAIT_GRADIENTS[index % TRAIT_GRADIENTS.length]
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 5 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, delay: 0.05 + index * 0.04, ease: [0.16, 1, 0.3, 1] }}
-      className="py-3.5 border-b border-white/[0.04] last:border-0 group"
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.3, delay: 0.05 + index * 0.04, ease: [0.16, 1, 0.3, 1] }}
     >
-      {/* Top row — label + badges */}
-      <div className="flex items-center justify-between mb-2.5 gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[12.5px] text-white/72 font-medium truncate">{label}</span>
-          <span className={`text-[9px] px-1.5 py-0.5 rounded-md border font-medium flex-shrink-0 ${leanColor}`}>
-            {leanLabel}
-          </span>
-        </div>
-        <span className={`text-[9px] px-1.5 py-0.5 rounded-md border flex-shrink-0 ${confColor}`}>
-          {confPct}% conf
-        </span>
-      </div>
-
-      {/* Bidirectional spectrum track */}
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-[9px] text-white/18 w-12 text-right flex-shrink-0 leading-tight">{lowLabel}</span>
-
-        <div className="relative flex-1 h-1 bg-white/[0.05] rounded-full">
-          {/* Center notch */}
-          <div className="absolute top-0 bottom-0 w-px bg-white/12" style={{ left: '50%' }} />
-
-          {/* Bidirectional fill */}
-          <motion.div
-            className="absolute top-0 h-full rounded-full"
-            style={{ background: colors.fill, ...fillFromCenter }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.1 + index * 0.04 }}
-          />
-
-          {/* Indicator dot */}
-          <motion.div
-            className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border border-[#0d0d0d]"
-            style={{
-              backgroundColor: colors.dot,
-              boxShadow: `0 0 7px ${colors.glow}`,
-              left: `calc(${valuePct}% - 5px)`
-            }}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.2 + index * 0.04, type: 'spring', stiffness: 380, damping: 22 }}
-          />
+      <div className="grid grid-cols-[1fr_72px] gap-4 items-center py-3 border-b border-white/[0.04] last:border-0">
+        <div className="min-w-0">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[13px] text-white/70 font-medium">{label}</span>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {trait.confidence < 0.3 && (
+                <span className="text-[10px] text-white/25 italic">low data</span>
+              )}
+              <span className="text-[12px] font-mono text-white/50">{valuePct}%</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-white/18 w-14 text-right break-words flex-shrink-0">
+              {lowLabel}
+            </span>
+            <div className="flex-1 h-0.5 bg-white/[0.05] rounded-full overflow-hidden">
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: gradient }}
+                initial={{ width: 0 }}
+                animate={{ width: `${valuePct}%` }}
+                transition={{ duration: 0.7, delay: 0.05 + index * 0.04 + 0.15, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </div>
+            <span className="text-[10px] text-white/18 w-14 truncate flex-shrink-0">{highLabel}</span>
+          </div>
         </div>
 
-        <span className="text-[9px] text-white/18 w-12 flex-shrink-0 leading-tight">{highLabel}</span>
-      </div>
-
-      {/* Evidence dots + count */}
-      <div className="flex items-center gap-1.5 pl-14">
-        <div className="flex items-center gap-0.5">
-          {Array.from({ length: evidenceDots }).map((_, i) => (
-            <motion.div
-              key={i}
-              className="w-[5px] h-[5px] rounded-full"
-              style={{ backgroundColor: colors.dot, opacity: 0.15 + (i / evidenceDots) * 0.55 }}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.3 + index * 0.04 + i * 0.02, type: 'spring', stiffness: 500, damping: 28 }}
-            />
-          ))}
+        <div className="text-right flex-shrink-0">
+          <div className="text-[11px] font-mono text-white/35">{confPct}%</div>
+          <div className="text-[10px] text-white/22 mt-0.5">
+            {trait.evidenceCount}pt{trait.evidenceCount !== 1 ? 's' : ''}
+          </div>
         </div>
-        <span className="text-[9px] text-white/22 ml-1">
-          {trait.evidenceCount} signal{trait.evidenceCount !== 1 ? 's' : ''}
-          {confTier === 'low' && <span className="text-white/16 ml-1">— add more data</span>}
-        </span>
       </div>
     </motion.div>
   )
@@ -345,11 +290,11 @@ export default function TwinProfile() {
                 >
                   <div className="w-1 h-1 rounded-full bg-white/20 flex-shrink-0 mt-[7px]" />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-0.5">
-                      <span className="text-[13px] text-white/65 font-medium leading-snug">
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <span className="text-[13px] text-white/65 font-medium break-words">
                         {pattern.title}
                       </span>
-                      <span className="text-[10px] font-mono text-white/28 flex-shrink-0 mt-0.5">
+                      <span className="text-[10px] font-mono text-white/28 flex-shrink-0">
                         ×{pattern.frequency.toFixed(1)}/mo
                       </span>
                     </div>

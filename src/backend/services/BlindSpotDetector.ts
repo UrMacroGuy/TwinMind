@@ -240,7 +240,9 @@ export class BlindSpotDetector {
   private detectProcrastinationLoop(memories: Memory[]): BlindSpot | null {
     // "Productive procrastination": switching to research/learning/planning when facing hard work
     const pseudoProductiveWords = [
-      'context.switch', 'context switch', 'research instead', 'reading instead',
+      // BUG FIX: 'context.switch' used String.includes() which requires a literal dot.
+      // Changed to 'context switch' (the phrase people actually write).
+      'context switch', 'research instead', 'reading instead',
       'watching videos', 'youtube', 'articles instead', 'planning instead', 'prep work',
       'not ready yet', 'waiting until', 'almost ready', 'need to learn first',
       'distracted', 'procrastinat', 'instead of working', 'should be working'
@@ -315,7 +317,14 @@ export class BlindSpotDetector {
   // ── NEW: Overcommitment detector ────────────────────────────────────────
 
   private detectOvercommitment(memories: Memory[]): BlindSpot | null {
-    const goalMems = memories.filter(m => m.type === 'goal' || /\bwill\b|\bgoing to\b|\bcommit\b|\bstart\b|\bplan to\b/i.test(m.content))
+    // BUG FIX: previous regex `/\bwill\b|\bgoing to\b|\bcommit\b|\bstart\b|\bplan to\b/`
+    // matched "will" and "start" in almost any sentence, causing near-universal false positives
+    // (e.g. "I will try to sleep more", "start of the day"). Tightened to first-person
+    // commitment phrases that actually signal a forward intention or promise.
+    const goalMems = memories.filter(m =>
+      m.type === 'goal' ||
+      /\bi will\b|\bi'm going to\b|\bi am going to\b|\bi commit to\b|\bi plan to\b|\bmy goal is\b|\bi intend to\b|\bi promise to\b/i.test(m.content)
+    )
     if (goalMems.length < 3) return null
 
     // Check: multiple goals set within a short period with few/no completion signals
@@ -345,7 +354,7 @@ export class BlindSpotDetector {
       'scared', 'fear', 'afraid', 'terrifying', 'what if it fails', 'might fail',
       'people will judge', 'what will they think', 'too risky', 'not safe',
       'what if i\'m wrong', 'might be a mistake', 'holding back', 'hesitating',
-      'maybe i shouldn\'t', 'not sure if', 'second.guess'
+      'maybe i shouldn\'t', 'not sure if', 'second guess', 'second-guess'
     ]
 
     const fearMems = memories.filter(m => {
@@ -420,18 +429,12 @@ export class BlindSpotDetector {
   // ── Deduplication ────────────────────────────────────────────────────────
 
   private deduplicate(spots: BlindSpot[]): BlindSpot[] {
-    // Keep only the highest-severity spot per type, unless descriptions are meaningfully different
-    const seen = new Map<string, BlindSpot>()
-    for (const spot of spots) {
-      const key = spot.type
-      const existing = seen.get(key)
-      if (!existing || spot.severity > existing.severity) {
-        seen.set(key, spot)
-      }
-    }
-    // Also allow up to 2 per type if titles differ significantly
-    const result: BlindSpot[] = []
+    // Allow up to 2 spots per type (sorted highest severity first).
+    // BUG FIX: previous version built a `seen` Map then ignored it — the final
+    // result came from a separate typeCounts loop that never consulted `seen`.
+    // Cleaned up to a single clear pass.
     const typeCounts: Record<string, number> = {}
+    const result: BlindSpot[] = []
     for (const spot of spots.sort((a, b) => b.severity - a.severity)) {
       typeCounts[spot.type] = (typeCounts[spot.type] || 0) + 1
       if (typeCounts[spot.type] <= 2) result.push(spot)
@@ -447,8 +450,8 @@ export class BlindSpotDetector {
     const active    = projects.filter(p => p.status === 'active')
     if (abandoned.length === 0) return null
 
-    const firstSeen = Math.min(...projects.map(p => p.startedAt))
-    const lastSeen  = Math.max(...projects.map(p => p.updatedAt))
+    const firstSeen = projects.reduce((min, p) => Math.min(min, p.startedAt), Infinity)
+    const lastSeen  = projects.reduce((max, p) => Math.max(max, p.updatedAt), 0)
 
     return {
       id: uuid(),
@@ -466,8 +469,8 @@ export class BlindSpotDetector {
   private extractTopicPatterns(memories: Memory[]): BehaviorPattern[] {
     if (memories.length < 3) return []   // was < 5
 
-    const firstMem  = Math.min(...memories.map(m => m.createdAt))
-    const lastMem   = Math.max(...memories.map(m => m.createdAt))
+    const firstMem = memories.reduce((min, m) => Math.min(min, m.createdAt), Infinity)
+    const lastMem  = memories.reduce((max, m) => Math.max(max, m.createdAt), 0)
     const monthSpan = Math.max(1, (lastMem - firstMem) / (30 * 24 * 60 * 60 * 1000))
 
     const themeResults = SEMANTIC_THEMES.map(theme => {
@@ -520,8 +523,8 @@ export class BlindSpotDetector {
 
     if (variance < 0.08) return null   // was < 0.1
 
-    const firstSeen = Math.min(...memories.map(m => m.createdAt))
-    const lastSeen  = Math.max(...memories.map(m => m.createdAt))
+    const firstSeen = memories.reduce((min, m) => Math.min(min, m.createdAt), Infinity)
+    const lastSeen  = memories.reduce((max, m) => Math.max(max, m.createdAt), 0)
 
     return {
       id: uuid(),

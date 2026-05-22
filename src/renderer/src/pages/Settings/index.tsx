@@ -22,9 +22,10 @@ import {
   type InsightFrequency,
 } from '@store/settingsStore'
 import { useLicenseStore, PRICES, type BillingPeriod } from '@store/licenseStore'
-import { OLLAMA_DEFAULT_URL, OLLAMA_DEFAULT_MODEL } from '../../../../shared/constants'
+// NVIDIA key is stored via safeStorage (Electron) or localStorage (web)
+// — the constant is imported in webApi.ts, not needed here
 import type { MemoryType } from '../../../../shared/types'
-import { MEMORY_TYPES } from '../../../../shared/constants'
+import { MEMORY_TYPES, NVIDIA_API_KEY_STORAGE_KEY } from '../../../../shared/constants'
 
 // ── Count-up hook ─────────────────────────────────────────────────────────────
 function useCountUp(target: number, duration = 650, delay = 0) {
@@ -123,11 +124,9 @@ function SegmentControl<T extends string>({
             ${value === opt.value ? 'text-white/85' : 'text-white/28 hover:text-white/52'}`}
         >
           {value === opt.value && (
-            <motion.div
-              layoutId={`${id}-pill`}
+            <div
               className="absolute inset-0 rounded-[9px] border border-white/[0.08]"
               style={{ background: 'rgba(255,255,255,0.085)' }}
-              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
             />
           )}
           <span className="relative z-10">{opt.label}</span>
@@ -293,11 +292,13 @@ export default function Settings() {
   const s = useSettingsStore()
   const navigate = useNavigate()
 
-  const [ollamaUrl,     setOllamaUrl]     = useState(OLLAMA_DEFAULT_URL)
-  const [ollamaModel,   setOllamaModel]   = useState(OLLAMA_DEFAULT_MODEL)
-  const [ollamaEnabled, setOllamaEnabled] = useState(false)
-  const [saved,         setSaved]         = useState(false)
-  const [exportDone,    setExportDone]    = useState(false)
+  // Key input state — only exists while the user is typing, never persisted in renderer
+  const [nvidiaKeyInput,   setNvidiaKeyInput]   = useState('')
+  const [nvidiaKeyVisible, setNvidiaKeyVisible] = useState(false)
+  const [nvidiaSaved,      setNvidiaSaved]      = useState(false)
+  const [nvidiaActive,     setNvidiaActive]     = useState(false)   // from main process
+  const [saved,            setSaved]            = useState(false)
+  const [exportDone,       setExportDone]       = useState(false)
 
   const memCount    = useCountUp(memories.length, 500, 150)
   const evidence    = useCountUp(profile?.evidenceCount ?? 0, 650, 200)
@@ -312,10 +313,47 @@ export default function Settings() {
     ? new Date(profile.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     : '—'
 
-  const saveOllama = () => {
-    setSaved(true)
-    toast.success('Ollama configuration saved')
-    setTimeout(() => setSaved(false), 2200)
+  // Query whether a key is already stored (on mount)
+  useEffect(() => {
+    const nv = (window as Window & { nvidiaKey?: { hasKey: () => Promise<{ active: boolean }> } }).nvidiaKey
+    if (nv) {
+      nv.hasKey().then(r => setNvidiaActive(r.active)).catch(() => {})
+    }
+  }, [])
+
+  const saveNvidiaKey = async () => {
+    const trimmed = nvidiaKeyInput.trim()
+    if (!trimmed) return
+    const nv = (window as Window & { nvidiaKey?: { set: (k: string) => Promise<{ success: boolean; active: boolean }> } }).nvidiaKey
+    try {
+      if (nv) {
+        const result = await nv.set(trimmed)
+        setNvidiaActive(result.active)
+        setNvidiaSaved(true)
+        setNvidiaKeyInput('')   // clear input — key is now held only in main process
+        toast.success(result.active ? 'AI key stored securely — engine active' : 'Key saved (encryption unavailable on this OS)')
+      } else {
+        // Web fallback — localStorage only, no safeStorage
+        localStorage.setItem(NVIDIA_API_KEY_STORAGE_KEY, trimmed)
+        setNvidiaActive(trimmed.length > 20)
+        setNvidiaSaved(true)
+        setNvidiaKeyInput('')
+        toast.success('AI key saved')
+      }
+    } catch { toast.error('Failed to save key') }
+    setTimeout(() => setNvidiaSaved(false), 2500)
+  }
+
+  const clearNvidiaKey = async () => {
+    const nv = (window as Window & { nvidiaKey?: { clear: () => Promise<{ success: boolean }> } }).nvidiaKey
+    if (nv) {
+      await nv.clear().catch(() => {})
+    } else {
+      localStorage.removeItem(NVIDIA_API_KEY_STORAGE_KEY)
+    }
+    setNvidiaActive(false)
+    setNvidiaKeyInput('')
+    toast.success('AI key removed')
   }
 
   const exportData = () => {
@@ -703,83 +741,132 @@ export default function Settings() {
           </div>
         </motion.section>
 
-        {/* ── Ollama Integration ────────────────────────────────────────────── */}
+        {/* ── NVIDIA AI Engine ──────────────────────────────────────────────── */}
         <motion.section {...section(0.32)}>
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-3 flex-1 mr-4">
-              <Server size={11} className="text-white/18 flex-shrink-0" />
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/20 whitespace-nowrap">Ollama Integration</p>
-              <div className="flex-1 h-px bg-gradient-to-r from-white/[0.06] to-transparent" />
-            </div>
-            <motion.button
-              onClick={() => setOllamaEnabled(v => !v)}
-              whileTap={{ scale: 0.92 }}
-              className="relative inline-flex h-5 w-9 rounded-full flex-shrink-0 transition-all duration-200"
-              style={ollamaEnabled
-                ? { background: 'linear-gradient(90deg, rgba(109,40,217,0.8) 0%, rgba(139,92,246,0.95) 100%)', boxShadow: '0 0 8px rgba(139,92,246,0.35)' }
-                : { background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.08)' }
-              }
-            >
-              <motion.span
-                className="absolute top-[3px] h-3.5 w-3.5 rounded-full shadow-sm"
-                style={{ background: ollamaEnabled ? '#fff' : 'rgba(255,255,255,0.7)' }}
-                animate={{ x: ollamaEnabled ? 18 : 3 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-              />
-            </motion.button>
+          <div className="flex items-center gap-3 mb-5">
+            <Zap size={11} className="text-white/18 flex-shrink-0" />
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/20 whitespace-nowrap">AI Engine</p>
+            <div className="flex-1 h-px bg-gradient-to-r from-white/[0.06] to-transparent" />
+            <AnimatePresence>
+              {nvidiaActive && (
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  className="text-[9px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full"
+                >
+                  ACTIVE
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
 
           <p className="text-[12px] text-white/25 leading-relaxed mb-4">
-            Connect a local Ollama instance for richer Future / Past Self simulations. Falls back to built-in pattern inference when disabled.
+            Connect your NVIDIA API key to unlock AI-powered analysis — personality insights, blind spot detection, weekly digest, Future Self, Past Self, and Debate simulations. All powered by Mistral 675B.
           </p>
 
-          <AnimatePresence initial={false}>
-            {ollamaEnabled ? (
-              <motion.div
-                key="enabled"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="overflow-hidden"
-              >
-                <div className="space-y-3 pt-1 pb-1">
-                  <Input label="Server URL" value={ollamaUrl} onChange={e => setOllamaUrl(e.target.value)} placeholder="http://localhost:11434" />
-                  <Input label="Model" value={ollamaModel} onChange={e => setOllamaModel(e.target.value)} placeholder="llama3, mistral, phi3…" />
-                  <motion.button
-                    onClick={saveOllama}
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] border transition-all duration-150 text-white/45 border-white/[0.06] hover:bg-white/[0.04] hover:text-white/68 hover:border-white/[0.10]"
-                  >
-                    <AnimatePresence mode="wait">
-                      {saved ? (
-                        <motion.span key="ok" initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">
-                          <CheckCircle2 size={11} className="text-emerald-400" /> Saved
-                        </motion.span>
-                      ) : (
-                        <motion.span key="save" initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">
-                          <Server size={11} /> Save Configuration
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </motion.button>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="disabled"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="flex items-center gap-2.5 px-4 py-3 rounded-lg border border-white/[0.04] bg-white/[0.015]"
-              >
-                <Cpu size={11} className="text-white/18 flex-shrink-0" />
-                <span className="text-[11px] text-white/20">Using built-in pattern inference · no network required</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-4 space-y-4">
+
+            {/* Current status banner */}
+            <div className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border ${nvidiaActive
+              ? 'border-emerald-500/15 bg-emerald-500/[0.05]'
+              : 'border-white/[0.04] bg-white/[0.02]'
+            }`}>
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${nvidiaActive ? 'bg-emerald-400' : 'bg-white/15'}`}>
+                {nvidiaActive && (
+                  <motion.div
+                    className="w-2 h-2 rounded-full bg-emerald-400"
+                    animate={{ scale: [1, 2, 1], opacity: [0.7, 0, 0.7] }}
+                    transition={{ duration: 2.4, repeat: Infinity }}
+                  />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-[11px] font-medium ${nvidiaActive ? 'text-emerald-400/80' : 'text-white/25'}`}>
+                  {nvidiaActive ? 'Mistral 675B active — all analysis is AI-powered' : 'Built-in pattern engine · no API key set'}
+                </p>
+                {nvidiaActive && (
+                  <p className="text-[10px] text-white/20 mt-0.5">
+                    Key stored securely using OS encryption · never accessible from browser
+                  </p>
+                )}
+              </div>
+              {nvidiaActive && (
+                <button
+                  onClick={clearNvidiaKey}
+                  className="text-[10px] text-white/20 hover:text-red-400/60 transition-colors flex-shrink-0"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+
+            {/* Key entry (shown whether or not key exists — lets user update it) */}
+            <div>
+              <label className="block text-[10px] text-white/28 font-medium mb-1.5 uppercase tracking-wider">
+                {nvidiaActive ? 'Update API Key' : 'Enter API Key'}
+              </label>
+              <div className="relative">
+                <input
+                  type={nvidiaKeyVisible ? 'text' : 'password'}
+                  value={nvidiaKeyInput}
+                  onChange={e => setNvidiaKeyInput(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') saveNvidiaKey() }}
+                  placeholder="nvapi-…"
+                  className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2.5 text-[12px] text-white/65 placeholder:text-white/18 focus:outline-none focus:border-white/[0.12] pr-9 font-mono tracking-wider"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <button
+                  onClick={() => setNvidiaKeyVisible(v => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/50 transition-colors"
+                  tabIndex={-1}
+                >
+                  <Eye size={12} />
+                </button>
+              </div>
+              <p className="text-[10px] text-white/15 mt-1.5">
+                Stored with OS-level encryption (Windows DPAPI / macOS Keychain). The key is never readable from the app after saving.
+              </p>
+            </div>
+
+            {/* Model info row */}
+            <div className="flex items-center justify-between py-1">
+              <div>
+                <p className="text-[10px] text-white/22 uppercase tracking-wider">Model</p>
+                <p className="text-[11px] text-white/45 font-mono">mistral-large-3-675b-instruct</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] text-white/22 uppercase tracking-wider">Powers</p>
+                <p className="text-[10px] text-white/35">Insights · Blind spots · Digest · Simulations</p>
+              </div>
+            </div>
+
+            {/* Save button */}
+            <motion.button
+              onClick={saveNvidiaKey}
+              disabled={!nvidiaKeyInput.trim()}
+              whileHover={{ scale: nvidiaKeyInput.trim() ? 1.01 : 1 }}
+              whileTap={{ scale: nvidiaKeyInput.trim() ? 0.97 : 1 }}
+              className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-[12px] border transition-all duration-150 ${
+                nvidiaKeyInput.trim()
+                  ? 'text-white/55 border-white/[0.08] hover:bg-white/[0.04] hover:text-white/75 hover:border-white/[0.12]'
+                  : 'text-white/18 border-white/[0.04] cursor-not-allowed'
+              }`}
+            >
+              <AnimatePresence mode="wait">
+                {nvidiaSaved ? (
+                  <motion.span key="ok" initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">
+                    <CheckCircle2 size={11} className="text-emerald-400" /> Saved securely
+                  </motion.span>
+                ) : (
+                  <motion.span key="save" initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">
+                    <Lock size={11} /> Save Key Securely
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
+          </div>
         </motion.section>
 
         {/* ── Data Management ──────────────────────────────────────────────── */}

@@ -1,3 +1,26 @@
+// ── User-defined Goal Tracking ────────────────────────────────────────────────
+
+export interface UserGoalUpdate {
+  id: string
+  note: string
+  progress: number  // 0-100 at time of update
+  createdAt: number
+}
+
+export interface UserGoal {
+  id: string
+  title: string
+  description: string
+  targetDate?: number       // unix ms, optional deadline
+  status: 'active' | 'completed' | 'paused'
+  progress: number          // 0-100
+  updates: UserGoalUpdate[]
+  createdAt: number
+  updatedAt: number
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 export type MemoryType =
   | 'chat'
   | 'journal'

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_CHANNELS } from '../shared/constants'
+import { IPC_CHANNELS, INFERENCE_CONFIGURE_NVIDIA } from '../shared/constants'
 import type {
   CreateMemoryInput, MemoryFilter, UpdateMemoryInput,
   CreateProjectInput, UpdateProjectInput,
@@ -28,7 +28,10 @@ const api = {
     getProfile: () => ipcRenderer.invoke(IPC_CHANNELS.TWIN_GET_PROFILE),
     recompute: () => ipcRenderer.invoke(IPC_CHANNELS.TWIN_RECOMPUTE),
     getInsights: () => ipcRenderer.invoke(IPC_CHANNELS.TWIN_GET_INSIGHTS),
-    getThinkingStyle: () => ipcRenderer.invoke(IPC_CHANNELS.TWIN_GET_THINKING_STYLE)
+    getThinkingStyle: () => ipcRenderer.invoke(IPC_CHANNELS.TWIN_GET_THINKING_STYLE),
+    chat: (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TWIN_CHAT, message, history),
+    refreshInsights: () => ipcRenderer.invoke(IPC_CHANNELS.TWIN_REFRESH_INSIGHTS)
   },
 
   inference: {
@@ -39,7 +42,10 @@ const api = {
     debate: (topic: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.INFERENCE_DEBATE, topic),
     detectBlindSpots: () => ipcRenderer.invoke(IPC_CHANNELS.INFERENCE_BLIND_SPOTS),
-    getPatterns: () => ipcRenderer.invoke(IPC_CHANNELS.INFERENCE_PATTERNS)
+    getPatterns: () => ipcRenderer.invoke(IPC_CHANNELS.INFERENCE_PATTERNS),
+    // Legacy channel — kept for in-flight calls; prefer window.nvidiaKey for new code
+    configureNvidia: (config: { apiKey: string; enabled: boolean }) =>
+      ipcRenderer.invoke(INFERENCE_CONFIGURE_NVIDIA, config)
   },
 
   projects: {
@@ -69,7 +75,14 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.GRAPH_ADD_EDGE, edge),
     removeNode: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REMOVE_NODE, id),
     rebuild: () => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_REBUILD),
-    autoBuild: () => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_AUTO_BUILD)
+    autoBuild: () => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_AUTO_BUILD),
+    analyze: () => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_ANALYZE),
+    explainNode: (
+      nodeLabel: string,
+      nodeType: string,
+      connectedLabels: string[],
+      sourceMemoryIds: string[]
+    ) => ipcRenderer.invoke(IPC_CHANNELS.GRAPH_EXPLAIN_NODE, nodeLabel, nodeType, connectedLabels, sourceMemoryIds)
   },
 
   blindspots: {
@@ -83,7 +96,13 @@ const api = {
 
   goals: {
     analyze: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.GOAL_ANALYZE)
+      ipcRenderer.invoke(IPC_CHANNELS.GOAL_ANALYZE),
+    // User-defined goal tracking
+    userList:      ()                                                        => ipcRenderer.invoke(IPC_CHANNELS.GOAL_USER_LIST),
+    userCreate:    (input: { title: string; description: string; targetDate?: number }) => ipcRenderer.invoke(IPC_CHANNELS.GOAL_USER_CREATE, input),
+    userUpdate:    (id: string, patch: Record<string, unknown>)              => ipcRenderer.invoke(IPC_CHANNELS.GOAL_USER_UPDATE, id, patch),
+    userDelete:    (id: string)                                              => ipcRenderer.invoke(IPC_CHANNELS.GOAL_USER_DELETE, id),
+    userAddUpdate: (goalId: string, update: { note: string; progress: number }) => ipcRenderer.invoke(IPC_CHANNELS.GOAL_USER_ADD_UPDATE, goalId, update)
   },
 
   digest: {
@@ -95,6 +114,16 @@ const api = {
 }
 
 contextBridge.exposeInMainWorld('api', api)
+
+// NVIDIA key management — write-only from renderer perspective.
+// The key is stored in OS-level encrypted storage (safeStorage).
+// The renderer can SET or CLEAR the key, and query whether one is active.
+// The actual key value is NEVER returned to the renderer.
+contextBridge.exposeInMainWorld('nvidiaKey', {
+  set:    (apiKey: string)  => ipcRenderer.invoke('nvidia:set-key', apiKey),
+  hasKey: ()                => ipcRenderer.invoke('nvidia:has-key'),
+  clear:  ()                => ipcRenderer.invoke('nvidia:clear-key'),
+})
 
 // Persistent license storage in Electron's userData directory.
 contextBridge.exposeInMainWorld('licenseFile', {

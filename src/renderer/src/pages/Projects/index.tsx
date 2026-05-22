@@ -90,13 +90,13 @@ function ProjectCard({ project, onUpdate, index }: { project: Project; onUpdate:
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-[13px] font-medium text-white/75 truncate">{project.name}</h3>
+              <h3 className="text-[13px] font-medium text-white/75 break-words">{project.name}</h3>
               <span className={`px-1.5 py-0.5 text-[10px] rounded border flex-shrink-0 ${cfg.bg} ${cfg.text} ${cfg.border}`}>
                 {project.status}
               </span>
             </div>
             {project.description && (
-              <p className="text-[11px] text-white/30 line-clamp-2 leading-relaxed">{project.description}</p>
+              <p className="text-[11px] text-white/30 leading-relaxed break-words">{project.description}</p>
             )}
           </div>
           <motion.button

@@ -56,7 +56,7 @@ export default function MemoryCard({ memory, compact = false, index = 0 }: Memor
             {label}
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-[12px] text-white/52 leading-relaxed line-clamp-2">
+            <p className="text-[12px] text-white/52 leading-relaxed break-words">
               {memory.content}
             </p>
             <span className="text-[10px] text-white/20 mt-0.5 block">{timeAgo}</span>
@@ -72,7 +72,8 @@ export default function MemoryCard({ memory, compact = false, index = 0 }: Memor
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: deleting ? 0 : 1, y: 0, scale: deleting ? 0.97 : 1 }}
       exit={{ opacity: 0, scale: 0.97 }}
-      transition={{ duration: 0.22, delay: Math.min(index * 0.03, 0.35) }}
+      transition={{ duration: 0.22, delay: index * 0.03 }}
+      layout
     >
       <div className="group relative rounded-xl border border-white/[0.05] bg-white/[0.02] hover:bg-white/[0.03] hover:border-white/[0.07] transition-all duration-200 overflow-hidden">
         {/* Importance strip along bottom edge */}
@@ -113,7 +114,7 @@ export default function MemoryCard({ memory, compact = false, index = 0 }: Memor
           </div>
 
           {/* Content */}
-          <p className={`text-[12px] text-white/52 leading-relaxed ${!expanded && isLong ? 'line-clamp-3' : ''}`}>
+          <p className="text-[12px] text-white/52 leading-relaxed break-words">
             {memory.content}
           </p>
 

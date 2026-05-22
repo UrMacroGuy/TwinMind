@@ -2,21 +2,26 @@ import { v4 as uuid } from 'uuid'
 import type { SqlDatabase } from '../database/types'
 import type { Memory, CreateMemoryInput, UpdateMemoryInput, MemoryFilter } from '../../shared/types'
 
+function safeJsonParse<T>(raw: unknown, fallback: T): T {
+  if (raw == null) return fallback
+  try { return JSON.parse(raw as string) as T } catch { return fallback }
+}
+
 function rowToMemory(row: Record<string, unknown>): Memory {
   return {
-    id: row.id as string,
-    content: row.content as string,
-    type: row.type as Memory['type'],
-    importance: row.importance as number,
-    emotionScore: row.emotion_score as number,
-    confidence: row.confidence as number,
-    tags: JSON.parse(row.tags as string),
-    source: row.source as string,
-    embedding: row.embedding ? JSON.parse(row.embedding as string) : undefined,
-    linkedMemoryIds: JSON.parse(row.linked_memory_ids as string),
-    metadata: JSON.parse(row.metadata as string),
-    createdAt: row.created_at as number,
-    updatedAt: row.updated_at as number
+    id:              row.id as string,
+    content:         row.content as string,
+    type:            row.type as Memory['type'],
+    importance:      row.importance as number,
+    emotionScore:    row.emotion_score as number,
+    confidence:      row.confidence as number,
+    tags:            safeJsonParse<string[]>(row.tags, []),
+    source:          row.source as string,
+    embedding:       row.embedding ? safeJsonParse<number[]>(row.embedding, []) : undefined,
+    linkedMemoryIds: safeJsonParse<string[]>(row.linked_memory_ids, []),
+    metadata:        safeJsonParse<Record<string, unknown>>(row.metadata, {}),
+    createdAt:       row.created_at as number,
+    updatedAt:       row.updated_at as number
   }
 }
 

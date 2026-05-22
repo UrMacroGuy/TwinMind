@@ -19,8 +19,16 @@ export interface GoalContext {
   completionRate: number // 0–1
 }
 
-const ACHIEVED_SIGNALS = ['achieved', 'completed', 'done', 'finished', 'accomplished', 'succeeded', 'shipped', 'launched']
-const ABANDONED_SIGNALS = ['abandoned', 'quit', 'dropped', 'gave up', 'stopped', 'cancelled', 'no longer', 'moved on']
+const ACHIEVED_SIGNALS = ['achieved', 'completed', 'done', 'finished', 'accomplished', 'succeeded', 'shipped', 'launched', 'delivered', 'closed', 'resolved']
+const ABANDONED_SIGNALS = ['abandoned', 'quit', 'dropped', 'gave up', 'stopped', 'cancelled', 'no longer', 'moved on', 'decided not to', 'giving up']
+
+// Goal-intent phrases: detect goal-like content in non-goal memory types
+const GOAL_INTENT_PHRASES = [
+  'want to', 'going to', 'planning to', 'goal is', 'aim to',
+  'i will', 'by the end of', 'target is', 'objective is', 'intend to',
+  'my goal', 'set a goal', 'working toward', 'hoping to', 'trying to achieve',
+  'committed to', 'set myself', 'challenge myself', 'this year i', 'this month i'
+]
 
 const STOP_WORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
@@ -30,7 +38,24 @@ const STOP_WORDS = new Set([
 
 export class GoalAnalyzer {
   analyze(memories: Memory[]): GoalContext {
-    const goalMemories = memories.filter(m => m.type === 'goal')
+    // BUG FIX: previously only scanned memories with type === 'goal', missing goals
+    // embedded in journal, reflection, and project_update entries.
+    // Now also infer goals from any memory type using intent phrases.
+    const explicitGoalMems = memories.filter(m => m.type === 'goal')
+
+    const inferredGoalMems = memories.filter(m => {
+      if (m.type === 'goal') return false  // already included above
+      const lower = m.content.toLowerCase()
+      return GOAL_INTENT_PHRASES.some(phrase => lower.includes(phrase))
+    })
+
+    // Deduplicate by id, explicit memories take priority
+    const seen = new Set(explicitGoalMems.map(m => m.id))
+    const goalMemories = [
+      ...explicitGoalMems,
+      ...inferredGoalMems.filter(m => !seen.has(m.id))
+    ]
+
     if (goalMemories.length === 0) {
       return { activeGoals: [], achievedGoals: [], abandonedGoals: [], goalVelocity: 0, completionRate: 0 }
     }
@@ -41,7 +66,7 @@ export class GoalAnalyzer {
     const achievedGoals = records.filter(r => r.status === 'achieved')
     const abandonedGoals = records.filter(r => r.status === 'abandoned')
 
-    const firstTs = Math.min(...memories.map(m => m.createdAt))
+    const firstTs = memories.reduce((min, m) => Math.min(min, m.createdAt), Infinity)
     const monthSpan = Math.max(1, (Date.now() - firstTs) / (30 * 24 * 60 * 60 * 1000))
     const goalVelocity = goalMemories.length / monthSpan
 
@@ -84,7 +109,7 @@ export class GoalAnalyzer {
 
     return {
       id: goalMem.id,
-      content: goalMem.content.slice(0, 120),
+      content: goalMem.content,  // full content, no truncation
       status,
       firstMentioned: goalMem.createdAt,
       lastMentioned: allMentions[allMentions.length - 1]?.createdAt ?? goalMem.createdAt,

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Check, X, ArrowLeft, Sparkles, Shield, Zap,
-  Brain, Eye, Network, Clock, Layers, Key,
+  Brain, Eye, Network, Clock, Layers, Key, Target,
   ChevronRight, RefreshCw, Lock, Mail, Copy, CheckCheck
 } from 'lucide-react'
 import { useLicenseStore, PRICES, type BillingPeriod } from '@store/licenseStore'
@@ -23,7 +23,7 @@ const FEATURE_ROWS = [
   { label: 'Past Self Sim',     free: false,             pro: true,               icon: RefreshCw },
   { label: 'Knowledge Graph',   free: false,             pro: true,               icon: Network },
   { label: 'Full Blind Spots',  free: false,             pro: true,               icon: Eye },
-  { label: 'Ollama AI Engine',  free: false,             pro: true,               icon: Brain },
+  { label: 'Goal Tracker',      free: false,             pro: true,               icon: Target },
   { label: 'Data Export',       free: true,              pro: true,               icon: Shield },
   { label: 'Local-first & Private', free: true,          pro: true,               icon: Lock },
 ]
@@ -108,8 +108,8 @@ function PlanCard({
     'Past Self simulator',
     'Knowledge graph',
     'Full blind spot detection',
+    'Goal tracker',
     'Advanced AI insights',
-    'Ollama LLM integration',
   ]
   const features = isFree ? freeFeatures : proFeatures
 
@@ -395,8 +395,8 @@ export default function Pricing() {
   const [showEmailDialog,  setShowEmailDialog]  = useState(false)
 
   const handleProCTA = () => {
-    setShowEmailDialog(true)
-    // Scroll smoothly to the purchase section
+    // setShowEmailDialog(true)  // hidden — email contact flow disabled for now
+    // Scroll smoothly to the redeem section
     setTimeout(() => {
       document.getElementById('purchase-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 100)
@@ -633,15 +633,15 @@ export default function Pricing() {
               className="mb-8"
             >
 
-              {/* Email contact card (shown when user clicks "Upgrade to Pro") */}
-              <AnimatePresence>
-                {showEmailDialog && (
+              {/* Email contact card — hidden for now, code preserved */}
+              {false && showEmailDialog && (
+                <AnimatePresence>
                   <EmailContactCard
                     billing={billing}
                     onClose={() => setShowEmailDialog(false)}
                   />
-                )}
-              </AnimatePresence>
+                </AnimatePresence>
+              )}
 
               {/* Redeem card */}
               <div
@@ -754,16 +754,19 @@ export default function Pricing() {
                   </AnimatePresence>
 
                   {/* Footer hint */}
-                  <div className="flex items-center justify-between">
-                    <p className="text-[11px] text-white/20">
-                      No key yet?{' '}
-                      <button
-                        onClick={handleProCTA}
-                        className="text-violet-400/60 hover:text-violet-400/90 transition-colors underline underline-offset-2"
-                      >
-                        Contact us to purchase
-                      </button>
-                    </p>
+                  <div className="flex items-center justify-end">
+                    {/* "Contact us to purchase" link hidden — email flow disabled for now */}
+                    {false && (
+                      <p className="text-[11px] text-white/20">
+                        No key yet?{' '}
+                        <button
+                          onClick={handleProCTA}
+                          className="text-violet-400/60 hover:text-violet-400/90 transition-colors underline underline-offset-2"
+                        >
+                          Contact us to purchase
+                        </button>
+                      </p>
+                    )}
                     <p className="text-[10px] text-white/15">One key · One device · Permanent</p>
                   </div>
                 </div>
@@ -798,16 +801,21 @@ export default function Pricing() {
         </motion.div>
       </div>
 
-      {/* Footer */}
+      {/* Footer — email contact line hidden for now, code preserved */}
       <div className="relative z-10 border-t border-white/[0.04] px-8 py-6 text-center text-[11px] text-white/18">
-        Questions? Email{' '}
-        <a
-          href={`mailto:${CONTACT_EMAIL}`}
-          className="text-violet-400/50 hover:text-violet-400/80 transition-colors"
-        >
-          {CONTACT_EMAIL}
-        </a>
-        {' '}· 100% local & private · Cancel anytime
+        {false && (
+          <>
+            Questions? Email{' '}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="text-violet-400/50 hover:text-violet-400/80 transition-colors"
+            >
+              {CONTACT_EMAIL}
+            </a>
+            {' '}·{' '}
+          </>
+        )}
+        100% local & private · Cancel anytime
       </div>
     </div>
   )

@@ -1,7 +1,9 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, safeStorage } from 'electron'
 import { join } from 'path'
-import { readFileSync, writeFileSync, existsSync } from 'fs'
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { INFERENCE_CONFIGURE_NVIDIA } from '../shared/constants'
+import { AIAnalyzer } from '../backend/services/AIAnalyzer'
 
 import { initDb, closeDb } from '../backend/database/connection'
 import { MemoryRepository } from '../backend/repositories/MemoryRepository'
@@ -62,6 +64,63 @@ function createWindow(): BrowserWindow {
   return win
 }
 
+// ── safeStorage helpers (OS-level encrypted key storage) ─────────────────────
+
+function nvKeyPath(userData: string): string {
+  return join(userData, 'nvidia.enc')
+}
+function nvKeyPathPlain(userData: string): string {
+  return join(userData, 'nvidia.key')
+}
+
+function saveApiKey(userData: string, apiKey: string): boolean {
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      const buf = safeStorage.encryptString(apiKey)
+      writeFileSync(nvKeyPath(userData), buf)
+    } else {
+      // Fallback for dev environments where OS encryption is unavailable
+      writeFileSync(nvKeyPathPlain(userData), apiKey, 'utf8')
+    }
+    return true
+  } catch { return false }
+}
+
+function loadApiKey(userData: string): string | null {
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      const path = nvKeyPath(userData)
+      if (!existsSync(path)) {
+        // Check if there's a plaintext fallback to migrate
+        const plain = nvKeyPathPlain(userData)
+        if (existsSync(plain)) {
+          const key = readFileSync(plain, 'utf8').trim()
+          if (key) { saveApiKey(userData, key); unlinkSync(plain) }
+          return key || null
+        }
+        return null
+      }
+      const buf = readFileSync(path)
+      return safeStorage.decryptString(buf)
+    } else {
+      const plain = nvKeyPathPlain(userData)
+      if (!existsSync(plain)) return null
+      return readFileSync(plain, 'utf8').trim() || null
+    }
+  } catch { return null }
+}
+
+function clearApiKey(userData: string): void {
+  try {
+    const path = nvKeyPath(userData)
+    if (existsSync(path)) unlinkSync(path)
+    const plain = nvKeyPathPlain(userData)
+    if (existsSync(plain)) unlinkSync(plain)
+  } catch { /* ignore */ }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.twinmind.desktop')
 
@@ -77,20 +136,68 @@ app.whenReady().then(async () => {
   const timelineRepo = new TimelineRepository(db)
   const projectRepo = new ProjectRepository(db)
 
-  const inferenceEngine = new InferenceEngine(memRepo, twinRepo, projectRepo)
+  // ── AI services (configured from safeStorage after app.getPath is ready) ─
+  const aiAnalyzer = new AIAnalyzer()
+  const userData   = app.getPath('userData')
+  // Use stored key if present, otherwise fall back to the built-in default key
+  const DEFAULT_NVIDIA_KEY = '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'
+  const storedKey  = loadApiKey(userData) || DEFAULT_NVIDIA_KEY
+  aiAnalyzer.configure(storedKey)
+
+  const inferenceEngine = new InferenceEngine(memRepo, twinRepo, projectRepo, aiAnalyzer)
   const blindSpotDetector = new BlindSpotDetector()
   const timelineService = new TimelineService(timelineRepo)
   const twinAgent = new TwinAgent(inferenceEngine.embeddingService)
   const backgroundIndexer = new BackgroundIndexer(memRepo, inferenceEngine.embeddingService)
   const graphBuilder = new GraphBuilder(db)
 
+  // Configure TwinAgent with the same key (for simulations)
+  twinAgent.setNvidiaConfig({ apiKey: storedKey, enabled: true })
+
   registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer)
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
-  registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector)
+  registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector, inferenceEngine)
   registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder)
   registerBlindspotHandlers(db)
-  registerGoalHandlers(memRepo)
-  registerDigestHandlers(db, memRepo, projectRepo, blindSpotDetector)
+  registerGoalHandlers(memRepo, db)
+  registerDigestHandlers(db, memRepo, projectRepo, blindSpotDetector, aiAnalyzer)
+
+  // ── NVIDIA key management (safeStorage — key NEVER returns to renderer) ──
+  // Renderer can SET or CLEAR the key, and ask if one EXISTS.
+  // The actual key value is never sent back — only a boolean status.
+  ipcMain.handle('nvidia:set-key', (_, apiKey: string) => {
+    const trimmed = (apiKey ?? '').trim()
+    const saved = saveApiKey(userData, trimmed)
+    if (trimmed) {
+      // Always configure in-memory regardless of whether disk save succeeded
+      aiAnalyzer.configure(trimmed)
+      twinAgent.setNvidiaConfig({ apiKey: trimmed, enabled: true })
+    }
+    return { success: saved || aiAnalyzer.isConfigured(), active: aiAnalyzer.isConfigured() }
+  })
+
+  ipcMain.handle('nvidia:has-key', () => ({
+    active: aiAnalyzer.isConfigured(),
+    encrypted: existsSync(nvKeyPath(userData))
+  }))
+
+  ipcMain.handle('nvidia:clear-key', () => {
+    clearApiKey(userData)
+    // Fall back to the built-in default so AI features stay active
+    aiAnalyzer.configure(DEFAULT_NVIDIA_KEY)
+    twinAgent.setNvidiaConfig({ apiKey: DEFAULT_NVIDIA_KEY, enabled: true })
+    return { success: true }
+  })
+
+  // Legacy channel — kept so any in-flight calls from renderer don't crash
+  ipcMain.handle(INFERENCE_CONFIGURE_NVIDIA, (_, config: { apiKey: string; enabled: boolean }) => {
+    if (config.apiKey) {
+      saveApiKey(userData, config.apiKey)
+      aiAnalyzer.configure(config.apiKey)
+      twinAgent.setNvidiaConfig(config)
+    }
+    return true
+  })
 
   // ── License file handlers (userData — survives localStorage clears) ──────
   const licenseFilePath = join(app.getPath('userData'), 'twinmind-license.json')

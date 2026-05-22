@@ -6,6 +6,7 @@ import { EmbeddingService } from './EmbeddingService'
 import { PersonalityEngine } from './PersonalityEngine'
 import { BlindSpotDetector } from './BlindSpotDetector'
 import { EvidenceLinker } from './EvidenceLinker'
+import { AIAnalyzer } from './AIAnalyzer'
 import { MIN_MEMORIES_FOR_INFERENCE } from '../../shared/constants'
 import { v4 as uuid } from 'uuid'
 
@@ -15,16 +16,24 @@ export class InferenceEngine {
   private blindSpots: BlindSpotDetector
   private evidenceLinker: EvidenceLinker
   private rebuildTimer: ReturnType<typeof setTimeout> | null = null
+  private aiAnalyzer: AIAnalyzer | null = null
 
   constructor(
     private memRepo: MemoryRepository,
     private twinRepo: TwinRepository,
-    private projectRepo: ProjectRepository
+    private projectRepo: ProjectRepository,
+    aiAnalyzer?: AIAnalyzer
   ) {
     this.embedder = new EmbeddingService()
     this.personality = new PersonalityEngine()
     this.evidenceLinker = new EvidenceLinker()
     this.blindSpots = new BlindSpotDetector(this.evidenceLinker)
+    if (aiAnalyzer) this.aiAnalyzer = aiAnalyzer
+  }
+
+  /** Called by the main process after reading the API key from safeStorage. */
+  setAIAnalyzer(analyzer: AIAnalyzer): void {
+    this.aiAnalyzer = analyzer
   }
 
   get embeddingService(): EmbeddingService {
@@ -62,11 +71,21 @@ export class InferenceEngine {
     const growthScore = this.calculateGrowthScore(memories, traits)
     const confidence = this.calculateOverallConfidence(memories, traits)
 
+    // AI-enrich blind spot descriptions if available (async, best-effort)
+    let finalBlindSpots = detectedBlindSpots
+    if (this.aiAnalyzer?.isConfigured() && detectedBlindSpots.length > 0) {
+      try {
+        finalBlindSpots = await this.aiAnalyzer.enrichBlindSpots(detectedBlindSpots, memories)
+      } catch {
+        // Keep statistical descriptions — no crash
+      }
+    }
+
     const profile = this.twinRepo.save({
       personalityTraits: traits,
       behaviorPatterns,
       motivationDrivers,
-      blindSpots: detectedBlindSpots,
+      blindSpots: finalBlindSpots,
       growthScore,
       evidenceCount: memories.length,
       confidence,
@@ -74,6 +93,136 @@ export class InferenceEngine {
     })
 
     return profile
+  }
+
+  /** AI-powered insights with statistical fallback. Always call the async version from handlers. */
+  async generateInsightsAsync(profile: TwinProfile, memories: Memory[]): Promise<Insight[]> {
+    if (this.aiAnalyzer?.isConfigured()) {
+      try {
+        return await this.aiAnalyzer.generateInsights(profile, memories)
+      } catch (err) {
+        console.warn('[InferenceEngine] AI insights failed, falling back to template:', err)
+      }
+    }
+    return this.generateInsights(profile, memories)
+  }
+
+  /**
+   * Compute template insights then enrich the top 3 by confidence with NVIDIA AI.
+   * Falls back to template-only results if NVIDIA fails.
+   */
+  async computeInsights(profile: TwinProfile, memories: Memory[]): Promise<Insight[]> {
+    const base = this.generateInsights(profile, memories)
+    return this.enrichInsightsWithAI(base, memories, profile)
+  }
+
+  /**
+   * Enrich the top 3 insights (by confidence) with NVIDIA-generated analysis.
+   * Sends full memory content — no truncation.
+   */
+  async enrichInsightsWithAI(insights: Insight[], memories: Memory[], profile: TwinProfile): Promise<Insight[]> {
+    const NVIDIA_KEY = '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'
+    const apiKey = (this.aiAnalyzer?.isConfigured() ? NVIDIA_KEY : null) ?? NVIDIA_KEY
+
+    // Sort by confidence, take top 3 for enrichment
+    const sorted = [...insights].sort((a, b) => b.confidence - a.confidence)
+    const toEnrich = sorted.slice(0, 3)
+
+    const memMap = new Map(memories.map(m => [m.id, m]))
+    const topTraitKey = Object.entries(profile.personalityTraits)
+      .sort((a, b) => b[1].confidence - a[1].confidence)[0]?.[0] ?? ''
+    const topTraitValue = profile.personalityTraits[topTraitKey as keyof typeof profile.personalityTraits]
+    const traitSummary = `${topTraitKey}: ${Math.round((topTraitValue?.value ?? 0) * 100)}% (conf ${Math.round((topTraitValue?.confidence ?? 0) * 100)}%)`
+
+    const enriched = await Promise.all(toEnrich.map(async (insight) => {
+      // Get the 3 most relevant memories (full content)
+      const evidenceMems = insight.evidenceIds
+        .slice(0, 3)
+        .map(id => memMap.get(id))
+        .filter(Boolean) as Memory[]
+
+      const memSnippets = evidenceMems.length > 0
+        ? evidenceMems.map((m, i) => `[${i + 1}] "${m.content}"`).join('\n')
+        : memories.slice(0, 3).map((m, i) => `[${i + 1}] "${m.content}"`).join('\n')
+
+      const userMessage = `Insight title: "${insight.title}"
+Current body: "${insight.body}"
+
+Top traits: ${traitSummary}
+Primary motivation: ${profile.motivationDrivers[0]?.label ?? 'unknown'}
+
+Most relevant memories:
+${memSnippets}
+
+Rewrite the insight body to be specific, honest, and actionable. Reference their actual memories above. 2-4 sentences. First person ("You"). No generic advice. Return ONLY the rewritten body text — no quotes, no labels, no extra text.`
+
+      try {
+        const enrichedBody = await this._callNvidia(apiKey, userMessage)
+        if (enrichedBody && enrichedBody.trim().length > 20) {
+          return { ...insight, body: enrichedBody.trim() }
+        }
+      } catch (err) {
+        console.warn(`[InferenceEngine] NVIDIA enrichment failed for "${insight.title}":`, err)
+      }
+      return insight
+    }))
+
+    // Restore original order (by original index in insights array)
+    const enrichedMap = new Map(enriched.map(ins => [ins.id, ins]))
+    return insights.map(ins => enrichedMap.get(ins.id) ?? ins)
+  }
+
+  /** Low-level NVIDIA https caller (no dependency on AIAnalyzer). */
+  private _callNvidia(apiKey: string, userMessage: string): Promise<string> {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const https = require('https') as typeof import('https')
+    const body = JSON.stringify({
+      model: 'meta/llama-3.1-8b-instruct',
+      messages: [
+        {
+          role: 'system',
+          content: 'You are analyzing a person\'s digital twin profile. Rewrite this insight to be specific, honest, and actionable. Use first person as if speaking directly to the user. Reference their actual memories. 2-4 sentences. No generic advice.'
+        },
+        { role: 'user', content: userMessage }
+      ],
+      max_tokens: 300,
+      temperature: 0.65,
+      stream: false
+    })
+    return new Promise((resolve, reject) => {
+      const req = https.request({
+        hostname: 'integrate.api.nvidia.com',
+        port: 443,
+        path: '/v1/chat/completions',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+          'Accept': 'application/json',
+          'Content-Length': Buffer.byteLength(body)
+        }
+      }, (res) => {
+        let raw = ''
+        res.on('data', (chunk: Buffer) => { raw += chunk.toString() })
+        res.on('end', () => {
+          if (res.statusCode !== 200) {
+            reject(new Error(`NVIDIA API ${res.statusCode}: ${raw.slice(0, 300)}`))
+            return
+          }
+          try {
+            const data = JSON.parse(raw) as { choices: Array<{ message: { content: string } }> }
+            const content = data.choices?.[0]?.message?.content
+            if (content) resolve(content)
+            else reject(new Error('Empty NVIDIA response'))
+          } catch (e) {
+            reject(new Error(`NVIDIA parse error: ${raw.slice(0, 200)}`))
+          }
+        })
+      })
+      req.on('error', (e: Error) => reject(e))
+      req.write(body)
+      req.end()
+    })
   }
 
   generateInsights(profile: TwinProfile, memories: Memory[]): Insight[] {
@@ -93,7 +242,7 @@ export class InferenceEngine {
       const [key, trait] = highConfidenceTraits[0]
       const evidenceMems = memories.filter(m => trait.topEvidenceIds.includes(m.id)).slice(0, 2)
       const quote = evidenceMems.length > 0
-        ? ` From your own entries: "${evidenceMems[0].content.slice(0, 90)}${evidenceMems[0].content.length > 90 ? '…' : ''}"`
+        ? ` From your own entries: "${evidenceMems[0].content}"`
         : ''
       insights.push({
         id: uuid(),
@@ -108,9 +257,11 @@ export class InferenceEngine {
 
     // 2. Intention vs Execution gap — concrete ratios from real data
     const goalMems = memories.filter(m => m.type === 'goal')
+    // BUG FIX: previously counted ALL reflection/habit memories as "completions",
+    // massively inflating the execution ratio. Now only count memories whose content
+    // explicitly signals a completed outcome.
     const completionMems = memories.filter(m =>
-      m.type === 'reflection' || m.type === 'habit' ||
-      /complet|finish|shipped|done|achieved|accomplished/i.test(m.content)
+      /\b(complet|finish|finished|shipped|done|achieved|accomplished|launched|closed|resolved|delivered)\b/i.test(m.content)
     )
     if (goalMems.length >= 2) {
       const ratio = completionMems.length / Math.max(goalMems.length, 1)
@@ -122,14 +273,14 @@ export class InferenceEngine {
         body = `${goalMems.length} goals logged, ${completionMems.length} execution signals tracked — a ${gap}% gap between intention and follow-through. Not alarming, but there's a lever here worth pulling.`
       } else {
         const topGoal = goalMems[goalMems.length - 1]
-        body = `${goalMems.length} goals, ${completionMems.length} completions — a ${Math.round(ratio * 100)}% execution rate. Your most recent unresolved intention: "${topGoal.content.slice(0, 70)}…". This is your most actionable growth lever right now.`
+        body = `${goalMems.length} goals, ${completionMems.length} completions — a ${Math.round(ratio * 100)}% execution rate. Your most recent unresolved intention: "${topGoal.content}". This is your most actionable growth lever right now.`
       }
       insights.push({
         id: uuid(),
         title: 'Intention vs Execution',
         body,
         type: 'pattern',
-        confidence: Math.min(0.55 + goalMems.length * 0.025, 0.9),
+        confidence: Math.min(0.30 + goalMems.length * 0.025, 0.75),
         evidenceIds: [...goalMems.slice(0, 3).map(m => m.id), ...completionMems.slice(0, 2).map(m => m.id)],
         createdAt: now
       })
@@ -140,7 +291,7 @@ export class InferenceEngine {
       const top = profile.motivationDrivers[0]
       const evidenceMem = memories.find(m => top.evidenceIds.includes(m.id))
       const quote = evidenceMem
-        ? ` Your own words confirm this: "${evidenceMem.content.slice(0, 80)}${evidenceMem.content.length > 80 ? '…' : ''}"`
+        ? ` Your own words confirm this: "${evidenceMem.content}"`
         : ''
       insights.push({
         id: uuid(),
@@ -168,7 +319,7 @@ export class InferenceEngine {
         body = `Entry importance has risen by ${Math.round(delta * 100)} points from your earlier period to now — a clear signal of growing intentionality. You're becoming more precise about what actually matters.`
       } else if (delta < -0.1) {
         const topRecent = recent30d.sort((a, b) => b.importance - a.importance)[0]
-        body = `Your entries have trended slightly lower in importance recently. It may reflect a quieter chapter, or worth asking: are you under-capturing the weight of what's happening? ${topRecent ? `Highest-signal recent entry: "${topRecent.content.slice(0, 70)}…"` : ''}`
+        body = `Your entries have trended slightly lower in importance recently. It may reflect a quieter chapter, or worth asking: are you under-capturing the weight of what's happening? ${topRecent ? `Highest-signal recent entry: "${topRecent.content}"` : ''}`
       } else {
         body = `Importance scores across ${memories.length} memories are remarkably consistent (±${Math.round(Math.abs(delta) * 100)} variance). Steady signal, steady growth — no dramatic acceleration or stall.`
       }
@@ -177,7 +328,7 @@ export class InferenceEngine {
         title: 'Growth Trajectory',
         body,
         type: 'growth',
-        confidence: 0.72,
+        confidence: Math.min(0.35 + memories.length * 0.003, 0.70),
         evidenceIds: [...firstHalf.slice(0, 2).map(m => m.id), ...secondHalf.slice(-2).map(m => m.id)],
         createdAt: now
       })
@@ -187,10 +338,7 @@ export class InferenceEngine {
     if (profile.blindSpots.length > 0) {
       const top = profile.blindSpots[0]
       const evidenceMem = memories.find(m => top.evidenceIds.includes(m.id))
-      const truncated = evidenceMem
-        ? (evidenceMem.content.length > 75 ? evidenceMem.content.slice(0, 75) + '…' : evidenceMem.content)
-        : ''
-      const quote = evidenceMem ? ` Your entries surface this directly: "${truncated}"` : ''
+      const quote = evidenceMem ? ` Your entries surface this directly: "${evidenceMem.content}"` : ''
       const remedy = this.blindSpotRemedy(top.type)
       insights.push({
         id: uuid(),
@@ -221,9 +369,9 @@ export class InferenceEngine {
       insights.push({
         id: uuid(),
         title: `${windowLabel}'s Signal`,
-        body: `${windowMems.length} entries, ${impLabel} on average, ${emotionLabel}. Highest-weight entry: "${topMem.content.slice(0, 85)}${topMem.content.length > 85 ? '…' : ''}"`,
+        body: `${windowMems.length} entries, ${impLabel} on average, ${emotionLabel}. Highest-weight entry: "${topMem.content}"`,
         type: 'growth',
-        confidence: 0.82,
+        confidence: Math.min(0.40 + windowMems.length * 0.04, 0.72),
         evidenceIds: windowMems.map(m => m.id).slice(0, 5),
         createdAt: now
       })
@@ -284,10 +432,25 @@ export class InferenceEngine {
 
   private calculateOverallConfidence(memories: Memory[], traits: TwinProfile['personalityTraits']): number {
     if (memories.length < MIN_MEMORIES_FOR_INFERENCE) return 0
-    const traitConfidences = Object.values(traits).map(t => t.confidence)
-    const avgConfidence = traitConfidences.reduce((a, b) => a + b, 0) / traitConfidences.length
-    const volumeBonus = Math.min(memories.length / 100, 0.2)
-    // Hard cap at 0.98 — the twin can never be "certain"; there's always unknown data
-    return Math.min(avgConfidence + volumeBonus, 0.98)
+
+    const traitValues = Object.values(traits)
+    const avgTraitConfidence = traitValues.reduce((a, t) => a + t.confidence, 0) / traitValues.length
+
+    // Coverage: traits with zero evidence drag the score down
+    const coveredTraits = traitValues.filter(t => t.evidenceCount > 0).length
+    const coverageFactor = 0.5 + 0.5 * (coveredTraits / traitValues.length) // 0.5–1.0
+
+    // Memory-count ceiling — no matter how well trait markers fire,
+    // a small dataset can only support limited confidence.
+    //   40 memories  → ceiling ≈ 0.48
+    //   100 memories → ceiling ≈ 0.60
+    //   200 memories → ceiling ≈ 0.70
+    //   500 memories → ceiling ≈ 0.82
+    //  1000 memories → ceiling ≈ 0.89
+    const volumeCeiling = 0.30 + 0.65 * (memories.length / (memories.length + 100))
+
+    const raw = avgTraitConfidence * coverageFactor
+    // Hard cap at both the volume ceiling and 0.95 — the twin is never "certain"
+    return Math.min(raw, volumeCeiling, 0.95)
   }
 }

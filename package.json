@@ -23,6 +23,8 @@
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.0",
     "@electron-toolkit/utils": "^3.0.0",
+    "@supabase/supabase-js": "^2.106.1",
+    "d3": "^7.9.0",
     "date-fns": "^3.6.0",
     "framer-motion": "^11.1.7",
     "lucide-react": "^0.378.0",
@@ -31,7 +33,6 @@
     "react-router-dom": "^6.23.0",
     "sql.js": "^1.12.0",
     "uuid": "^9.0.1",
-    "d3": "^7.9.0",
     "zustand": "^4.5.2"
   },
   "devDependencies": {
@@ -53,7 +54,9 @@
   "build": {
     "appId": "com.twinmind.desktop",
     "productName": "TwinMind",
-    "directories": { "output": "dist" },
+    "directories": {
+      "output": "dist"
+    },
     "files": [
       "out/**/*",
       "package.json",
@@ -72,8 +75,18 @@
     ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "signAndEditExecutable": false
     },
@@ -93,8 +106,20 @@
     },
     "mac": {
       "target": [
-        { "target": "dmg", "arch": ["x64", "arm64"] },
-        { "target": "zip", "arch": ["x64", "arm64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
       ],
       "category": "public.app-category.productivity",
       "identity": null,

@@ -337,7 +337,7 @@ function PaletteRow({
           {item.label}
         </p>
         {item.description && (
-          <p className="text-[11px] text-white/25 truncate">{item.description}</p>
+          <p className="text-[11px] text-white/25 break-words">{item.description}</p>
         )}
       </div>
 

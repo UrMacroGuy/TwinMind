@@ -15,12 +15,16 @@ import { TimelineService } from '../../../backend/services/TimelineService'
 import { GoalAnalyzer } from '../../../backend/services/GoalAnalyzer'
 import { DigestService } from '../../../backend/services/DigestService'
 import { GraphBuilder } from '../../../backend/services/GraphBuilder'
+import { ContentAnalyzer } from '../../../backend/services/ContentAnalyzer'
+import { AIAnalyzer } from '../../../backend/services/AIAnalyzer'
+import { TwinAgent } from '../../../backend/agents/TwinAgent'
+import { NVIDIA_API_KEY_STORAGE_KEY } from '../../../shared/constants'
 import { v4 as uuid } from 'uuid'
 import type {
   CreateMemoryInput, MemoryFilter, UpdateMemoryInput,
   CreateProjectInput, UpdateProjectInput,
   CreateTimelineInput, CreateNodeInput, CreateEdgeInput,
-  ResolvedBlindSpot, WeeklyDigest
+  ResolvedBlindSpot, WeeklyDigest, UserGoal, UserGoalUpdate
 } from '../../../shared/types'
 import type { TwinMindAPI } from '../../../preload/index'
 
@@ -42,16 +46,30 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
   const db = await initBrowserDb()
   initSchema(db)
 
-  const memRepo       = new MemoryRepository(db)
-  const twinRepo      = new TwinRepository(db)
-  const timelineRepo  = new TimelineRepository(db)
-  const projectRepo   = new ProjectRepository(db)
-  const inferenceEngine = new InferenceEngine(memRepo, twinRepo, projectRepo)
+  const memRepo      = new MemoryRepository(db)
+  const twinRepo     = new TwinRepository(db)
+  const timelineRepo = new TimelineRepository(db)
+  const projectRepo  = new ProjectRepository(db)
+
+  // ── AI services must be created BEFORE InferenceEngine ──────────────────
+  const contentAnalyzer = new ContentAnalyzer()
+  const aiAnalyzer      = new AIAnalyzer()
+
+  // Web mode: prefer env var key (Vercel), fall back to localStorage
+  const envKey       = (import.meta as unknown as { env: Record<string,string> }).env?.VITE_NVIDIA_KEY ?? ''
+  const webStoredKey = envKey || (localStorage.getItem(NVIDIA_API_KEY_STORAGE_KEY) ?? '')
+  if (webStoredKey) aiAnalyzer.configure(webStoredKey)
+
+  const inferenceEngine   = new InferenceEngine(memRepo, twinRepo, projectRepo, aiAnalyzer)
   const blindSpotDetector = new BlindSpotDetector()
   const timelineService   = new TimelineService(timelineRepo)
   const goalAnalyzer      = new GoalAnalyzer()
   const digestService     = new DigestService()
   const graphBuilder      = new GraphBuilder(db)
+
+  // Shared TwinAgent for simulations + chat (reuse embedding service)
+  const twinAgent = new TwinAgent(inferenceEngine.embeddingService)
+  if (webStoredKey) twinAgent.setNvidiaConfig({ apiKey: webStoredKey, enabled: true })
 
   // Warm inference engine
   try { await inferenceEngine.recompute() } catch { /**/ }
@@ -59,19 +77,32 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
   const api: TwinMindAPI = {
     memory: {
       create: async (input: CreateMemoryInput) => {
-        const m = memRepo.create(input)
+        // Auto-compute emotion and importance from content
+        const enriched: CreateMemoryInput = {
+          ...input,
+          emotionScore: contentAnalyzer.analyzeEmotion(input.content),
+          importance:   contentAnalyzer.analyzeImportance(input.content, input.type),
+        }
+        const m = memRepo.create(enriched)
         persistBrowserDb()
-        // async background recompute
         inferenceEngine.recompute().catch(() => {})
         return m
       },
       list: async (filter?: MemoryFilter) => memRepo.findAll(filter),
       search: async (query: string, limit?: number) => {
-        const results = await inferenceEngine.embeddingService.search(query, limit ?? 10)
+        const results = inferenceEngine.embeddingService.search(query, memRepo.findAll(), limit ?? 10)
         return results
       },
       update: async (id: string, patch: UpdateMemoryInput) => {
-        const m = memRepo.update(id, patch)
+        // Re-analyze emotion/importance if content changed, same as Electron handler
+        const enrichedPatch: UpdateMemoryInput = patch.content
+          ? {
+              ...patch,
+              emotionScore: contentAnalyzer.analyzeEmotion(patch.content),
+              importance:   contentAnalyzer.analyzeImportance(patch.content, patch.type ?? 'journal'),
+            }
+          : patch
+        const m = memRepo.update(id, enrichedPatch)
         persistBrowserDb()
         return m
       },
@@ -95,9 +126,15 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
       },
       getInsights: async () => {
         const profile = await inferenceEngine.recompute()
-        return inferenceEngine.getInsights(profile)
+        const memories = memRepo.findAll()
+        return inferenceEngine.generateInsightsAsync(profile, memories)
       },
-      getThinkingStyle: async () => inferenceEngine.getThinkingStyle(memRepo.findAll())
+      getThinkingStyle: async () => inferenceEngine.getThinkingStyle(memRepo.findAll()),
+      chat: async (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) => {
+        const profile = twinRepo.get()
+        const memories = memRepo.findAll()
+        return twinAgent.chatWithTwin(message, history, profile, memories)
+      }
     },
 
     inference: {
@@ -200,7 +237,17 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
         const result = graphBuilder.build(memories, projects)
         persistBrowserDb()
         return result
-      }
+      },
+      // Browser stubs — GraphAnalyzer requires Node.js https module (Electron only)
+      analyze: async () => ({
+        summary: 'AI analysis requires the desktop app.',
+        insights: [],
+        dominantTheme: '',
+        orphanedGoals: [],
+        generatedAt: Date.now()
+      }),
+      explainNode: async (label: string, type: string, connected: string[]) =>
+        `"${label}" is a ${type} node connected to ${connected.length} other elements.`
     },
 
     blindspots: {
@@ -221,14 +268,54 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
     },
 
     goals: {
-      analyze: async () => goalAnalyzer.analyze(memRepo.findAll())
+      analyze:       async () => goalAnalyzer.analyze(memRepo.findAll()),
+      userList:      async () => getSetting<UserGoal[]>('user_goals') ?? [],
+      userCreate:    async (input: { title: string; description: string; targetDate?: number }) => {
+        const goals = getSetting<UserGoal[]>('user_goals') ?? []
+        const now = Date.now()
+        const g: UserGoal = {
+          id: uuid(), title: input.title.trim(), description: input.description?.trim() ?? '',
+          targetDate: input.targetDate, status: 'active', progress: 0, updates: [],
+          createdAt: now, updatedAt: now
+        }
+        setSetting('user_goals', [g, ...goals])
+        return g
+      },
+      userUpdate:    async (id: string, patch: Record<string, unknown>) => {
+        const goals = getSetting<UserGoal[]>('user_goals') ?? []
+        const idx = goals.findIndex(g => g.id === id)
+        if (idx === -1) throw new Error(`Goal ${id} not found`)
+        goals[idx] = { ...goals[idx], ...patch, updatedAt: Date.now() } as UserGoal
+        setSetting('user_goals', goals)
+        return goals[idx]
+      },
+      userDelete:    async (id: string) => {
+        const goals = (getSetting<UserGoal[]>('user_goals') ?? []).filter(g => g.id !== id)
+        setSetting('user_goals', goals)
+        return true
+      },
+      userAddUpdate: async (goalId: string, update: { note: string; progress: number }) => {
+        const goals = getSetting<UserGoal[]>('user_goals') ?? []
+        const idx = goals.findIndex(g => g.id === goalId)
+        if (idx === -1) throw new Error(`Goal ${goalId} not found`)
+        const entry: UserGoalUpdate = {
+          id: uuid(), note: update.note.trim(),
+          progress: Math.max(0, Math.min(100, update.progress)), createdAt: Date.now()
+        }
+        goals[idx].updates.unshift(entry)
+        goals[idx].progress  = entry.progress
+        goals[idx].updatedAt = Date.now()
+        if (entry.progress >= 100) goals[idx].status = 'completed'
+        setSetting('user_goals', goals)
+        return goals[idx]
+      }
     },
 
     digest: {
       generate: async () => {
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
-        const digest   = digestService.generate(memories)
+        const digest   = await digestService.generateWithAI(memories, aiAnalyzer)
         const spots    = blindSpotDetector.detectBlindSpots(memories, projects)
         digest.newBlindSpotsCount = spots.length
 

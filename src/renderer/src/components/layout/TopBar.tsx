@@ -22,16 +22,16 @@ const PAGE_TITLES: Record<string, string> = {
 }
 
 const PAGE_ACCENT_COLOR: Record<string, string> = {
-  '/dashboard':  'rgba(56,189,248,0.75)',
-  '/twin':       'rgba(167,139,250,0.75)',
-  '/memories':   'rgba(45,212,191,0.75)',
-  '/future':     'rgba(34,211,238,0.75)',
-  '/past':       'rgba(129,140,248,0.75)',
-  '/projects':   'rgba(251,146,60,0.75)',
-  '/blindspots': 'rgba(248,113,113,0.75)',
-  '/graph':      'rgba(251,191,36,0.75)',
-  '/guide':      'rgba(148,163,184,0.65)',
-  '/settings':   'rgba(161,161,170,0.65)',
+  '/dashboard':  'rgba(255,255,255,0.75)',
+  '/twin':       'rgba(255,255,255,0.75)',
+  '/memories':   'rgba(255,255,255,0.75)',
+  '/future':     'rgba(255,255,255,0.75)',
+  '/past':       'rgba(255,255,255,0.75)',
+  '/projects':   'rgba(255,255,255,0.75)',
+  '/blindspots': 'rgba(255,255,255,0.75)',
+  '/graph':      'rgba(255,255,255,0.75)',
+  '/guide':      'rgba(255,255,255,0.55)',
+  '/settings':   'rgba(255,255,255,0.55)',
 }
 
 interface IndexerStatus {
@@ -83,24 +83,20 @@ export default function TopBar() {
 
   return (
     <>
-      <header className="relative h-[52px] flex items-center justify-between px-5 flex-shrink-0 drag-region overflow-hidden">
-        {/* Glass background */}
-        <div className="absolute inset-0 bg-[#080808]/90 backdrop-blur-[20px] backdrop-saturate-150" />
-        {/* Bottom border gradient */}
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
-        {/* Inset top highlight */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.04] to-transparent" />
+      <header className="relative h-[48px] flex items-center justify-between px-5 flex-shrink-0 drag-region overflow-hidden bg-black">
+        {/* Bottom hairline */}
+        <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'rgba(255,255,255,0.07)' }} />
 
         {/* Page title */}
         <AnimatePresence mode="wait">
           <motion.h1
             key={location.pathname}
-            initial={{ opacity: 0, y: 5 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -5 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="relative text-[13px] font-semibold tracking-tight"
-            style={{ color: accentColor, textShadow: `0 0 16px ${accentColor}` }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="relative text-[13px] font-semibold text-white/80"
+            style={{ letterSpacing: '-0.02em' }}
           >
             {title}
           </motion.h1>
@@ -115,14 +111,14 @@ export default function TopBar() {
                 animate={{ opacity: 1, scale: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.88, x: 6 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.06] bg-white/[0.025]"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.06] bg-white/[0.03]"
               >
                 <motion.span
-                  className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"
+                  className="w-1.5 h-1.5 rounded-full bg-white/70 flex-shrink-0"
                   animate={{ opacity: [1, 0.3, 1] }}
                   transition={{ duration: 1.2, repeat: Infinity }}
                 />
-                <span className="text-[10px] text-white/35 tabular-nums">
+                <span className="text-[10px] text-white/32 tabular-nums">
                   {indexerStatus!.running
                     ? 'Indexing…'
                     : `${indexerStatus!.queued} queued`}
@@ -138,7 +134,7 @@ export default function TopBar() {
             title="Recompute twin"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.94 }}
-            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] text-white/22 hover:text-white/50 hover:bg-white/[0.04] disabled:opacity-25 transition-all duration-150"
+            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] text-white/25 hover:text-white/55 hover:bg-white/[0.04] disabled:opacity-25 transition-all duration-150"
           >
             <motion.div
               animate={{ rotate: isRecomputing ? 360 : 0 }}
@@ -146,38 +142,25 @@ export default function TopBar() {
             >
               <RefreshCw size={11} />
             </motion.div>
-            {isRecomputing && <span className="text-[10px]">Computing…</span>}
+            {isRecomputing && <span className="text-[10px] text-white/40">Computing…</span>}
           </motion.button>
 
           {/* Window Controls */}
           <WindowControls />
 
-          <div className="w-px h-4 bg-white/[0.07] mx-1" />
+          <div className="w-px h-3.5 mx-1" style={{ background: 'rgba(255,255,255,0.08)' }} />
 
-          {/* Add Memory */}
+          {/* Add Memory — Apple #0071e3 */}
           <motion.button
             id="add-memory-btn"
             onClick={() => setAddOpen(true)}
-            whileHover={{ scale: 1.03, y: -0.5 }}
+            whileHover={{ scale: 1.02, y: -0.5 }}
             whileTap={{ scale: 0.96 }}
-            className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] text-white/75 hover:text-white/95 transition-all duration-150 overflow-hidden group"
-            style={{
-              background: 'linear-gradient(135deg, rgba(139,92,246,0.18) 0%, rgba(56,189,248,0.12) 100%)',
-              border: '1px solid rgba(139,92,246,0.28)',
-            }}
+            className="relative flex items-center gap-1.5 px-3 py-[7px] rounded-[8px] text-[12px] font-medium text-white transition-all duration-150"
+            style={{ background: '#0071e3' }}
           >
-            {/* Animated inner glow on hover */}
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-lg"
-              style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.22) 0%, rgba(56,189,248,0.15) 100%)' }}
-            />
-            {/* Shimmer sweep */}
-            <motion.div
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none"
-              style={{ background: 'linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.08) 50%, transparent 65%)' }}
-              transition={{ duration: 0.3 }}
-            />
-            <Plus size={12} className="relative z-10" />
-            <span className="relative z-10">Add Memory</span>
+            <Plus size={11} />
+            <span>Add Memory</span>
           </motion.button>
         </div>
       </header>

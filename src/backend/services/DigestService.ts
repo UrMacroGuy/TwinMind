@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid'
-import type { Memory } from '../../shared/types'
+import type { Memory, DigestMemoryEntry } from '../../shared/types'
 import type { WeeklyDigest } from '../../shared/types'
+import type { AIAnalyzer } from './AIAnalyzer'
 
 // Themes used for top-theme detection (mirrors BlindSpotDetector keywords)
 const THEMES: { title: string; keywords: string[] }[] = [
@@ -15,16 +16,12 @@ const THEMES: { title: string; keywords: string[] }[] = [
 ]
 
 function getWeekBounds(now: number): { weekStart: number; weekEnd: number } {
-  const d = new Date(now)
-  const day = d.getDay() // 0=Sun,1=Mon...
-  const diff = day === 0 ? -6 : 1 - day // adjust so Monday is start
-  const monday = new Date(d)
-  monday.setDate(d.getDate() + diff)
-  monday.setHours(0, 0, 0, 0)
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
-  sunday.setHours(23, 59, 59, 999)
-  return { weekStart: monday.getTime(), weekEnd: sunday.getTime() }
+  // Rolling 7-day window ending RIGHT NOW so recent memories always appear.
+  // Fixed Mon–Sun windows caused all memories added "this week" to never
+  // show up until the following Monday.
+  const weekEnd = now
+  const weekStart = now - 7 * 24 * 60 * 60 * 1000
+  return { weekStart, weekEnd }
 }
 
 function calcStreak(memories: Memory[], now: number): number {
@@ -122,6 +119,19 @@ export class DigestService {
     const streak = calcStreak(allMemories, now)
     const insight = buildInsight(weekMems, topTheme, streak, allMemories)
 
+    // Top memories sorted by importance (up to 15) — include full content, no truncation
+    const topMemories: DigestMemoryEntry[] = [...weekMems]
+      .sort((a, b) => b.importance - a.importance)
+      .slice(0, 15)
+      .map(m => ({
+        id: m.id,
+        content: m.content,
+        type: m.type,
+        createdAt: m.createdAt,
+        importance: m.importance,
+        emotionScore: m.emotionScore
+      }))
+
     return {
       id: uuid(),
       weekStart,
@@ -133,7 +143,34 @@ export class DigestService {
       topThemeCount,
       insightOfTheWeek: insight,
       streakDays: streak,
-      generatedAt: now
+      generatedAt: now,
+      topMemories
     }
+  }
+
+  /**
+   * Same as generate() but replaces the template insight text with
+   * an AI-written reflection when AIAnalyzer is configured.
+   */
+  async generateWithAI(allMemories: Memory[], aiAnalyzer?: AIAnalyzer, now = Date.now()): Promise<WeeklyDigest> {
+    const digest = this.generate(allMemories, now)
+
+    if (aiAnalyzer?.isConfigured()) {
+      try {
+        // Use the same memories that went into topMemories (window already computed)
+        const weekMems = allMemories.filter(
+          m => m.createdAt >= digest.weekStart && m.createdAt <= digest.weekEnd
+        )
+        digest.insightOfTheWeek = await aiAnalyzer.generateDigestNarrative(
+          weekMems,
+          allMemories,
+          { streak: digest.streakDays, topTheme: digest.topTheme, weekStart: digest.weekStart, weekEnd: digest.weekEnd }
+        )
+      } catch {
+        // Keep template text — no crash
+      }
+    }
+
+    return digest
   }
 }

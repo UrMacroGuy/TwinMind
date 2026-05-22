@@ -13,21 +13,42 @@ export function registerTwinHandlers(
   inferenceEngine: InferenceEngine
 ): void {
   ipcMain.handle(IPC_CHANNELS.TWIN_GET_PROFILE, async () => {
-    return twinRepo.get()
+    try {
+      return twinRepo.get()
+    } catch (err) {
+      console.error('[TWIN_GET_PROFILE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.TWIN_RECOMPUTE, async () => {
-    return inferenceEngine.recompute()
+    try {
+      return await inferenceEngine.recompute()
+    } catch (err) {
+      console.error('[TWIN_RECOMPUTE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.TWIN_GET_INSIGHTS, async () => {
-    const profile = twinRepo.get()
-    const memories = memRepo.findAll()
-    return inferenceEngine.generateInsights(profile, memories)
+    try {
+      const profile = twinRepo.get()
+      const memories = memRepo.findAll()
+      // Uses AI if configured, falls back to template engine
+      return await inferenceEngine.generateInsightsAsync(profile, memories)
+    } catch (err) {
+      console.error('[TWIN_GET_INSIGHTS] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.TWIN_GET_THINKING_STYLE, async () => {
-    const memories = memRepo.findAll()
-    return thinkingAnalyzer.analyze(memories)
+    try {
+      const memories = memRepo.findAll()
+      return thinkingAnalyzer.analyze(memories)
+    } catch (err) {
+      console.error('[TWIN_GET_THINKING_STYLE] IPC handler error:', err)
+      throw err
+    }
   })
 }

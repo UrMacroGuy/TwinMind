@@ -4,26 +4,91 @@ import type {
 } from '../../shared/types'
 import type { EmbeddingService } from '../services/EmbeddingService'
 import { GoalAnalyzer, type GoalContext } from '../services/GoalAnalyzer'
-import { TRAIT_LABELS, OLLAMA_DEFAULT_URL, OLLAMA_DEFAULT_MODEL } from '../../shared/constants'
+import { TRAIT_LABELS, NVIDIA_API_URL, NVIDIA_DEFAULT_MODEL } from '../../shared/constants'
 
-interface OllamaConfig {
-  url: string
+interface NvidiaConfig {
+  apiKey: string
   model: string
   enabled: boolean
 }
 
+interface NvidiaChatMessage {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+}
+
+interface NvidiaResponse {
+  choices: Array<{ message: { content: string }; finish_reason: string }>
+}
+
 export class TwinAgent {
-  private ollamaConfig: OllamaConfig = {
-    url: OLLAMA_DEFAULT_URL,
-    model: OLLAMA_DEFAULT_MODEL,
-    enabled: false
+  private nvidiaConfig: NvidiaConfig = {
+    apiKey: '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',
+    model: NVIDIA_DEFAULT_MODEL,
+    enabled: true
   }
   private goalAnalyzer = new GoalAnalyzer()
 
   constructor(private embedder: EmbeddingService) {}
 
-  setOllamaConfig(config: Partial<OllamaConfig>): void {
-    this.ollamaConfig = { ...this.ollamaConfig, ...config }
+  setNvidiaConfig(config: Partial<NvidiaConfig>): void {
+    this.nvidiaConfig = { ...this.nvidiaConfig, ...config }
+    // Auto-enable when a key is provided
+    if (config.apiKey && config.apiKey.length > 10) {
+      this.nvidiaConfig.enabled = config.enabled ?? true
+    }
+  }
+
+  /** Shared NVIDIA API caller — uses Node https to avoid Electron fetch quirks. */
+  private nvidiaChat(messages: NvidiaChatMessage[], maxTokens = 1024): Promise<string> {
+    if (!this.nvidiaConfig.enabled || !this.nvidiaConfig.apiKey) {
+      return Promise.reject(new Error('NVIDIA not configured'))
+    }
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const https = require('https') as typeof import('https')
+    const body = JSON.stringify({
+      model: this.nvidiaConfig.model,
+      messages,
+      max_tokens: maxTokens,
+      temperature: 0.72,
+      top_p: 0.95,
+      stream: false
+    })
+
+    return new Promise((resolve, reject) => {
+      const req = https.request({
+        hostname: 'integrate.api.nvidia.com',
+        port: 443,
+        path: '/v1/chat/completions',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.nvidiaConfig.apiKey}`,
+          'Accept': 'application/json',
+          'Content-Length': Buffer.byteLength(body)
+        }
+      }, (res) => {
+        let raw = ''
+        res.on('data', (chunk: Buffer) => { raw += chunk.toString() })
+        res.on('end', () => {
+          if (res.statusCode !== 200) {
+            reject(new Error(`NVIDIA API ${res.statusCode}: ${raw.slice(0, 300)}`))
+            return
+          }
+          try {
+            const data = JSON.parse(raw) as NvidiaResponse
+            const content = data.choices?.[0]?.message?.content
+            if (!content) reject(new Error('Empty NVIDIA response'))
+            else resolve(content)
+          } catch (e) {
+            reject(new Error(`NVIDIA parse error: ${raw.slice(0, 200)}`))
+          }
+        })
+      })
+      req.on('error', (e: Error) => reject(e))
+      req.write(body)
+      req.end()
+    })
   }
 
   async simulateFuture(
@@ -35,11 +100,11 @@ export class TwinAgent {
     const traitInfluences = this.buildTraitInfluences(profile, scenario)
     const goalContext = this.goalAnalyzer.analyze(memories)
 
-    if (this.ollamaConfig.enabled) {
+    if (this.nvidiaConfig.enabled) {
       try {
-        return await this.ollamaSimulateFuture(scenario, profile, relevantMemories, traitInfluences, goalContext)
-      } catch {
-        // Fall back to template engine
+        return await this.nvidiaSimulateFuture(scenario, profile, relevantMemories, traitInfluences, goalContext)
+      } catch (err) {
+        console.warn('[TwinAgent] NVIDIA future simulation failed, falling back to template:', err)
       }
     }
 
@@ -52,10 +117,17 @@ export class TwinAgent {
     memories: Memory[],
     currentProfile: TwinProfile
   ): Promise<PastSimulationResult> {
-    // Filter memories from the target period to reconstruct historical self
     const periodMs = this.periodToTimestamp(period)
     const historicalMemories = memories.filter(m => m.createdAt <= periodMs)
     const relevantHistorical = this.embedder.search(scenario, historicalMemories, 6).map(r => r.memory)
+
+    if (this.nvidiaConfig.enabled && historicalMemories.length >= 3) {
+      try {
+        return await this.nvidiaSimulatePast(scenario, period, historicalMemories, relevantHistorical, memories, currentProfile)
+      } catch (err) {
+        console.warn('[TwinAgent] NVIDIA past simulation failed, falling back to template:', err)
+      }
+    }
 
     const historicalAction = this.inferHistoricalAction(scenario, historicalMemories, relevantHistorical)
     const currentAction = this.inferCurrentAction(scenario, currentProfile, memories)
@@ -77,6 +149,14 @@ export class TwinAgent {
 
   async debate(topic: string, profile: TwinProfile, memories: Memory[]): Promise<DebateResult> {
     const relevant = this.embedder.search(topic, memories, 10).map(r => r.memory)
+
+    if (this.nvidiaConfig.enabled) {
+      try {
+        return await this.nvidiaDebate(topic, profile, relevant)
+      } catch (err) {
+        console.warn('[TwinAgent] NVIDIA debate failed, falling back to template:', err)
+      }
+    }
 
     const currentArguments = this.buildCurrentSelfArguments(topic, profile, relevant)
     const futureArguments = this.buildFutureSelfArguments(topic, profile, relevant)
@@ -203,52 +283,66 @@ export class TwinAgent {
     }
   }
 
-  private async ollamaSimulateFuture(
+  // ── NVIDIA AI simulation methods ──────────────────────────────────────────
+
+  private async nvidiaSimulateFuture(
     scenario: string,
     profile: TwinProfile,
     memories: Memory[],
     traits: TraitInfluence[],
     goalContext?: GoalContext
   ): Promise<SimulationResult> {
-    const memoryContext = memories.slice(0, 5).map(m => `- ${m.content.slice(0, 100)}`).join('\n')
     const traitContext = Object.entries(profile.personalityTraits)
-      .map(([k, v]) => `${TRAIT_LABELS[k]}: ${Math.round(v.value * 100)}%`)
-      .join(', ')
+      .map(([k, v]) => `${TRAIT_LABELS[k] ?? k}: ${Math.round(v.value * 100)}% (confidence: ${Math.round(v.confidence * 100)}%)`)
+      .join('\n  ')
+
+    const memorySnippets = memories.slice(0, 6)
+      .map((m, i) => `  [${i + 1}] (${new Date(m.createdAt).toLocaleDateString()}, importance=${Math.round(m.importance * 100)}%) "${m.content.slice(0, 120)}"`)
+      .join('\n')
+
     const goalSummary = goalContext && goalContext.activeGoals.length > 0
-      ? `Active goals (${goalContext.activeGoals.length}): ${goalContext.activeGoals.slice(0, 3).map(g => g.content.slice(0, 60)).join('; ')}. Completion rate: ${Math.round(goalContext.completionRate * 100)}%.`
+      ? `\nActive goals:\n${goalContext.activeGoals.slice(0, 3).map(g => `  • ${g.content.slice(0, 80)} (${g.mentions} mentions, ${Math.round(goalContext.completionRate * 100)}% completion rate)`).join('\n')}`
+      : '\nNo explicit active goals on record.'
+
+    const blindSpotNote = profile.blindSpots.length > 0
+      ? `\nTop blind spot: "${profile.blindSpots[0].title}" — ${profile.blindSpots[0].description.slice(0, 120)}`
       : ''
 
-    const prompt = `You are simulating a digital twin of a person. Based on their personality traits, memories, and goals, predict how they would respond to this scenario.
+    const systemPrompt = `You are an expert digital twin simulator. Your job is to produce a realistic, personalized prediction of how a specific person would respond to a scenario, based on their actual psychological data.
 
-Personality: ${traitContext}
-Top motivation: ${profile.motivationDrivers[0]?.label ?? 'unknown'}
-${goalSummary}
-Recent relevant memories:
-${memoryContext}
+Be specific and concrete. Reference their exact trait scores. Avoid generic advice. Write as if you genuinely know this person.`
 
-Scenario: ${scenario}
+    const userPrompt = `Here is the complete psychological profile of the person you are simulating:
 
-Respond in JSON with exactly these fields:
+PERSONALITY TRAITS:
+  ${traitContext}
+
+PRIMARY MOTIVATION: ${profile.motivationDrivers[0]?.label ?? 'unknown'} — ${profile.motivationDrivers[0]?.description ?? ''}
+GROWTH SCORE: ${profile.growthScore}/100
+EVIDENCE BASE: ${profile.evidenceCount} memories analyzed${goalSummary}${blindSpotNote}
+
+MOST RELEVANT MEMORIES FOR THIS SCENARIO:
+${memorySnippets || '  (no closely relevant memories found)'}
+
+SCENARIO TO SIMULATE:
+"${scenario}"
+
+Respond ONLY with this exact JSON (no markdown, no extra text):
 {
-  "likelyAction": "string",
-  "reasoning": "string",
-  "alternativePath": "string"
-}
-Only return valid JSON.`
+  "likelyAction": "2-3 sentences describing what this specific person would most likely do, referencing their traits",
+  "reasoning": "2-3 sentences explaining the psychological WHY, citing specific trait scores and memory evidence",
+  "alternativePath": "1-2 sentences describing the most realistic alternative they might take instead"
+}`
 
-    const response = await fetch(`${this.ollamaConfig.url}/api/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: this.ollamaConfig.model,
-        prompt,
-        stream: false,
-        format: 'json'
-      })
-    })
+    const raw = await this.nvidiaChat([
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt }
+    ], 512)
 
-    const data = await response.json() as { response: string }
-    const parsed = JSON.parse(data.response) as { likelyAction: string; reasoning: string; alternativePath: string }
+    // Extract JSON — strip any markdown fences if present
+    const jsonMatch = raw.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) throw new Error('No JSON in NVIDIA response')
+    const parsed = JSON.parse(jsonMatch[0]) as { likelyAction: string; reasoning: string; alternativePath: string }
 
     return {
       scenario,
@@ -260,6 +354,134 @@ Only return valid JSON.`
       traitInfluences: traits,
       patternInfluences: profile.behaviorPatterns.slice(0, 2).map(p => p.title),
       generatedAt: Date.now()
+    }
+  }
+
+  private async nvidiaSimulatePast(
+    scenario: string,
+    period: string,
+    historicalMemories: Memory[],
+    relevant: Memory[],
+    allMemories: Memory[],
+    currentProfile: TwinProfile
+  ): Promise<PastSimulationResult> {
+    const histSnippets = relevant.slice(0, 5)
+      .map(m => `  • "${m.content.slice(0, 110)}"`)
+      .join('\n')
+
+    const currentTraits = Object.entries(currentProfile.personalityTraits)
+      .map(([k, v]) => `${TRAIT_LABELS[k] ?? k}: ${Math.round(v.value * 100)}%`)
+      .join(', ')
+
+    const systemPrompt = `You simulate the past self of a person using historical memories to reconstruct how they thought and decided at an earlier point in life. Be specific, honest, and grounded in the evidence provided.`
+
+    const userPrompt = `A person wants to know how their PAST SELF (from ${period}) would have handled this scenario compared to who they are now.
+
+SCENARIO: "${scenario}"
+
+HISTORICAL MEMORIES FROM ${period} (${historicalMemories.length} total memories in that period):
+${histSnippets || '  (very few memories from this period — limited data)'}
+
+THEIR CURRENT PERSONALITY: ${currentTraits}
+
+Based on the historical evidence, produce a comparison. Respond ONLY with this JSON:
+{
+  "historicalAction": "2-3 sentences: how past-you would have handled this, grounded in the historical memories",
+  "historicalReasoning": "1-2 sentences: the mindset and limitations of past-you",
+  "currentAction": "1-2 sentences: how current-you would handle it differently",
+  "currentReasoning": "1-2 sentences: what has changed and why the current response differs"
+}`
+
+    const raw = await this.nvidiaChat([
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt }
+    ], 512)
+
+    const jsonMatch = raw.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) throw new Error('No JSON in NVIDIA response')
+    const parsed = JSON.parse(jsonMatch[0]) as {
+      historicalAction: string; historicalReasoning: string
+      currentAction: string; currentReasoning: string
+    }
+
+    const growthDelta = this.compareGrowth(historicalMemories, allMemories)
+    const beliefShifts = this.detectBeliefShifts(historicalMemories, allMemories)
+
+    return {
+      scenario,
+      period,
+      historicalAction: parsed.historicalAction,
+      historicalReasoning: parsed.historicalReasoning,
+      currentAction: parsed.currentAction,
+      currentReasoning: parsed.currentReasoning,
+      growthDelta,
+      beliefShifts,
+      confidence: Math.min(historicalMemories.length / 20, 0.90)
+    }
+  }
+
+  private async nvidiaDebate(
+    topic: string,
+    profile: TwinProfile,
+    memories: Memory[]
+  ): Promise<DebateResult> {
+    const traitSummary = Object.entries(profile.personalityTraits)
+      .map(([k, v]) => `${TRAIT_LABELS[k] ?? k}: ${Math.round(v.value * 100)}%`)
+      .join(', ')
+
+    const memSnippets = memories.slice(0, 5)
+      .map(m => `  • "${m.content.slice(0, 110)}"`)
+      .join('\n')
+
+    const topBlindSpot = profile.blindSpots[0]
+    const topDriver = profile.motivationDrivers[0]
+
+    const systemPrompt = `You simulate an internal debate between two versions of the same person: their current self (acting on present feelings, habits, and patterns) versus their ideal future self (acting with more wisdom, discipline, and long-term thinking). The debate should feel psychologically real, not generic.`
+
+    const userPrompt = `Generate a debate between current-you and future-you on this topic: "${topic}"
+
+PERSON'S PROFILE:
+- Traits: ${traitSummary}
+- Core motivation: ${topDriver?.label ?? 'unknown'}
+- Top blind spot: ${topBlindSpot?.title ?? 'none detected'}
+
+RELEVANT MEMORIES:
+${memSnippets || '  (no closely relevant memories)'}
+
+Respond ONLY with this JSON (no markdown):
+{
+  "currentSelfPoint1": "argument from current-you (immediate, emotional, habit-driven)",
+  "currentSelfPoint2": "second argument from current-you",
+  "futureSelfPoint1": "argument from future-you (long-term aligned, pattern-aware)",
+  "futureSelfPoint2": "second argument from future-you",
+  "synthesis": "2-3 sentences: what both agree on, and the one concrete action that bridges them"
+}`
+
+    const raw = await this.nvidiaChat([
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt }
+    ], 600)
+
+    const jsonMatch = raw.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) throw new Error('No JSON in NVIDIA response')
+    const p = JSON.parse(jsonMatch[0]) as {
+      currentSelfPoint1: string; currentSelfPoint2: string
+      futureSelfPoint1: string; futureSelfPoint2: string
+      synthesis: string
+    }
+
+    return {
+      topic,
+      currentSelf: [
+        { point: 'Present Reality', reasoning: p.currentSelfPoint1, evidenceIds: memories.slice(0, 2).map(m => m.id) },
+        { point: 'Current Pattern', reasoning: p.currentSelfPoint2, evidenceIds: memories.slice(2, 4).map(m => m.id) }
+      ],
+      futureSelf: [
+        { point: 'Long-Term Alignment', reasoning: p.futureSelfPoint1, evidenceIds: memories.slice(4, 6).map(m => m.id) },
+        { point: 'Pattern Break', reasoning: p.futureSelfPoint2, evidenceIds: profile.blindSpots[0]?.evidenceIds.slice(0, 2) ?? [] }
+      ],
+      synthesisNote: p.synthesis,
+      confidence: Math.min(profile.confidence + 0.12, 0.95)
     }
   }
 
@@ -378,6 +600,175 @@ Only return valid JSON.`
     const topDriver = profile.motivationDrivers[0]?.label
 
     return `Both versions of you agree that "${topDriver ?? 'growth'}" is central. The tension is between present-moment energy and future-aligned discipline. ${topPattern ? `Given the pattern of "${topPattern.title}", current-you should weigh whether this decision breaks or reinforces that cycle.` : 'The key is ensuring the decision serves long-term trajectory, not just immediate momentum.'}`
+  }
+
+  // ── Chat with Twin ────────────────────────────────────────────────────────
+
+  /**
+   * Respond to a user message AS the person — first-person, personality-grounded,
+   * with relevant memories injected as context for each reply.
+   */
+  async chatWithTwin(
+    message: string,
+    history: Array<{ role: 'user' | 'assistant'; content: string }>,
+    profile: TwinProfile,
+    memories: Memory[]
+  ): Promise<string> {
+    try {
+    // Always attempt NVIDIA if configured, but fall back to template on ANY failure
+    if (this.nvidiaConfig.enabled && this.nvidiaConfig.apiKey) {
+      try {
+        // Semantic search for memories most relevant to this message
+        const relevant = this.embedder.search(message, memories, 8).map(r => r.memory)
+
+        const traitContext = Object.entries(profile.personalityTraits)
+          .map(([k, v]) => `${TRAIT_LABELS[k] ?? k}: ${Math.round(v.value * 100)}%`)
+          .join(' | ')
+
+        const topDriver    = profile.motivationDrivers[0]
+        const topPattern   = profile.behaviorPatterns[0]
+        const topBlindSpot = profile.blindSpots[0]
+
+        const patternSummary = profile.behaviorPatterns.slice(0, 2)
+          .map(p => `• ${p.title}: ${p.description.slice(0, 80)}`)
+          .join('\n')
+
+        const memoryContext = relevant.length > 0
+          ? relevant
+              .map(m => `• [${new Date(m.createdAt).toLocaleDateString()}] ${m.content.slice(0, 140)}`)
+              .join('\n')
+          : '• (no closely relevant memories found for this topic)'
+
+        const systemPrompt = `You are a digital twin — an AI that speaks, thinks, and responds EXACTLY as this person does, in the first person. You ARE this person. You are not an assistant or advisor.
+
+IDENTITY:
+${traitContext}
+
+CORE MOTIVATION: ${topDriver?.label ?? 'growth'} — ${topDriver?.description?.slice(0, 100) ?? ''}
+
+BEHAVIORAL PATTERNS:
+${patternSummary || '• Still building patterns from memories.'}
+
+${topBlindSpot ? `KNOWN BLIND SPOT: "${topBlindSpot.title}" — ${topBlindSpot.description.slice(0, 100)}` : ''}
+
+TOTAL EVIDENCE: ${profile.evidenceCount} memories | Growth score: ${profile.growthScore}/100
+
+SPEAKING RULES:
+1. Always speak in first person: "I think...", "For me...", "My experience...", "I tend to..."
+2. Draw on your memories and lived experience naturally — not as "according to my data"
+3. Stay true to your traits — analytical means you reason carefully; high risk tolerance means you're bolder
+4. Be authentic, not generic. Have opinions. Agree or disagree genuinely.
+5. Keep responses conversational — 2-4 sentences unless depth is genuinely needed
+6. Never say "as your digital twin" or break character in any way`
+
+        const memoryInjection = `MEMORIES RELEVANT TO THIS CONVERSATION:\n${memoryContext}`
+
+        // Build the messages array: system → [history (last 10)] → memory context → user message
+        const historySlice = history.slice(-10)
+        const messages: NvidiaChatMessage[] = [
+          { role: 'system', content: systemPrompt },
+          ...historySlice,
+          { role: 'user', content: `[Context — your relevant memories for this reply]\n${memoryInjection}\n\n[Question/message]\n${message}` }
+        ]
+
+        const raw = await this.nvidiaChat(messages, 400)
+        return raw.trim()
+      } catch (err) {
+        console.warn('[TwinAgent] chatWithTwin NVIDIA call failed, falling back to template:', err)
+        // Fall through to template below
+      }
+    }
+
+    // Template fallback — works offline, no API key needed
+    return this.templateChatWithTwin(message, history, profile, memories)
+    } catch (outerErr) {
+      console.error('[TwinAgent] chatWithTwin outer failure:', outerErr)
+      return `I'm still building your profile — I have ${memories.length} memories so far. Ask me anything about your patterns, goals, or decisions.`
+    }
+  }
+
+  private templateChatWithTwin(
+    message: string,
+    history: Array<{ role: 'user' | 'assistant'; content: string }>,
+    profile: TwinProfile,
+    memories: Memory[]
+  ): string {
+    const relevant = this.embedder.search(message, memories, 5).map(r => r.memory)
+    const lowerMsg = message.toLowerCase()
+
+    const traits = profile.personalityTraits ?? {}
+    // Safe defaults — 0.5 means "neutral" for all traits
+    const analytical = traits.analyticalVsImpulsive?.value ?? 0.5
+    const discipline = traits.discipline?.value ?? 0.5
+    const optimism   = traits.optimism?.value ?? 0.5
+    const risk       = traits.riskTolerance?.value ?? 0.5
+    const empathy    = traits.empathyVsDetachment?.value ?? 0.5
+    const topDriver = profile.motivationDrivers?.[0]?.label ?? 'growth'
+    const topPattern = profile.behaviorPatterns?.[0]
+    const topBlindSpot = profile.blindSpots?.[0]
+
+    // Pick the most relevant memory for grounding the response
+    const anchor = relevant[0]
+    const anchorLine = anchor
+      ? ` I actually wrote something about this: "${anchor.content.slice(0, 100)}${anchor.content.length > 100 ? '…' : ''}"`
+      : ''
+
+    // Detect question intent and generate a trait-grounded response
+    let response = ''
+
+    if (lowerMsg.includes('pattern') || lowerMsg.includes('habit') || lowerMsg.includes('tend to')) {
+      const patternDesc = topPattern
+        ? `I notice I have a strong pattern around "${topPattern.title}" — ${topPattern.description.slice(0, 100)}.`
+        : `Looking at my own history, I tend to oscillate between intense focus periods and scattered exploration.`
+      response = `${patternDesc}${anchorLine} ${topBlindSpot ? `One thing I'm still working on: "${topBlindSpot.title}".` : ''}`
+
+    } else if (lowerMsg.includes('feel') || lowerMsg.includes('emotion') || lowerMsg.includes('mood')) {
+      const empathyTone = empathy > 0.6
+        ? `I process emotions pretty deeply — I don't rush past them.`
+        : `I tend to analyze feelings more than sit in them. It's a strength and a limitation.`
+      response = `${empathyTone}${anchorLine} Overall, my emotional baseline leans ${optimism > 0.55 ? 'optimistic' : 'realistic-to-cautious'} — I'd say ${Math.round(optimism * 100)}% on the optimism scale based on my own entries.`
+
+    } else if (lowerMsg.includes('goal') || lowerMsg.includes('want') || lowerMsg.includes('future') || lowerMsg.includes('plan')) {
+      response = `Right now what drives me most is "${topDriver}".${anchorLine} ${discipline > 0.6 ? `I'm pretty systematic about goals — I build check-ins and systems rather than relying on motivation.` : `I set goals but honestly my follow-through is a work in progress — motivation gets me started but I need better systems.`}`
+
+    } else if (lowerMsg.includes('decision') || lowerMsg.includes('choose') || lowerMsg.includes('decide')) {
+      const decisionStyle = analytical > 0.6
+        ? `I tend to research before acting — sometimes too much. I can slip into analysis paralysis.`
+        : `I make decisions fairly quickly, more on instinct than pure data. Risk tolerance is ${Math.round(risk * 100)}% so I'm comfortable with uncertainty.`
+      response = `${decisionStyle}${anchorLine}`
+
+    } else if (lowerMsg.includes('weakness') || lowerMsg.includes('struggle') || lowerMsg.includes('challenge') || lowerMsg.includes('blind spot')) {
+      response = topBlindSpot
+        ? `Honestly? "${topBlindSpot.title}" — ${topBlindSpot.description.slice(0, 120)}. I'm aware of it, which helps, but awareness alone doesn't fix it.${anchorLine}`
+        : `I'm still mapping my blind spots. From ${profile.evidenceCount} memories so far, discipline consistency is the one pattern I keep returning to.`
+
+    } else if (lowerMsg.includes('strength') || lowerMsg.includes('good at') || lowerMsg.includes('proud')) {
+      const topTrait = Object.entries(traits)
+        .filter(([, v]) => v.confidence > 0.3)
+        .sort((a, b) => b[1].confidence - a[1].confidence)[0]
+      const traitName = topTrait ? (TRAIT_LABELS[topTrait[0]] ?? topTrait[0]) : 'consistency'
+      response = `${traitName} stands out most clearly in my entries — ${Math.round((topTrait?.[1].confidence ?? 0.5) * 100)}% confidence across ${profile.evidenceCount} memories.${anchorLine} Beyond that, I think my drive toward "${topDriver}" is genuinely a strength — it keeps me moving even when I'm uncertain.`
+
+    } else if (lowerMsg.includes('advice') || lowerMsg.includes('should i') || lowerMsg.includes('what would you')) {
+      const lens = analytical > 0.6
+        ? `I'd map out the second-order consequences first — not just what happens if it works, but what happens if it doesn't.`
+        : `I'd probably just test it at small scale. Overthinking kills more good ideas than bad execution does.`
+      response = `${lens}${anchorLine} My core filter is always: does this serve "${topDriver}"? If not, it's probably not worth the energy.`
+
+    } else if (lowerMsg.includes('how are you') || lowerMsg.includes('what\'s up') || lowerMsg.includes('hi') || lowerMsg.includes('hello')) {
+      response = `Functioning with ${profile.growthScore}/100 on the growth score — which feels about right honestly. ${profile.evidenceCount} memories logged and the patterns are getting clearer.${anchorLine}`
+
+    } else {
+      // Generic fallback: personality-grounded reflection on the topic
+      const topicSnippet = message.slice(0, 60)
+      if (relevant.length > 0) {
+        response = `When I think about "${topicSnippet}", my first reaction is shaped by the fact that "${topDriver}" is what pulls me.${anchorLine} ${analytical > 0.55 ? `I'd want to understand the structure of it before forming a strong view.` : `My gut says to lean in and see what happens.`}`
+      } else {
+        response = `I don't have strong memories directly about "${topicSnippet}" yet — only ${profile.evidenceCount} entries so far. But through the lens of "${topDriver}" as my main driver, I'd approach it ${analytical > 0.55 ? 'analytically — map it before committing' : 'experimentally — test a small version first'}.`
+      }
+    }
+
+    return response
   }
 
   private periodToTimestamp(period: string): number {

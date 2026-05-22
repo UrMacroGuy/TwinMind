@@ -16,19 +16,36 @@ function saveResolved(db: SqlDatabase, list: ResolvedBlindSpot[]): void {
 }
 
 export function registerBlindspotHandlers(db: SqlDatabase): void {
-  ipcMain.handle(IPC_CHANNELS.BLINDSPOT_GET_RESOLVED, () => getResolved(db))
+  ipcMain.handle(IPC_CHANNELS.BLINDSPOT_GET_RESOLVED, () => {
+    try {
+      return getResolved(db)
+    } catch (err) {
+      console.error('[BLINDSPOT_GET_RESOLVED] IPC handler error:', err)
+      throw err
+    }
+  })
 
   ipcMain.handle(IPC_CHANNELS.BLINDSPOT_RESOLVE, (_, spot: Pick<ResolvedBlindSpot, 'title' | 'type' | 'description'>) => {
-    const current = getResolved(db)
-    if (current.some(r => r.title === spot.title)) return current
-    const updated: ResolvedBlindSpot[] = [...current, { ...spot, resolvedAt: Date.now() }]
-    saveResolved(db, updated)
-    return updated
+    try {
+      const current = getResolved(db)
+      if (current.some(r => r.title === spot.title)) return current
+      const updated: ResolvedBlindSpot[] = [...current, { ...spot, resolvedAt: Date.now() }]
+      saveResolved(db, updated)
+      return updated
+    } catch (err) {
+      console.error('[BLINDSPOT_RESOLVE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.BLINDSPOT_UNRESOLVE, (_, title: string) => {
-    const updated = getResolved(db).filter(r => r.title !== title)
-    saveResolved(db, updated)
-    return updated
+    try {
+      const updated = getResolved(db).filter(r => r.title !== title)
+      saveResolved(db, updated)
+      return updated
+    } catch (err) {
+      console.error('[BLINDSPOT_UNRESOLVE] IPC handler error:', err)
+      throw err
+    }
   })
 }

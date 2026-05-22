@@ -120,19 +120,14 @@ function TabSwitcher({
 
   return (
     <div className="flex rounded-lg overflow-hidden border border-white/[0.06] mb-3 relative p-0.5 bg-white/[0.02]">
-      {/* Sliding pill */}
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={active}
-          layoutId="tab-pill"
-          className="absolute inset-0.5 rounded-md bg-white/[0.09]"
-          style={{
-            width: '50%',
-            left: active === 'memories' ? '2px' : '50%'
-          }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        />
-      </AnimatePresence>
+      {/* Sliding pill — CSS transition only, no layoutId (avoids AnimatePresence deadlock) */}
+      <div
+        className="absolute inset-0.5 rounded-md bg-white/[0.09] transition-all duration-200"
+        style={{
+          width: 'calc(50% - 2px)',
+          left: active === 'memories' ? '2px' : 'calc(50%)'
+        }}
+      />
 
       {tabs.map(tab => (
         <button
@@ -252,11 +247,7 @@ export default function MemoryTimeline() {
                 }`}
               >
                 {activeType === t && (
-                  <motion.div
-                    layoutId="type-active-bg"
-                    className="absolute inset-0 bg-white/[0.06] rounded-md"
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  />
+                  <div className="absolute inset-0 bg-white/[0.06] rounded-md" />
                 )}
                 <span className="relative z-10">{t === 'all' ? 'All memories' : t.replace('_', ' ')}</span>
               </motion.button>
@@ -273,11 +264,7 @@ export default function MemoryTimeline() {
                   }`}
                 >
                   {sortBy === s && (
-                    <motion.div
-                      layoutId="sort-active-bg"
-                      className="absolute inset-0 bg-white/[0.06] rounded-md"
-                      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    />
+                    <div className="absolute inset-0 bg-white/[0.06] rounded-md" />
                   )}
                   <span className="relative z-10">By {s}</span>
                 </motion.button>
@@ -307,7 +294,7 @@ export default function MemoryTimeline() {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <AnimatePresence mode="sync">
+        <AnimatePresence mode="wait">
           {activeTab === 'memories' ? (
             <motion.div
               key="memories"
@@ -388,7 +375,7 @@ export default function MemoryTimeline() {
                     </p>
                   </div>
                 ) : (
-                  <AnimatePresence>
+                  <AnimatePresence mode="popLayout">
                     {displayed.map((m, i) => (
                       <MemoryCard key={m.id} memory={m} index={i} />
                     ))}

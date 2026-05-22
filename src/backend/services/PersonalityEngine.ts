@@ -99,31 +99,28 @@ export class PersonalityEngine {
 
     memories.forEach(m => {
       const text = m.content.toLowerCase()
-      let hasEvidence = false
+      // BUG FIX: accumulate importance ONCE per memory, not once per matching marker.
+      // Multiple markers in the same text shouldn't multiply the score.
+      let hasPositive = false
+      let hasNegative = false
 
-      positiveMarkers.forEach(marker => {
-        if (text.includes(marker)) {
-          positiveScore += m.importance
-          hasEvidence = true
-        }
-      })
-      negativeMarkers.forEach(marker => {
-        if (text.includes(marker)) {
-          negativeScore += m.importance
-          hasEvidence = true
-        }
-      })
+      positiveMarkers.forEach(marker => { if (text.includes(marker)) hasPositive = true })
+      negativeMarkers.forEach(marker => { if (text.includes(marker)) hasNegative = true })
 
-      if (hasEvidence) evidenceIds.push(m.id)
+      if (hasPositive) positiveScore += m.importance
+      if (hasNegative) negativeScore += m.importance
+      if (hasPositive || hasNegative) evidenceIds.push(m.id)
     })
 
     const total = positiveScore + negativeScore
     const value = total > 0 ? positiveScore / total : 0.5
     const evidenceCount = evidenceIds.length
 
-    // Confidence grows as evidence accumulates (sigmoid-like)
+    // Confidence grows slowly — needs meaningful evidence before it climbs.
+    // At 10 evidence items → ~33%, at 30 → ~70%, at 60 → ~91%.
+    // Old divisor was 15 (too fast: 15 items → 63%).
     const confidence = evidenceCount > 0
-      ? Math.min(1, 1 - Math.exp(-evidenceCount / 15))
+      ? Math.min(1, 1 - Math.exp(-evidenceCount / 30))
       : 0
 
     return {
@@ -153,7 +150,8 @@ export class PersonalityEngine {
 
     const value = total > 0 ? Math.min(score / total, 1) : 0.5
     const evidenceCount = evidenceIds.length
-    const confidence = Math.min(1, 1 - Math.exp(-evidenceCount / 10))
+    // Positive traits: at 10 evidence → ~39%, at 25 → ~71%, at 50 → ~92%
+    const confidence = Math.min(1, 1 - Math.exp(-evidenceCount / 20))
 
     return {
       value,
@@ -169,32 +167,43 @@ export class PersonalityEngine {
       return { value: 0.5, confidence: 0, evidenceCount: 0, lastUpdated: Date.now(), topEvidenceIds: [] }
     }
 
-    // Sort by time
     const sorted = [...memories].sort((a, b) => a.createdAt - b.createdAt)
+    const MS_PER_DAY = 24 * 60 * 60 * 1000
 
-    // Measure topic continuity: how often do topics recur?
-    const WINDOW = 30 * 24 * 60 * 60 * 1000 // 30 days
-    let continuityScore = 0
-    let comparisons = 0
+    // ── Temporal regularity (replaces Jaccard topic similarity) ──────────────
+    // Old approach measured word overlap between adjacent entries (topic continuity),
+    // not whether the user shows up regularly. High Jaccard just meant two entries
+    // discussed the same subject, which conflated topic focus with behavioral consistency.
+    //
+    // New approach: how regularly does the user record memories?
+    //   • Fill rate: fraction of days (in the observed span) with ≥1 entry
+    //   • Gap regularity: low std-dev of inter-entry gaps = more consistent cadence
 
+    const firstDay = Math.floor(sorted[0].createdAt / MS_PER_DAY)
+    const lastDay  = Math.floor(sorted[sorted.length - 1].createdAt / MS_PER_DAY)
+    const totalDays = Math.max(lastDay - firstDay + 1, 1)
+
+    const daysWithEntries = new Set(sorted.map(m => Math.floor(m.createdAt / MS_PER_DAY))).size
+    const fillRate = daysWithEntries / totalDays
+
+    // Inter-entry gaps in days
+    const gaps: number[] = []
     for (let i = 1; i < sorted.length; i++) {
-      const prev = sorted[i - 1]
-      const curr = sorted[i]
-      const timeDiff = curr.createdAt - prev.createdAt
-
-      if (timeDiff < WINDOW) {
-        const prevWords = new Set(prev.content.toLowerCase().split(/\s+/))
-        const currWords = new Set(curr.content.toLowerCase().split(/\s+/))
-        const intersection = [...prevWords].filter(w => currWords.has(w)).length
-        const union = new Set([...prevWords, ...currWords]).size
-        const jaccard = union > 0 ? intersection / union : 0
-        continuityScore += jaccard
-        comparisons++
-      }
+      gaps.push((sorted[i].createdAt - sorted[i - 1].createdAt) / MS_PER_DAY)
     }
+    const avgGap = gaps.reduce((a, b) => a + b, 0) / gaps.length
+    const variance = gaps.reduce((s, g) => s + Math.pow(g - avgGap, 2), 0) / gaps.length
+    const stdDev = Math.sqrt(variance)
 
-    const value = comparisons > 0 ? Math.min(continuityScore / comparisons * 3, 1) : 0.5
-    const confidence = Math.min(1, 1 - Math.exp(-memories.length / 20))
+    // Regularity: 0 (chaotic gaps) → 1 (perfectly steady cadence)
+    // Normalise std-dev against avg gap; cap at 2× avg = fully irregular
+    const regularityScore = Math.max(0, 1 - stdDev / Math.max(avgGap * 2, 1))
+
+    // Combine: fill rate (60%) + regularity (40%)
+    const value = Math.min(fillRate * 0.6 + regularityScore * 0.4, 1)
+    // Consistency needs a long observation window to be credible.
+    // At 20 entries → ~39%, at 50 → ~71%, at 100 → ~92%
+    const confidence = Math.min(1, 1 - Math.exp(-memories.length / 40))
 
     return {
       value,
@@ -208,7 +217,7 @@ export class PersonalityEngine {
   inferMotivationDrivers(memories: Memory[]): MotivationDriver[] {
     const themeScores: Record<string, { score: number; ids: string[] }> = {}
 
-    Object.entries(MOTIVATION_THEMES).forEach(([theme, keywords]) => {
+    Object.keys(MOTIVATION_THEMES).forEach(theme => {
       themeScores[theme] = { score: 0, ids: [] }
     })
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { BookOpen, RefreshCw, Flame, BarChart2, Lightbulb, Calendar } from 'lucide-react'
-import { format } from 'date-fns'
-import type { WeeklyDigest } from '../../../../shared/types'
+import { BookOpen, RefreshCw, Flame, BarChart2, Lightbulb, Calendar, ChevronDown, Star } from 'lucide-react'
+import { format, formatDistanceToNow } from 'date-fns'
+import type { WeeklyDigest, DigestMemoryEntry } from '../../../../shared/types'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -19,25 +19,85 @@ const TYPE_COLORS: Record<string, string> = {
   conversation:   '#22d3ee'
 }
 
-function weekLabel(start: number, end: number): string {
-  const s = new Date(start)
-  const e = new Date(end)
-  const now = new Date()
-  const thisWeekStart = new Date(now)
-  const day = thisWeekStart.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  thisWeekStart.setDate(thisWeekStart.getDate() + diff)
-  thisWeekStart.setHours(0, 0, 0, 0)
+const TYPE_LABEL: Record<string, string> = {
+  journal:        'Journal',
+  goal:           'Goal',
+  decision:       'Decision',
+  reflection:     'Reflection',
+  habit:          'Habit',
+  note:           'Note',
+  project_update: 'Project',
+  chat:           'Chat',
+  upload:         'Upload',
+  conversation:   'Conversation'
+}
 
-  if (s.getTime() === thisWeekStart.getTime()) return 'This Week'
-  return `${format(s, 'MMM d')} – ${format(e, 'MMM d, yyyy')}`
+function weekLabel(start: number, end: number): string {
+  // Rolling window — show "Last 7 days" for the most recent digest
+  const age = Date.now() - end
+  if (age < 60_000) return 'Last 7 days'
+  return `${format(new Date(start), 'MMM d')} – ${format(new Date(end), 'MMM d, yyyy')}`
+}
+
+function emotionColor(score: number): string {
+  if (score > 0.25) return '#4ade80'
+  if (score < -0.2) return '#f87171'
+  return '#9ca3af'
+}
+
+// ── MemoryRow ─────────────────────────────────────────────────────────────────
+
+function MemoryRow({ mem }: { mem: DigestMemoryEntry }) {
+  return (
+    <div className="flex gap-3 py-2.5 border-b border-white/[0.03] last:border-0">
+      {/* Type dot */}
+      <div className="flex flex-col items-center pt-0.5 flex-shrink-0">
+        <div
+          className="w-1.5 h-1.5 rounded-full mt-0.5"
+          style={{ backgroundColor: TYPE_COLORS[mem.type] ?? '#6b7280' }}
+        />
+      </div>
+
+      {/* Content — full text, never truncated */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 mb-0.5">
+          <span
+            className="text-[9px] uppercase tracking-wider font-medium"
+            style={{ color: TYPE_COLORS[mem.type] ?? '#6b7280' }}
+          >
+            {TYPE_LABEL[mem.type] ?? mem.type}
+          </span>
+          <span className="text-[9px] text-white/15">
+            {formatDistanceToNow(new Date(mem.createdAt), { addSuffix: true })}
+          </span>
+          {mem.importance >= 0.7 && (
+            <Star size={8} className="text-amber-400/60 fill-amber-400/40" />
+          )}
+        </div>
+        <p className="text-[12px] text-white/60 leading-relaxed break-words">
+          {mem.content}
+        </p>
+      </div>
+
+      {/* Emotion indicator */}
+      <div className="flex-shrink-0 pt-0.5">
+        <div
+          className="w-1 h-1 rounded-full"
+          style={{ backgroundColor: emotionColor(mem.emotionScore) }}
+          title={`Emotion: ${mem.emotionScore > 0 ? '+' : ''}${mem.emotionScore.toFixed(2)}`}
+        />
+      </div>
+    </div>
+  )
 }
 
 // ── DigestCard ────────────────────────────────────────────────────────────────
 
 function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: boolean }) {
   const [open, setOpen] = useState(isLatest)
+  const [showAllMems, setShowAllMems] = useState(false)
   const typeEntries = Object.entries(digest.memoriesByType).sort((a, b) => b[1] - a[1])
+  const shownMems = showAllMems ? digest.topMemories : digest.topMemories?.slice(0, 5) ?? []
 
   return (
     <motion.div
@@ -70,9 +130,7 @@ function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: bool
           transition={{ duration: 0.2 }}
           className="text-white/20 group-hover:text-white/40 transition-colors"
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ChevronDown size={12} />
         </motion.div>
       </button>
 
@@ -90,7 +148,7 @@ function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: bool
 
               {/* Insight of the week */}
               <div className="flex gap-3">
-                <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+                <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Lightbulb size={11} className="text-amber-400/70" />
                 </div>
                 <p className="text-[12px] text-white/55 leading-relaxed">{digest.insightOfTheWeek}</p>
@@ -125,7 +183,7 @@ function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: bool
               {/* Memory breakdown */}
               {typeEntries.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[10px] text-white/20 uppercase tracking-widest mb-2">Breakdown</p>
+                  <p className="text-[10px] text-white/20 uppercase tracking-widest mb-2">By type</p>
                   {typeEntries.map(([type, count]) => {
                     const maxCount = typeEntries[0][1]
                     const pct = (count / maxCount) * 100
@@ -145,6 +203,38 @@ function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: bool
                       </div>
                     )
                   })}
+                </div>
+              )}
+
+              {/* ── Actual memories ─────────────────────────────────────────── */}
+              {digest.topMemories && digest.topMemories.length > 0 && (
+                <div>
+                  <p className="text-[10px] text-white/20 uppercase tracking-widest mb-2">
+                    Top entries this period
+                  </p>
+                  <div className="rounded-lg bg-white/[0.02] border border-white/[0.04] px-3 py-1">
+                    {shownMems.map(mem => (
+                      <MemoryRow key={mem.id} mem={mem} />
+                    ))}
+                  </div>
+                  {digest.topMemories.length > 5 && (
+                    <button
+                      onClick={() => setShowAllMems(v => !v)}
+                      className="mt-2 text-[10px] text-white/25 hover:text-white/45 transition-colors w-full text-center"
+                    >
+                      {showAllMems
+                        ? 'Show fewer'
+                        : `Show all ${digest.topMemories.length} entries`}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* No memories message */}
+              {digest.memoriesLogged === 0 && (
+                <div className="text-center py-3">
+                  <p className="text-[11px] text-white/25">No memories logged in this period.</p>
+                  <p className="text-[10px] text-white/15 mt-0.5">Log memories to see them here.</p>
                 </div>
               )}
 
@@ -189,7 +279,7 @@ export default function Digest() {
     setLoading(true)
     try {
       const list = await window.api.digest.list()
-      setDigests(list)
+      setDigests(list ?? [])
     } finally {
       setLoading(false)
     }
@@ -225,7 +315,7 @@ export default function Digest() {
               Weekly Digest
             </h2>
             <p className="text-[11px] text-white/25 mt-0.5">
-              A reflection on your patterns, themes, and momentum each week.
+              Your memories, themes, and AI-generated insight from the last 7 days.
             </p>
           </div>
           <motion.button
@@ -233,7 +323,7 @@ export default function Digest() {
             disabled={generating}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-1.5 text-[11px] text-white/28 hover:text-white/60 transition-colors px-3 py-1.5 rounded-lg border border-white/[0.06] hover:border-white/[0.10]"
+            className="flex items-center gap-1.5 text-[11px] text-white/28 hover:text-white/60 transition-colors px-3 py-1.5 rounded-lg border border-white/[0.06] hover:border-white/[0.10] disabled:opacity-50"
           >
             <motion.div
               animate={{ rotate: generating ? 360 : 0 }}
@@ -245,7 +335,7 @@ export default function Digest() {
           </motion.button>
         </motion.div>
 
-        {/* Streak banner (if latest digest has streak) */}
+        {/* Streak banner */}
         {digests[0]?.streakDays >= 3 && (
           <motion.div
             initial={{ opacity: 0, y: 6 }}

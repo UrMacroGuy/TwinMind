@@ -7,8 +7,11 @@ import type { TimelineRepository } from '../../backend/repositories/TimelineRepo
 import type { TimelineService } from '../../backend/services/TimelineService'
 import type { MemoryRepository } from '../../backend/repositories/MemoryRepository'
 import type { GraphBuilder } from '../../backend/services/GraphBuilder'
-import type { CreateProjectInput, UpdateProjectInput, CreateNodeInput, CreateEdgeInput } from '../../shared/types'
+import { GraphAnalyzer } from '../../backend/services/GraphAnalyzer'
+import type { CreateProjectInput, UpdateProjectInput, CreateNodeInput, CreateEdgeInput, Memory } from '../../shared/types'
 import { IPC_CHANNELS } from '../../shared/constants'
+
+const graphAnalyzer = new GraphAnalyzer()
 
 function rowToNode(row: Record<string, unknown>) {
   return {
@@ -113,8 +116,34 @@ export function registerProjectHandlers(
   ipcMain.handle(IPC_CHANNELS.GRAPH_AUTO_BUILD, async () => {
     const memories = memRepo.findAll()
     const projects = projectRepo.findAll()
-    const result = graphBuilder.build(memories, projects)
-    return result
+    const result   = graphBuilder.build(memories, projects)
+    // Run AI analysis immediately after build and attach it to the result
+    try {
+      const analysis = await graphAnalyzer.analyze(result.graph, memories)
+      return { ...result, analysis }
+    } catch {
+      return result
+    }
+  })
+
+  // Re-analyze an existing graph without rebuilding
+  ipcMain.handle(IPC_CHANNELS.GRAPH_ANALYZE, async () => {
+    const memories = memRepo.findAll()
+    const graph = graphBuilder.readGraph()
+    return graphAnalyzer.analyze(graph, memories)
+  })
+
+  // Explain a single node in context
+  ipcMain.handle(IPC_CHANNELS.GRAPH_EXPLAIN_NODE, async (
+    _,
+    nodeLabel: string,
+    nodeType: string,
+    connectedLabels: string[],
+    sourceMemoryIds: string[]
+  ) => {
+    const allMems   = memRepo.findAll()
+    const sourceMems: Memory[] = allMems.filter(m => sourceMemoryIds.includes(m.id))
+    return graphAnalyzer.explainNode(nodeLabel, nodeType, connectedLabels, sourceMems)
   })
 
   ipcMain.handle(IPC_CHANNELS.TIMELINE_AUTO_GENERATE, async () => {

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import EmptyState from '@components/ui/EmptyState'
 import ProgressBar from '@components/ui/ProgressBar'
+import ProGate from '@components/ui/ProGate'
 import { useTwinStore } from '@store/twinStore'
 import type { BlindSpot, BehaviorPattern, ResolvedBlindSpot } from '../../../../shared/types'
 
@@ -374,6 +375,12 @@ export default function BlindSpots() {
   const patCount   = useCountUp(patterns.length,        500, 360)
 
   return (
+    <ProGate
+      feature="blind_spots_full"
+      title="Blind Spot Detection"
+      description="See evidence-based patterns you may be unaware of — cognitive biases, repeated mistakes, and self-contradictions — each cited from your own memories."
+      icon={<Eye size={20} className="text-red-400/80" />}
+    >
     <div className="h-full overflow-y-auto scrollbar-none">
       <div className="p-6 space-y-6 max-w-4xl mx-auto">
 
@@ -584,5 +591,6 @@ export default function BlindSpots() {
 
       </div>
     </div>
+    </ProGate>
   )
 }

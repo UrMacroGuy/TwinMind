@@ -64,59 +64,36 @@ function relativeTime(ts: number) {
 
 function DashboardHeader({ profile, memoryCount }: { profile: TwinProfile; memoryCount: number }) {
   const confidence = profile.confidence
-  const isHigh = confidence > 0.65
-  const isMid  = confidence > 0.3
-
-  const dotStyle    = isHigh ? { background: '#34d399', boxShadow: '0 0 6px rgba(52,211,153,0.8)' }
-                    : isMid  ? { background: '#fbbf24', boxShadow: '0 0 6px rgba(251,191,36,0.8)' }
-                    : { background: 'rgba(255,255,255,0.20)' }
-  const pillColor   = isHigh ? 'text-emerald-300/90 bg-emerald-950/60 border-emerald-800/50'
-                    : isMid  ? 'text-amber-300/90 bg-amber-950/60 border-amber-800/50'
-                    : 'text-white/30 bg-white/[0.03] border-white/[0.06]'
 
   return (
-    <div className="flex items-center gap-4 px-5 h-[44px] border-b border-white/[0.04] bg-[#080808]/80 backdrop-blur-sm flex-shrink-0 relative overflow-hidden">
-      {/* Subtle header gradient accent */}
-      {isHigh && <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-48 opacity-30" style={{ background: 'linear-gradient(90deg, rgba(52,211,153,0.06) 0%, transparent 100%)' }} />}
-      {isMid && !isHigh && <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-48 opacity-30" style={{ background: 'linear-gradient(90deg, rgba(251,191,36,0.06) 0%, transparent 100%)' }} />}
-
-      {/* Status */}
+    <div className="flex items-center gap-5 px-5 h-[40px] border-b flex-shrink-0 relative overflow-hidden" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+      {/* Status dot */}
       <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="relative">
-          <div className="w-1.5 h-1.5 rounded-full" style={dotStyle} />
-          {confidence > 0 && (
-            <motion.div
-              className="absolute inset-0 rounded-full"
-              style={dotStyle}
-              animate={{ scale: [1, 2.8, 1], opacity: [0.8, 0, 0.8] }}
-              transition={{ duration: 2.5, repeat: Infinity }}
-            />
-          )}
-        </div>
-        <span className="text-[12px] font-semibold text-white/55">Digital Twin</span>
-        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md border ${pillColor}`}>
+        <motion.div
+          className="w-1.5 h-1.5 rounded-full bg-white/45"
+          animate={{ opacity: [0.35, 0.75, 0.35] }}
+          transition={{ duration: 2.5, repeat: Infinity }}
+        />
+        <span className="text-[11px] text-white/40 font-medium" style={{ letterSpacing: '-0.01em' }}>Digital Twin</span>
+        <span className="text-[10px] font-mono text-white/28 tabular-nums bg-white/[0.05] border border-white/[0.07] px-1.5 py-0.5 rounded-md">
           {fmt(confidence)}
         </span>
       </div>
 
-      <div className="h-4 w-px bg-white/[0.07]" />
+      <div className="h-3 w-px bg-white/[0.07]" />
 
       {/* Stats */}
-      <div className="flex items-center gap-5 text-[11px] text-white/22 flex-1">
-        <span className="tabular-nums">{memoryCount} {memoryCount === 1 ? 'memory' : 'memories'}</span>
-        <span className="tabular-nums">{profile.evidenceCount} evidence</span>
+      <div className="flex items-center gap-4 text-[10.5px] text-white/22 flex-1 tabular-nums">
+        <span>{memoryCount} {memoryCount === 1 ? 'memory' : 'memories'}</span>
+        <span>{profile.evidenceCount} evidence</span>
         <span>Updated {relativeTime(profile.updatedAt)}</span>
       </div>
 
       {/* Quick action hint */}
-      <motion.div
-        className="flex items-center gap-1.5 flex-shrink-0"
-        animate={{ opacity: [0.5, 0.8, 0.5] }}
-        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <kbd className="px-1.5 py-0.5 text-[10px] text-white/20 bg-white/[0.04] rounded border border-white/[0.07] font-mono">⌘K</kbd>
-        <span className="text-[10px] text-white/18">quick actions</span>
-      </motion.div>
+      <div className="flex items-center gap-1.5 flex-shrink-0" style={{ opacity: 0.38 }}>
+        <kbd className="px-1.5 py-0.5 text-[9.5px] text-white/55 bg-white/[0.05] rounded border border-white/[0.08] font-mono">⌘K</kbd>
+        <span className="text-[10px] text-white/30">actions</span>
+      </div>
     </div>
   )
 }
@@ -143,7 +120,7 @@ function NextMilestoneChip({ memoryCount }: { memoryCount: number }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="mx-4 mb-4 px-3.5 py-3 rounded-xl border border-white/[0.05] bg-white/[0.02] relative overflow-hidden"
+      className="mx-4 mb-4 px-3.5 py-3 rounded-xl border border-white/[0.07] bg-white/[0.03] relative overflow-hidden"
     >
       <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.05] to-transparent" />
       <div className="flex items-center gap-2.5 mb-2">
@@ -151,7 +128,7 @@ function NextMilestoneChip({ memoryCount }: { memoryCount: number }) {
           <Icon size={10} className={next.color} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] text-white/40 font-medium truncate">Next: {next.label}</p>
+          <p className="text-[11px] text-white/40 font-medium break-words">Next: {next.label}</p>
           <p className="text-[10px] text-white/20">{remaining} more {remaining === 1 ? 'memory' : 'memories'}</p>
         </div>
       </div>
@@ -182,28 +159,38 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
   return (
     <div ref={ref} className="h-full overflow-y-auto scrollbar-none">
 
-      {/* Confidence ring */}
+      {/* Confidence ring — hero section */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={inView ? { opacity: 1, y: 0 } : {}}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="flex flex-col items-center px-5 pt-6 pb-5 panel-section"
+        className="flex flex-col items-center px-5 pt-7 pb-6 panel-section"
       >
-        <ConfidenceRing value={confidence} size={110}>
-          <span className="text-lg font-mono font-semibold text-text-primary leading-none">{fmt(confidence)}</span>
-          <span className="text-xs text-text-muted mt-0.5">confident</span>
+        <ConfidenceRing value={confidence} size={100}>
+          <span
+            className="text-2xl font-bold tabular-nums leading-none"
+            style={{
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.65) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.04em',
+            }}
+          >
+            {fmt(confidence)}
+          </span>
+          <span className="text-[10px] text-white/30 mt-0.5 uppercase tracking-wider">confidence</span>
         </ConfidenceRing>
 
-        <h2 className="text-sm font-semibold text-text-primary mt-4">Digital Twin</h2>
-        <p className="text-xs text-text-muted mt-1">
+        <h2 className="text-[13px] font-semibold text-white/75 mt-4" style={{ letterSpacing: '-0.02em' }}>Digital Twin</h2>
+        <p className="text-[11px] text-white/28 mt-1 text-center">
           {memoryCount === 0
             ? 'No memories analyzed yet'
-            : `${memoryCount} memor${memoryCount === 1 ? 'y' : 'ies'} · updated ${new Date(profile.updatedAt).toLocaleDateString()}`}
+            : `${memoryCount} memor${memoryCount === 1 ? 'y' : 'ies'} · ${new Date(profile.updatedAt).toLocaleDateString()}`}
         </p>
 
         {confidence < 0.3 && profile.evidenceCount > 0 && (
-          <p className="text-xs text-text-dim mt-2 text-center text-balance leading-relaxed">
-            Confidence grows with more memories. {animatedEvidence} analyzed so far.
+          <p className="text-[11px] text-white/20 mt-2 text-center leading-relaxed">
+            {animatedEvidence} analyzed · add more to grow confidence
           </p>
         )}
       </motion.div>
@@ -217,32 +204,34 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
           className="px-4 py-4 panel-section space-y-3"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <TrendingUp size={10} className="text-emerald-400/60" />
-              <span className="text-xs text-text-muted font-medium">Growth Score</span>
-            </div>
-            <span className="text-xs font-mono text-text-dim">/100</span>
+            <span className="section-label">Growth Score</span>
+            <span className="text-[10px] font-mono text-white/22">/100</span>
           </div>
           <div className="flex items-baseline gap-2">
             <span
-              className="text-3xl font-mono font-semibold tabular-nums"
-              style={{ background: 'linear-gradient(135deg, #6ee7b7 0%, #34d399 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+              className="text-4xl font-bold tabular-nums"
+              style={{
+                background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.55) 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                letterSpacing: '-0.05em',
+                lineHeight: 1,
+              }}
             >
               {animatedGrowth}
             </span>
-            <span className="text-xs text-text-muted">points</span>
+            <span className="text-[11px] text-white/30">pts</span>
           </div>
-          <div className="h-0.5 rounded-full bg-white/5 overflow-hidden">
+          <div className="h-[2px] rounded-full bg-white/[0.05] overflow-hidden">
             <motion.div
-              className="h-full rounded-full"
-              style={{ background: 'linear-gradient(90deg, rgba(52,211,153,0.6) 0%, rgba(110,231,183,0.9) 100%)' }}
+              className="h-full rounded-full bg-white/40"
               initial={{ width: 0 }}
               animate={{ width: `${growthScore}%` }}
               transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.4 }}
             />
           </div>
-          <p className="text-xs text-text-muted leading-relaxed">
-            Derived from completion rate, consistency, reflection depth, and volume.
+          <p className="text-[11px] text-white/25 leading-relaxed">
+            Completion rate, consistency, reflection depth, and volume.
           </p>
         </motion.div>
       )}
@@ -256,9 +245,9 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
       >
         {topDriver ? (
           <>
-            <p className="text-xs text-text-muted font-medium mb-2.5">Primary Drive</p>
-            <p className="text-sm text-text-primary font-medium">{topDriver.label}</p>
-            <p className="text-xs text-text-muted mt-1 leading-relaxed">{topDriver.description}</p>
+            <p className="text-xs text-white/28 font-medium mb-2.5">Primary Drive</p>
+            <p className="text-sm text-white/90 font-medium">{topDriver.label}</p>
+            <p className="text-xs text-white/28 mt-1 leading-relaxed">{topDriver.description}</p>
             <div className="mt-3 flex items-center gap-2">
               <div className="flex-1 h-px bg-white/5 rounded-full overflow-hidden">
                 <motion.div
@@ -269,13 +258,13 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
                   transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
                 />
               </div>
-              <span className="text-xs font-mono text-text-dim flex-shrink-0">{topDriver.evidenceIds.length} signals</span>
+              <span className="text-xs font-mono text-white/20 flex-shrink-0">{topDriver.evidenceIds.length} signals</span>
             </div>
           </>
         ) : (
           <>
-            <p className="text-xs text-text-muted font-medium mb-1">Primary Drive</p>
-            <p className="text-xs text-text-dim">Not enough evidence yet</p>
+            <p className="text-xs text-white/28 font-medium mb-1">Primary Drive</p>
+            <p className="text-xs text-white/20">Not enough evidence yet</p>
           </>
         )}
       </motion.div>
@@ -289,17 +278,17 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
       >
         {topTrait ? (
           <>
-            <p className="text-xs text-text-muted font-medium mb-2.5">Dominant Trait</p>
+            <p className="text-xs text-white/28 font-medium mb-2.5">Dominant Trait</p>
             <div className="flex items-baseline justify-between mb-1">
-              <p className="text-sm text-text-primary font-medium">{topTrait.label}</p>
-              <span className="text-xs font-mono text-text-muted">{fmt(topTrait.trait.confidence)} conf</span>
+              <p className="text-sm text-white/90 font-medium">{topTrait.label}</p>
+              <span className="text-xs font-mono text-white/28">{fmt(topTrait.trait.confidence)} conf</span>
             </div>
-            <p className="text-xs text-text-muted">{topTrait.trait.evidenceCount} data point{topTrait.trait.evidenceCount !== 1 ? 's' : ''}</p>
+            <p className="text-xs text-white/28">{topTrait.trait.evidenceCount} data point{topTrait.trait.evidenceCount !== 1 ? 's' : ''}</p>
           </>
         ) : (
           <>
-            <p className="text-xs text-text-muted font-medium mb-1">Dominant Trait</p>
-            <p className="text-xs text-text-dim">Add more memories to detect traits</p>
+            <p className="text-xs text-white/28 font-medium mb-1">Dominant Trait</p>
+            <p className="text-xs text-white/20">Add more memories to detect traits</p>
           </>
         )}
       </motion.div>
@@ -314,7 +303,7 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
         >
           <Link to="/blindspots" className="group flex items-center justify-between">
             <div>
-              <p className="text-xs text-text-muted font-medium mb-0.5">Active Blind Spots</p>
+              <p className="text-xs text-white/28 font-medium mb-0.5">Active Blind Spots</p>
               <motion.p
                 className="text-2xl font-mono font-semibold text-yellow-400/80"
                 animate={{ scale: [1, 1.04, 1] }}
@@ -324,7 +313,7 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
               </motion.p>
             </div>
             <motion.div
-              className="text-text-dim group-hover:text-text-muted transition-colors"
+              className="text-white/20 group-hover:text-white/28 transition-colors"
               whileHover={{ x: 3 }}
               transition={{ duration: 0.15 }}
             >
@@ -361,7 +350,7 @@ function BuildingInsightsCard({ evidenceCount }: { evidenceCount: number }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-5 relative overflow-hidden"
+      className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-5 relative overflow-hidden"
     >
       <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-400/[0.12] to-transparent" />
       <div className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full opacity-20"
@@ -429,17 +418,17 @@ function IntelligencePanel({
       <div className="px-5 pt-5 pb-4 panel-section">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider">Twin Intelligence</h3>
+            <h3 className="section-label">Twin Intelligence</h3>
             {insights.length > 0 && (
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.06] text-white/28 border border-white/[0.07]">
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.05] text-white/30 border border-white/[0.06] tabular-nums">
                 {insights.length}
               </span>
             )}
           </div>
-          <Link to="/twin" className="text-xs text-text-dim hover:text-text-muted transition-colors flex items-center gap-1 group">
-            Full profile
+          <Link to="/twin" className="text-[10.5px] text-white/20 hover:text-white/45 transition-colors flex items-center gap-1 group">
+            Profile
             <motion.span whileHover={{ x: 2 }} transition={{ duration: 0.12 }}>
-              <ArrowRight size={10} />
+              <ArrowRight size={9} />
             </motion.span>
           </Link>
         </div>
@@ -457,8 +446,9 @@ function IntelligencePanel({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.35, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }}
                   whileHover={{ y: -2, scale: 1.005 }}
-                  className={`rounded-xl border border-border-primary border-l-2 ${accent.border} bg-bg-card p-4
-                    hover:border-border-secondary transition-all duration-200 cursor-default relative overflow-hidden group`}
+                  className={`rounded-xl border-l-2 ${accent.border} bg-white/[0.03] p-4
+                    transition-all duration-200 cursor-default relative overflow-hidden group`}
+                  style={{ border: '1px solid rgba(255,255,255,0.07)', borderLeftWidth: '2px' }}
                 >
                   {/* Colored ambient glow — always present, intensifies on hover */}
                   <div
@@ -475,18 +465,18 @@ function IntelligencePanel({
                         className={`w-1.5 h-1.5 rounded-full ${accent.dot} mt-1.5 flex-shrink-0`}
                         style={{ boxShadow: `0 0 5px ${accent.dotGlow}` }}
                       />
-                      <p className="text-sm font-medium text-text-primary leading-snug">{insight.title}</p>
+                      <p className="text-sm font-medium text-white/90 leading-snug">{insight.title}</p>
                     </div>
                     <span className={`text-[10px] font-mono flex-shrink-0 font-semibold ${accent.badge}`}>
                       {fmt(insight.confidence)}
                     </span>
                   </div>
 
-                  <p className="text-xs text-text-secondary leading-relaxed pl-3.5">{insight.body}</p>
+                  <p className="text-xs text-white/55 leading-relaxed pl-3.5">{insight.body}</p>
 
                   {insight.evidenceIds.length > 0 && (
                     <div className="evidence-trail pl-3.5">
-                      <p className="text-xs text-text-dim">
+                      <p className="text-xs text-white/20">
                         {insight.evidenceIds.length} memor{insight.evidenceIds.length === 1 ? 'y' : 'ies'} · <span className="capitalize">{insight.type}</span>
                       </p>
                     </div>
@@ -502,17 +492,17 @@ function IntelligencePanel({
       <div className="px-5 pt-4 pb-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider">Recent Activity</h3>
+            <h3 className="section-label">Recent Activity</h3>
             {recentMemories.length > 0 && (
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.06] text-white/28 border border-white/[0.07]">
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.05] text-white/30 border border-white/[0.06] tabular-nums">
                 {recentMemories.length}
               </span>
             )}
           </div>
-          <Link to="/memories" className="text-xs text-text-dim hover:text-text-muted transition-colors flex items-center gap-1">
-            All memories
+          <Link to="/memories" className="text-[10.5px] text-white/20 hover:text-white/45 transition-colors flex items-center gap-1">
+            All
             <motion.span whileHover={{ x: 2 }} transition={{ duration: 0.12 }}>
-              <ArrowRight size={10} />
+              <ArrowRight size={9} />
             </motion.span>
           </Link>
         </div>
@@ -594,21 +584,15 @@ function RiskPanel({
 
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider">Risk Signals</h3>
+            <h3 className="section-label">Risk Signals</h3>
             {hasRisk && (
-              <AnimatePresence>
-                <motion.span
-                  animate={{ opacity: [0.7, 1, 0.7] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-yellow-950/50 text-yellow-400/70 border border-yellow-900/35"
-                >
-                  {blindSpots.length}
-                </motion.span>
-              </AnimatePresence>
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.05] text-white/38 border border-white/[0.07] tabular-nums">
+                {blindSpots.length}
+              </span>
             )}
           </div>
-          <Link to="/blindspots" className="text-xs text-text-dim hover:text-text-muted transition-colors flex items-center gap-1">
-            All <ArrowRight size={10} />
+          <Link to="/blindspots" className="text-[10.5px] text-white/20 hover:text-white/45 transition-colors flex items-center gap-1">
+            All <ArrowRight size={9} />
           </Link>
         </div>
 
@@ -622,16 +606,12 @@ function RiskPanel({
         ) : (
           <div className="space-y-3">
             {highSeverity > 0 && (
-              <motion.div
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-yellow-950/20 border border-yellow-900/25"
-                animate={{ opacity: [0.8, 1, 0.8] }}
-                transition={{ duration: 2.5, repeat: Infinity }}
-              >
-                <AlertTriangle size={10} className="text-yellow-400/70 flex-shrink-0" />
-                <span className="text-[10px] text-yellow-400/65">
+              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.07]">
+                <AlertTriangle size={10} className="text-white/45 flex-shrink-0" />
+                <span className="text-[10px] text-white/40">
                   {highSeverity} high-severity signal{highSeverity !== 1 ? 's' : ''}
                 </span>
-              </motion.div>
+              </div>
             )}
 
             {topBlindSpot && (
@@ -639,16 +619,16 @@ function RiskPanel({
                 initial={{ opacity: 0, x: 8 }}
                 animate={{ opacity: 1, x: 0 }}
                 whileHover={{ scale: 1.01 }}
-                className="rounded-xl border border-l-2 border-yellow-900/30 border-l-yellow-500/40 bg-bg-card p-3.5
-                  hover:border-border-secondary transition-all duration-200 relative overflow-hidden"
+                className="rounded-xl border border-l-2 border-white/[0.06] border-l-white/25 bg-white/[0.025] p-3.5
+                  hover:bg-white/[0.04] transition-all duration-200 relative overflow-hidden"
               >
                 <div className="flex items-start justify-between gap-2 mb-1.5">
-                  <p className="text-xs font-medium text-text-primary leading-snug">{topBlindSpot.title}</p>
+                  <p className="text-xs font-medium text-white/90 leading-snug">{topBlindSpot.title}</p>
                   <span className="text-[10px] font-mono text-yellow-400/70 flex-shrink-0">
                     {Math.round(topBlindSpot.severity * 100)}%
                   </span>
                 </div>
-                <p className="text-xs text-text-muted leading-relaxed line-clamp-3">{topBlindSpot.description}</p>
+                <p className="text-xs text-white/28 leading-relaxed">{topBlindSpot.description}</p>
                 <div className="mt-2.5 h-[2px] rounded-full bg-white/5 overflow-hidden">
                   <motion.div
                     className="h-full bg-yellow-400/40 rounded-full"
@@ -659,14 +639,14 @@ function RiskPanel({
                 </div>
                 {topBlindSpot.evidenceIds.length > 0 && (
                   <div className="evidence-trail mt-2">
-                    <p className="text-xs text-text-dim">{topBlindSpot.evidenceIds.length} evidence point{topBlindSpot.evidenceIds.length !== 1 ? 's' : ''}</p>
+                    <p className="text-xs text-white/20">{topBlindSpot.evidenceIds.length} evidence point{topBlindSpot.evidenceIds.length !== 1 ? 's' : ''}</p>
                   </div>
                 )}
               </motion.div>
             )}
 
             {blindSpots.length > 1 && (
-              <Link to="/blindspots" className="text-xs text-text-dim hover:text-text-muted transition-colors block">
+              <Link to="/blindspots" className="text-xs text-white/20 hover:text-white/28 transition-colors block">
                 +{blindSpots.length - 1} more blind spot{blindSpots.length - 1 !== 1 ? 's' : ''}
               </Link>
             )}
@@ -681,10 +661,10 @@ function RiskPanel({
         transition={{ duration: 0.4, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
         className="px-4 pt-4 pb-4 panel-section"
       >
-        <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Recurring Patterns</h3>
+        <h3 className="section-label mb-3">Recurring Patterns</h3>
 
         {patterns.length === 0 ? (
-          <p className="text-xs text-text-dim">Patterns emerge after more data is captured.</p>
+          <p className="text-[11px] text-white/20">Patterns emerge after more data is captured.</p>
         ) : (
           <div className="space-y-3">
             {patterns.slice(0, 4).map((p, i) => (
@@ -696,8 +676,8 @@ function RiskPanel({
                 className="space-y-1.5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs text-text-secondary leading-snug flex-1 min-w-0 line-clamp-2">{p.title}</p>
-                  <span className="text-[10px] font-mono text-text-dim flex-shrink-0 mt-0.5">{p.frequency.toFixed(1)}×/mo</span>
+                  <p className="text-xs text-white/55 leading-snug flex-1 min-w-0">{p.title}</p>
+                  <span className="text-[10px] font-mono text-white/20 flex-shrink-0 mt-0.5">{p.frequency.toFixed(1)}×/mo</span>
                 </div>
                 <div className="h-[2px] rounded-full bg-white/[0.05] overflow-hidden">
                   <motion.div
@@ -721,14 +701,14 @@ function RiskPanel({
         transition={{ duration: 0.4, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
         className="px-4 pt-4 pb-5"
       >
-        <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Decision Quality</h3>
+        <h3 className="section-label mb-3">Decision Quality</h3>
         {profile.evidenceCount < 5 ? (
-          <p className="text-xs text-text-dim">Not enough evidence collected.</p>
+          <p className="text-xs text-white/20">Not enough evidence collected.</p>
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-text-muted">Overall confidence</span>
-              <span className="text-xs font-mono text-text-secondary">{fmt(profile.confidence)}</span>
+              <span className="text-xs text-white/28">Overall confidence</span>
+              <span className="text-xs font-mono text-white/55">{fmt(profile.confidence)}</span>
             </div>
             <div className="h-0.5 rounded-full bg-white/5 overflow-hidden">
               <motion.div
@@ -738,7 +718,7 @@ function RiskPanel({
                 transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
               />
             </div>
-            <p className="text-xs text-text-dim">Computed from {profile.evidenceCount} memories.</p>
+            <p className="text-xs text-white/20">Computed from {profile.evidenceCount} memories.</p>
           </div>
         )}
       </motion.div>
@@ -823,18 +803,28 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
             </div>
           </div>
 
-          <motion.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-            className="text-xl font-semibold text-text-primary mb-2 text-center">
+          <motion.h2
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="text-[22px] font-bold text-center mb-2"
+            style={{
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.60) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.03em',
+            }}
+          >
             Your twin is waiting
           </motion.h2>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.22 }}
-            className="text-sm text-text-muted leading-relaxed mb-8 text-center max-w-md mx-auto">
+            className="text-[13px] text-white/35 leading-relaxed mb-8 text-center max-w-md mx-auto">
             TwinMind learns from what you write. Add memories and your digital twin emerges — no data invented.
           </motion.p>
 
           {/* Milestone grid */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28 }} className="mb-8">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/18 mb-4 text-center">What unlocks as you write</p>
+            <p className="section-label mb-4 text-center">What unlocks as you write</p>
             <div className="grid grid-cols-2 gap-2.5">
               {MILESTONES.map((m, i) => {
                 const Icon    = m.icon
@@ -893,15 +883,15 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
                   whileHover={{ y: -1.5, scale: 1.01 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => navigate('/memories')}
-                  className="group text-left flex items-start gap-2.5 px-3.5 py-3 rounded-xl border border-border-primary bg-bg-card hover:bg-bg-hover hover:border-border-accent transition-all duration-200 cursor-pointer relative overflow-hidden"
+                  className="group text-left flex items-start gap-2.5 px-3.5 py-3 rounded-xl border border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.05] hover:border-white/[0.12] transition-all duration-200 cursor-pointer relative overflow-hidden"
                 >
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
                     style={{ background: 'radial-gradient(circle at left center, rgba(255,255,255,0.03) 0%, transparent 60%)' }}
                   />
-                  <span className="text-sm text-text-dim mt-0.5 flex-shrink-0 group-hover:text-text-muted transition-colors">{item.icon}</span>
+                  <span className="text-sm text-white/20 mt-0.5 flex-shrink-0 group-hover:text-white/28 transition-colors">{item.icon}</span>
                   <div>
-                    <p className="text-[12px] text-text-secondary group-hover:text-text-primary transition-colors font-medium leading-snug">{item.label}</p>
-                    <p className="text-[10px] text-text-muted mt-0.5 leading-snug">{item.sub}</p>
+                    <p className="text-[12px] text-white/55 group-hover:text-white/90 transition-colors font-medium leading-snug">{item.label}</p>
+                    <p className="text-[10px] text-white/28 mt-0.5 leading-snug">{item.sub}</p>
                   </div>
                 </motion.button>
               ))}
@@ -917,7 +907,7 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
 
 export default function Dashboard() {
   const { profile, insights, blindSpots, patterns, isLoading, loadInsights, loadBlindSpots, loadPatterns } = useTwinStore()
-  const { memories, loadMemories } = useMemoryStore()
+  const { memories, isLoading: memoriesLoading, loadMemories } = useMemoryStore()
 
   useEffect(() => {
     loadMemories({ limit: 100 })
@@ -926,10 +916,13 @@ export default function Dashboard() {
     loadPatterns()
   }, [])
 
-  if (isLoading || !profile) return <SkeletonDashboard />
+  // Wait for BOTH the twin profile AND memories to finish loading before deciding
+  // which view to show — prevents a blank flash when twin loads before memories.
+  if (isLoading || memoriesLoading || !profile) return <SkeletonDashboard />
 
-  if (profile.evidenceCount === 0 && memories.length === 0) {
-    return <OnboardingState memoryCount={memories.length} />
+  // No memories yet → guide the user to add their first one
+  if (memories.length === 0) {
+    return <OnboardingState memoryCount={0} />
   }
 
   return (
@@ -938,7 +931,7 @@ export default function Dashboard() {
       <DashboardHeader profile={profile} memoryCount={memories.length} />
 
       {/* Three-column main content */}
-      <div className="flex-1 grid grid-cols-[300px_1fr_260px] divide-x divide-border-primary overflow-hidden">
+      <div className="flex-1 grid grid-cols-[288px_1fr_252px] divide-x overflow-hidden" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
         <IdentityPanel profile={profile} memoryCount={memories.length} />
         <IntelligencePanel insights={insights} recentMemories={memories} profile={profile} />
         <RiskPanel profile={profile} blindSpots={blindSpots} patterns={patterns} />
