@@ -132,6 +132,32 @@ export class DigestService {
         emotionScore: m.emotionScore
       }))
 
+    // ── Enriched fields ─────────────────────────────────────────────────────
+    const avgEmotionScore = weekMems.length
+      ? weekMems.reduce((s, m) => s + (m.emotionScore ?? 0), 0) / weekMems.length
+      : 0
+
+    const moodSummary = (() => {
+      if (avgEmotionScore >  0.35) return 'Energized'
+      if (avgEmotionScore >  0.15) return 'Positive'
+      if (avgEmotionScore < -0.30) return 'Stressed'
+      if (avgEmotionScore < -0.12) return 'Low'
+      return 'Neutral'
+    })()
+
+    // Key win: highest-importance memory this week (first 120 chars)
+    const topMem = [...weekMems].sort((a, b) => b.importance - a.importance)[0]
+    const keyWin = topMem
+      ? topMem.content.slice(0, 120).trim() + (topMem.content.length > 120 ? '…' : '')
+      : undefined
+
+    // Focus areas: top 3 themes by count this week
+    const themeScores = THEMES.map(t => ({
+      title: t.title,
+      count: weekMems.filter(m => t.keywords.some(kw => m.content.toLowerCase().includes(kw))).length
+    })).filter(t => t.count > 0).sort((a, b) => b.count - a.count).slice(0, 3)
+    const focusAreas = themeScores.map(t => t.title)
+
     return {
       id: uuid(),
       weekStart,
@@ -144,7 +170,11 @@ export class DigestService {
       insightOfTheWeek: insight,
       streakDays: streak,
       generatedAt: now,
-      topMemories
+      topMemories,
+      avgEmotionScore,
+      moodSummary,
+      keyWin,
+      focusAreas
     }
   }
 
@@ -156,19 +186,22 @@ export class DigestService {
     const digest = this.generate(allMemories, now)
 
     if (aiAnalyzer?.isConfigured()) {
-      try {
-        // Use the same memories that went into topMemories (window already computed)
-        const weekMems = allMemories.filter(
-          m => m.createdAt >= digest.weekStart && m.createdAt <= digest.weekEnd
-        )
-        digest.insightOfTheWeek = await aiAnalyzer.generateDigestNarrative(
+      const weekMems = allMemories.filter(
+        m => m.createdAt >= digest.weekStart && m.createdAt <= digest.weekEnd
+      )
+
+      // Run both AI enrichments in parallel for speed
+      const [narrative, recommendation] = await Promise.allSettled([
+        aiAnalyzer.generateDigestNarrative(
           weekMems,
           allMemories,
           { streak: digest.streakDays, topTheme: digest.topTheme, weekStart: digest.weekStart, weekEnd: digest.weekEnd }
-        )
-      } catch {
-        // Keep template text — no crash
-      }
+        ),
+        aiAnalyzer.generatePersonalRecommendation(weekMems, allMemories, digest)
+      ])
+
+      if (narrative.status === 'fulfilled') digest.insightOfTheWeek = narrative.value
+      if (recommendation.status === 'fulfilled') digest.personalRecommendation = recommendation.value
     }
 
     return digest

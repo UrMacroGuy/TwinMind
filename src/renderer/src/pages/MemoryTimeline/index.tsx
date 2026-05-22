@@ -1,13 +1,13 @@
 import { useEffect, useState, useMemo } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Search, Plus, Zap, Calendar, X } from 'lucide-react'
+import { Search, Plus, Zap, Calendar, X, TrendingUp, Flame, BookOpen } from 'lucide-react'
 import { Input } from '@components/ui/Input'
 import Button from '@components/ui/Button'
 import Modal from '@components/ui/Modal'
 import MemoryCard from '@components/memory/MemoryCard'
 import MemoryForm from '@components/memory/MemoryForm'
 import { useMemoryStore } from '@store/memoryStore'
-import type { MemoryType, TimelineEntry } from '../../../../shared/types'
+import type { Memory, MemoryType, TimelineEntry } from '../../../../shared/types'
 import { MEMORY_TYPES } from '../../../../shared/constants'
 
 const ALL_TYPES = ['all', ...MEMORY_TYPES] as const
@@ -140,6 +140,38 @@ function TabSwitcher({
         >
           {tab.label}
         </button>
+      ))}
+    </div>
+  )
+}
+
+// ─── Memory stats bar ────────────────────────────────────────────────────────
+
+function MemoryStatsBar({ memories }: { memories: Memory[] }) {
+  if (memories.length === 0) return null
+
+  const avgEmo      = memories.reduce((s, m) => s + (m.emotionScore ?? 0), 0) / memories.length
+  const thisWeek    = memories.filter(m => m.createdAt >= Date.now() - 7 * 86400000).length
+  const avgImp      = memories.reduce((s, m) => s + (m.importance ?? 0), 0) / memories.length
+
+  const moodLabel   = avgEmo >  0.2 ? 'Positive' : avgEmo < -0.15 ? 'Stressed' : 'Neutral'
+  const moodColor   = avgEmo >  0.2 ? 'text-emerald-400/80' : avgEmo < -0.15 ? 'text-red-400/70' : 'text-white/45'
+
+  const chips = [
+    { icon: <BookOpen size={10} />,  label: 'total',      value: String(memories.length), color: 'text-white/60'        },
+    { icon: <TrendingUp size={10} />, label: 'this week', value: String(thisWeek),         color: 'text-sky-400/75'     },
+    { icon: <Flame size={10} />,     label: 'mood',       value: moodLabel,                color: moodColor             },
+    { icon: <Zap size={10} />,       label: 'avg signal', value: `${Math.round(avgImp * 100)}%`, color: 'text-amber-400/75' },
+  ]
+
+  return (
+    <div className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.04] bg-white/[0.01]">
+      {chips.map((c, i) => (
+        <div key={i} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.05]">
+          <span className={c.color}>{c.icon}</span>
+          <span className={`text-[11px] font-medium tabular-nums ${c.color}`}>{c.value}</span>
+          <span className="text-[9.5px] text-white/20">{c.label}</span>
+        </div>
       ))}
     </div>
   )
@@ -323,7 +355,10 @@ export default function MemoryTimeline() {
                 </Button>
               </div>
 
-              {/* Stats bar */}
+              {/* Aggregate stats chips */}
+              {!searchResults && <MemoryStatsBar memories={memories} />}
+
+              {/* Filter result count */}
               <div className="px-4 py-2 border-b border-white/[0.04] flex items-center gap-2">
                 <motion.span
                   key={displayed.length}

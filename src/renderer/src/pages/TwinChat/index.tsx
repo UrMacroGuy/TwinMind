@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Send, MessageSquare, Sparkles, ChevronDown, RotateCcw, Brain } from 'lucide-react'
+import { Send, MessageSquare, Sparkles, ChevronDown, RotateCcw, Brain, AlertTriangle } from 'lucide-react'
 import ProGate from '@components/ui/ProGate'
 import { useMemoryStore } from '@store/memoryStore'
 import { useTwinStore } from '@store/twinStore'
@@ -240,6 +240,17 @@ function TwinChatInner() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, thinking])
 
+  // Warn before page unload if there are active messages
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (messages.length === 0) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [messages.length])
+
   // Detect when the user has scrolled up so we can show the scroll-to-bottom pill
   const handleScroll = useCallback(() => {
     if (!scrollRef.current) return
@@ -364,6 +375,26 @@ function TwinChatInner() {
           )}
         </div>
       </div>
+
+      {/* Ephemeral warning banner — shown only when there are messages */}
+      <AnimatePresence>
+        {messages.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex-shrink-0 overflow-hidden"
+          >
+            <div className="flex items-center gap-2 px-4 py-2 bg-amber-950/25 border-b border-amber-500/[0.12]">
+              <AlertTriangle size={10} className="text-amber-400/60 flex-shrink-0" />
+              <p className="text-[10.5px] text-amber-400/55">
+                This conversation is session-only — navigating away or refreshing will erase it.
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Message area */}
       <div

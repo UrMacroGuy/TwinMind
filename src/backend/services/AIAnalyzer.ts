@@ -17,7 +17,7 @@
  */
 
 import { v4 as uuid } from 'uuid'
-import type { Memory, TwinProfile, BlindSpot, Insight } from '../../shared/types'
+import type { Memory, TwinProfile, BlindSpot, Insight, Project } from '../../shared/types'
 import { NVIDIA_API_URL, NVIDIA_DEFAULT_MODEL } from '../../shared/constants'
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -282,6 +282,66 @@ Respond ONLY with JSON — a flat object mapping each ID to its new description:
     })
   }
 
+  // ── 2b. AI Blind Spot Validation ─────────────────────────────────────────
+
+  /**
+   * Given a list of algorithmically-detected candidate blind spots, asks the AI
+   * to validate which ones are genuinely supported by the person's actual data.
+   * Returns only confirmed spots; returns all candidates if the AI call fails.
+   */
+  async validateBlindSpots(
+    candidates: BlindSpot[],
+    memories: Memory[],
+    projects: Project[]
+  ): Promise<BlindSpot[]> {
+    if (candidates.length === 0) return []
+
+    const recentMems = [...memories]
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 25)
+
+    const memSummary = recentMems
+      .map(m => `[${m.type}] ${m.content.slice(0, 100).trim()}`)
+      .join('\n')
+
+    const projectSummary = projects.length > 0
+      ? projects.map(p => `"${p.name}" — ${p.status} (${p.phase} phase)`).join('\n')
+      : 'None tracked.'
+
+    const spotList = candidates
+      .map((s, i) => `${i + 1}. "${s.title}"\n   Evidence: ${s.description.slice(0, 130)}`)
+      .join('\n\n')
+
+    const systemPrompt = `You review algorithmically-detected behavioral blind spots and decide which are genuinely supported by the person's actual writing. Be conservative — only confirm blind spots where the evidence is clearly present. If none are truly present, say so.`
+
+    const userPrompt = `Person's recent memory entries (most recent first):
+${memSummary}
+
+Their projects:
+${projectSummary}
+
+Algorithmically detected potential blind spots:
+${spotList}
+
+Which of these blind spots are GENUINELY present in their data? Respond ONLY with a JSON array of the blind spot numbers that are confirmed (e.g. [1, 3]). If none are genuine, respond with [].`
+
+    const raw = await this.chat(
+      [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }],
+      120
+    )
+
+    const arrMatch = raw.match(/\[[\s\S]*?\]/)
+    if (!arrMatch) return candidates   // unparseable → show all
+
+    let confirmedIdxs: unknown
+    try { confirmedIdxs = JSON.parse(arrMatch[0]) } catch { return candidates }
+    if (!Array.isArray(confirmedIdxs)) return candidates
+
+    return confirmedIdxs
+      .filter((n): n is number => typeof n === 'number' && n >= 1 && n <= candidates.length)
+      .map(n => candidates[n - 1])
+  }
+
   // ── 3. AI Weekly Digest Narrative ────────────────────────────────────────
 
   /**
@@ -337,6 +397,34 @@ Write a 2-3 sentence personal weekly reflection. Rules:
       [{ role: 'user', content: userPrompt }],
       220
     )
+  }
+
+  // ── 3b. Personal Weekly Recommendation ──────────────────────────────────
+
+  /**
+   * Generates a single sharp, actionable recommendation for the coming week
+   * based on what the person actually wrote.
+   */
+  async generatePersonalRecommendation(
+    weekMems: Memory[],
+    allMems: Memory[],
+    digest: { topTheme: string | null; streakDays: number; avgEmotionScore?: number; moodSummary?: string }
+  ): Promise<string> {
+    if (weekMems.length === 0) return ''
+
+    const sorted = [...weekMems].sort((a, b) => b.importance - a.importance)
+    const snippets = sorted.slice(0, 6).map(m => `[${m.type}] "${m.content.slice(0, 100)}"`).join('\n')
+
+    const userPrompt = `Based on someone's journal entries from the past week, give them ONE specific, actionable recommendation for next week. Make it directly reference something they wrote — not generic advice.
+
+Their entries:
+${snippets}
+
+Mood this week: ${digest.moodSummary ?? 'Neutral'} | Streak: ${digest.streakDays} days | Top theme: ${digest.topTheme ?? 'mixed'}
+
+Write exactly 1-2 sentences. Direct, personal, specific. Start with a verb. No bullet points. No fluff.`
+
+    return await this.chat([{ role: 'user', content: userPrompt }], 100)
   }
 
   // ── 4. AI Personality Narrative ──────────────────────────────────────────

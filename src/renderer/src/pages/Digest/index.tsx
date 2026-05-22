@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { BookOpen, RefreshCw, Flame, BarChart2, Lightbulb, Calendar, ChevronDown, Star } from 'lucide-react'
+import { BookOpen, RefreshCw, Flame, BarChart2, Lightbulb, Calendar, ChevronDown, Star, Target, TrendingUp, Zap } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
 import type { WeeklyDigest, DigestMemoryEntry } from '../../../../shared/types'
 
@@ -154,8 +154,21 @@ function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: bool
                 <p className="text-[12px] text-white/55 leading-relaxed">{digest.insightOfTheWeek}</p>
               </div>
 
-              {/* Stats row */}
-              <div className="grid grid-cols-3 gap-2">
+              {/* Personal recommendation */}
+              {digest.personalRecommendation && (
+                <div className="flex gap-3 px-3 py-3 rounded-xl bg-sky-950/30 border border-sky-500/[0.15]">
+                  <div className="w-6 h-6 rounded-lg bg-sky-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Target size={11} className="text-sky-400/70" />
+                  </div>
+                  <div>
+                    <p className="text-[9.5px] text-sky-400/50 uppercase tracking-wider font-semibold mb-1">Next Week Focus</p>
+                    <p className="text-[12px] text-white/55 leading-relaxed">{digest.personalRecommendation}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Stats row — 4 cols when mood available */}
+              <div className={`grid gap-2 ${digest.moodSummary ? 'grid-cols-4' : 'grid-cols-3'}`}>
                 <div className="rounded-lg bg-white/[0.025] px-3 py-2.5 text-center">
                   <p className="text-[18px] font-mono font-semibold text-white/65 tabular-nums">{digest.memoriesLogged}</p>
                   <p className="text-[10px] text-white/25 mt-0.5">Memories</p>
@@ -168,7 +181,49 @@ function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: bool
                   <p className="text-[18px] font-mono font-semibold text-red-400/60 tabular-nums">{digest.newBlindSpotsCount}</p>
                   <p className="text-[10px] text-white/25 mt-0.5">Blind spots</p>
                 </div>
+                {digest.moodSummary && (
+                  <div className="rounded-lg bg-white/[0.025] px-3 py-2.5 text-center">
+                    <p className={`text-[13px] font-semibold tabular-nums ${
+                      digest.moodSummary === 'Energized' || digest.moodSummary === 'Positive' ? 'text-emerald-400/80'
+                      : digest.moodSummary === 'Stressed' || digest.moodSummary === 'Low' ? 'text-red-400/70'
+                      : 'text-white/50'
+                    }`}>{digest.moodSummary}</p>
+                    <p className="text-[10px] text-white/25 mt-0.5">Mood</p>
+                  </div>
+                )}
               </div>
+
+              {/* Key win */}
+              {digest.keyWin && (
+                <div className="flex gap-3">
+                  <div className="w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Zap size={11} className="text-emerald-400/70" />
+                  </div>
+                  <div>
+                    <p className="text-[9.5px] text-emerald-400/50 uppercase tracking-wider font-semibold mb-1">Key Entry</p>
+                    <p className="text-[12px] text-white/48 leading-relaxed italic">"{digest.keyWin}"</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Focus areas for next week */}
+              {digest.focusAreas && digest.focusAreas.length > 0 && (
+                <div className="flex gap-3">
+                  <div className="w-6 h-6 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <TrendingUp size={11} className="text-violet-400/70" />
+                  </div>
+                  <div>
+                    <p className="text-[9.5px] text-violet-400/50 uppercase tracking-wider font-semibold mb-1.5">Active Themes</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {digest.focusAreas.map(area => (
+                        <span key={area} className="text-[10px] px-2 py-0.5 rounded-full bg-violet-950/40 border border-violet-500/[0.15] text-violet-300/60">
+                          {area}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Top theme */}
               {digest.topTheme && (

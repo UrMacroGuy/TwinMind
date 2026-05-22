@@ -276,7 +276,7 @@ export async function buildSupabaseWebApi(): Promise<TwinMindAPI> {
         const memories = memRepo.findAll()
         return twinAgent.debate(topic, profile, memories)
       },
-      detectBlindSpots: async () => blindSpotDetector.detectBlindSpots(memRepo.findAll(), projectRepo.findAll()),
+      detectBlindSpots: async () => blindSpotDetector.detectBlindSpotsWithAI(memRepo.findAll(), projectRepo.findAll(), aiAnalyzer),
       getPatterns:      async () => [],
       configureNvidia:  async (config: { apiKey: string; enabled: boolean }) => {
         aiAnalyzer.configure(config.apiKey)

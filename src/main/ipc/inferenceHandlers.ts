@@ -5,6 +5,7 @@ import type { ProjectRepository } from '../../backend/repositories/ProjectReposi
 import type { TwinAgent } from '../../backend/agents/TwinAgent'
 import type { BlindSpotDetector } from '../../backend/services/BlindSpotDetector'
 import type { InferenceEngine } from '../../backend/services/InferenceEngine'
+import type { AIAnalyzer } from '../../backend/services/AIAnalyzer'
 import { IPC_CHANNELS } from '../../shared/constants'
 
 export function registerInferenceHandlers(
@@ -13,7 +14,8 @@ export function registerInferenceHandlers(
   projectRepo: ProjectRepository,
   twinAgent: TwinAgent,
   blindSpotDetector: BlindSpotDetector,
-  inferenceEngine?: InferenceEngine
+  inferenceEngine?: InferenceEngine,
+  aiAnalyzer?: AIAnalyzer
 ): void {
   ipcMain.handle(IPC_CHANNELS.INFERENCE_FUTURE, async (_, scenario: string) => {
     try {
@@ -52,7 +54,7 @@ export function registerInferenceHandlers(
     try {
       const memories = memRepo.findAll()
       const projects = projectRepo.findAll()
-      return blindSpotDetector.detectBlindSpots(memories, projects)
+      return await blindSpotDetector.detectBlindSpotsWithAI(memories, projects, aiAnalyzer)
     } catch (err) {
       console.error('[INFERENCE_BLIND_SPOTS] IPC handler error:', err)
       throw err

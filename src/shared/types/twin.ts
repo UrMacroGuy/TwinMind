@@ -102,6 +102,12 @@ export interface WeeklyDigest {
   streakDays: number
   generatedAt: number
   topMemories: DigestMemoryEntry[]  // actual memory entries, sorted by importance
+  // ── Enriched fields (computed/AI) ───────────────────────────────────────
+  avgEmotionScore?: number        // avg emotionScore of week memories (-1 to +1)
+  moodSummary?: string            // short label e.g. "Energized", "Stressed", "Neutral"
+  personalRecommendation?: string // AI-generated 1-2 sentence personalised action tip
+  keyWin?: string                 // highest-importance memory content snippet
+  focusAreas?: string[]           // top 3 themes for next week
 }
 
 // ── Knowledge Graph AI Analysis ──────────────────────────────────────────────

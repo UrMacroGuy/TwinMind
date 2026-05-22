@@ -8,6 +8,7 @@ import EmptyState from '@components/ui/EmptyState'
 import ProgressBar from '@components/ui/ProgressBar'
 import ProGate from '@components/ui/ProGate'
 import { useTwinStore } from '@store/twinStore'
+import { deduplicateBlindSpots } from '../../lib/dedup'
 import type { BlindSpot, BehaviorPattern, ResolvedBlindSpot } from '../../../../shared/types'
 
 // ── Type config ────────────────────────────────────────────────────────────
@@ -348,8 +349,8 @@ export default function BlindSpots() {
   // A spot is a "relapse" if it was previously resolved but re-detected
   const resolvedTitles = new Set(resolvedSpots.map(r => r.title))
 
-  // Filter out resolved spots from active lists
-  const activeSpots   = blindSpots.filter(b => !resolvedTitles.has(b.title))
+  // Filter out resolved spots from active lists, then dedup so no topic repeats >2×
+  const activeSpots   = deduplicateBlindSpots(blindSpots.filter(b => !resolvedTitles.has(b.title)))
   const relapseSpots  = blindSpots.filter(b => resolvedTitles.has(b.title))
 
   const highSeverity = activeSpots.filter(b => b.severity >= 0.6)

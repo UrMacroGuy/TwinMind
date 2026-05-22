@@ -156,7 +156,7 @@ app.whenReady().then(async () => {
 
   registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer)
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
-  registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector, inferenceEngine)
+  registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector, inferenceEngine, aiAnalyzer)
   registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder)
   registerBlindspotHandlers(db)
   registerGoalHandlers(memRepo, db)

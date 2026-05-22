@@ -1,4 +1,5 @@
 import type { Memory, BlindSpot, BehaviorPattern, Project } from '../../shared/types'
+import type { AIAnalyzer } from './AIAnalyzer'
 import { EvidenceLinker } from './EvidenceLinker'
 import { v4 as uuid } from 'uuid'
 
@@ -62,6 +63,33 @@ export class BlindSpotDetector {
     // Deduplicate by title similarity, keep highest severity
     const deduplicated = this.deduplicate(spots)
     return deduplicated.sort((a, b) => b.severity - a.severity)
+  }
+
+  /**
+   * AI-validated version of detectBlindSpots.
+   * Runs the algorithmic detection first, then asks the AI to confirm
+   * which spots are genuinely supported by the user's data.
+   * Falls back to all algorithmic results if the AI is not configured or fails.
+   */
+  async detectBlindSpotsWithAI(
+    memories: Memory[],
+    projects: Project[],
+    aiAnalyzer?: AIAnalyzer
+  ): Promise<BlindSpot[]> {
+    const candidates = this.detectBlindSpots(memories, projects)
+
+    // Nothing detected → nothing to show
+    if (candidates.length === 0) return []
+
+    // AI not available → show all algorithmic results
+    if (!aiAnalyzer?.isConfigured()) return candidates
+
+    try {
+      return await aiAnalyzer.validateBlindSpots(candidates, memories, projects)
+    } catch {
+      // AI call failed (network, quota, etc.) → graceful fallback
+      return candidates
+    }
   }
 
   extractBehaviorPatterns(memories: Memory[], projects: Project[]): BehaviorPattern[] {

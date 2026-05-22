@@ -4,6 +4,7 @@ import {
   Brain, AlertTriangle, ArrowRight, Eye,
   Zap, Lock, ChevronRight, Network, Flame, TrendingUp
 } from 'lucide-react'
+import { deduplicateInsights, deduplicateBlindSpots } from '../../lib/dedup'
 import { Link, useNavigate } from 'react-router-dom'
 import ConfidenceRing from '@components/ui/ConfidenceRing'
 import EmptyState from '@components/ui/EmptyState'
@@ -259,6 +260,42 @@ const INSIGHT_ACCENTS: Record<string, { border: string; badge: string; dot: stri
   prediction: { border: 'border-l-cyan-500/60',    badge: 'text-cyan-300',    dot: 'bg-cyan-400',   glow: '6,182,212',    dotGlow: 'rgba(34,211,238,0.8)'  },
 }
 
+// ── Mood derivation from recent memory content ──────────────────────────────
+
+const MOOD_CLUSTERS: Array<{ label: string; color: string; keywords: string[] }> = [
+  { label: 'Energized',   color: 'text-emerald-400', keywords: ['energy','motivated','excited','productive','crushing','accomplished','amazing','on fire','pumped','inspired','incredible','unstoppable'] },
+  { label: 'Focused',     color: 'text-sky-400',     keywords: ['focused','deep work','flow','locked in','working','building','shipping','grinding','discipline','consistent','completed','finished'] },
+  { label: 'Stressed',    color: 'text-red-400',     keywords: ['overwhelmed','too much','exhausted','burnout','burned out','pressure','swamped','chaos','drowning','can\'t keep','too many'] },
+  { label: 'Anxious',     color: 'text-orange-400',  keywords: ['anxious','anxiety','nervous','worried','worry','scared','fear','uncertain','unsure','doubt','hesitant','second-guess','overthinking'] },
+  { label: 'Reflective',  color: 'text-violet-400',  keywords: ['realized','realize','learned','wondering','reflecting','noticed','observe','thinking about','contemplating','insight','perspective','understand','appreciate'] },
+  { label: 'Determined',  color: 'text-amber-400',   keywords: ['push','keep going','persist','commit','won\'t stop','determined','not giving up','resilient','despite','still going','pushing through'] },
+  { label: 'Content',     color: 'text-emerald-300', keywords: ['grateful','happy','enjoying','satisfied','peaceful','calm','proud','good day','feeling good','fulfilled','blessed','great mood'] },
+  { label: 'Frustrated',  color: 'text-red-300',     keywords: ['frustrated','annoyed','stuck','blocked','struggling','can\'t figure','hard time','failing','doesn\'t work','giving up','pointless'] },
+]
+
+function deriveMoodFromContent(memories: Memory[]): { label: string; color: string } {
+  const recent = [...memories].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5)
+  if (recent.length === 0) return { label: '—', color: 'text-white/40' }
+
+  const combined = recent.map(m => m.content.toLowerCase()).join(' ')
+
+  const scores = MOOD_CLUSTERS.map(cluster => ({
+    ...cluster,
+    score: cluster.keywords.filter(kw => combined.includes(kw)).length
+  })).sort((a, b) => b.score - a.score)
+
+  const top = scores[0]
+  if (top.score === 0) {
+    // Fallback: use avg emotion score of the last 5 to pick a generic label
+    const avgEmo = recent.reduce((s, m) => s + (m.emotionScore ?? 0), 0) / recent.length
+    if (avgEmo >  0.2) return { label: 'Positive',  color: 'text-emerald-400' }
+    if (avgEmo < -0.2) return { label: 'Low',       color: 'text-red-400'     }
+    return { label: 'Neutral', color: 'text-white/55' }
+  }
+
+  return { label: top.label, color: top.color }
+}
+
 // ── Stat computations ─────────────────────────────────────────────────────────
 
 function computePulse(memories: Memory[]) {
@@ -382,15 +419,11 @@ function ActivityHeatmap({ memories }: { memories: Memory[] }) {
 function PulseStrip({ memories }: { memories: Memory[] }) {
   const p = computePulse(memories)
 
-  let moodLabel: string, moodValue: string, moodColor: string
-  if (p.avgEmoLast === null) {
-    moodLabel = 'mood'; moodValue = '—'; moodColor = 'text-white/40'
-  } else {
-    const delta = p.avgEmoThis - p.avgEmoLast
-    if      (delta >  0.12) { moodLabel = 'vs last week'; moodValue = '↑ up';   moodColor = 'text-emerald-400' }
-    else if (delta < -0.12) { moodLabel = 'vs last week'; moodValue = '↓ down'; moodColor = 'text-red-400'     }
-    else                    { moodLabel = 'vs last week'; moodValue = '→ steady'; moodColor = 'text-white/55'  }
-  }
+  // Derive mood from actual content of the last 5 memories
+  const mood = deriveMoodFromContent(memories)
+  const moodLabel = 'current mood'
+  const moodValue = mood.label
+  const moodColor = mood.color
 
   const chips = [
     { label: 'this week',    value: String(p.thisWeekCount), sub: p.thisWeekCount === 1 ? 'memory' : 'memories', color: 'text-white/88', icon: <TrendingUp size={10} className="text-white/25" /> },
@@ -570,8 +603,9 @@ function IntelligencePanel({
     api?.goals?.userList?.().then(setGoals).catch(() => {})
   }, [])
 
-  const topInsight = insights[0] ?? null
-  const restInsights = insights.slice(1, 4)
+  const dedupedInsights = deduplicateInsights(insights)
+  const topInsight   = dedupedInsights[0] ?? null
+  const restInsights = dedupedInsights.slice(1, 4)
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
@@ -643,9 +677,10 @@ function RiskPanel({
   blindSpots: BlindSpot[]
   patterns: BehaviorPattern[]
 }) {
-  const topBlindSpot = blindSpots[0] ?? null
-  const highSeverity = blindSpots.filter(b => b.severity >= 0.6).length
-  const hasRisk      = blindSpots.length > 0
+  const dedupedSpots = deduplicateBlindSpots(blindSpots)
+  const topBlindSpot = dedupedSpots[0] ?? null
+  const highSeverity = dedupedSpots.filter(b => b.severity >= 0.6).length
+  const hasRisk      = dedupedSpots.length > 0
   const ref   = useRef(null)
   const inView = useInView(ref, { once: true })
 
@@ -674,7 +709,7 @@ function RiskPanel({
           )}
         </div>
 
-        {blindSpots.length === 0 ? (
+        {dedupedSpots.length === 0 ? (
           <EmptyState
             compact
             icon={<Eye size={18} />}
@@ -692,7 +727,7 @@ function RiskPanel({
               </div>
             )}
 
-            {blindSpots.slice(0, 2).map((spot, i) => (
+            {dedupedSpots.slice(0, 2).map((spot, i) => (
               <motion.div
                 key={spot.title}
                 initial={{ opacity: 0, x: 8 }}
@@ -720,9 +755,9 @@ function RiskPanel({
               </motion.div>
             ))}
 
-            {blindSpots.length > 2 && (
+            {dedupedSpots.length > 2 && (
               <Link to="/blindspots" className="text-[11px] text-white/22 hover:text-white/40 transition-colors block">
-                +{blindSpots.length - 2} more blind spot{blindSpots.length - 2 !== 1 ? 's' : ''}
+                +{dedupedSpots.length - 2} more blind spot{dedupedSpots.length - 2 !== 1 ? 's' : ''}
               </Link>
             )}
           </div>
