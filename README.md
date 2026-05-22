@@ -102,7 +102,7 @@ Every memory you log — a journal entry, a goal, a decision, a reflection — i
 | **Frontend** | React 18, TypeScript 5, Tailwind CSS 3, Framer Motion |
 | **Database (desktop)** | sql.js (SQLite compiled to WASM) |
 | **Database (web)** | sql.js + IndexedDB via custom persistence layer |
-| **Database (cloud sync)** | Supabase (PostgreSQL, optional) |
+| **Database (cloud sync)** | Supabase (PostgreSQL, optional) or Cloudflare D1 (SQLite on the edge, free) |
 | **AI inference** | NVIDIA NIM — Mistral-7B-Instruct-v0.3 via `integrate.api.nvidia.com` |
 | **Embeddings / search** | In-memory TF-IDF semantic search (EmbeddingService) |
 | **Graphs** | D3.js force-directed layout |
@@ -178,7 +178,14 @@ Go to [vercel.com](https://vercel.com) → **Add New Project** → select this r
 VITE_NVIDIA_KEY=nvapi-your-key-here
 ```
 
-Optional (for cross-device memory sync via Supabase):
+Optional — choose one persistence backend for cross-device sync:
+
+**Option A — Cloudflare Workers + D1 (free, recommended):**
+```
+VITE_CF_WORKER_URL=https://twinmind-api.your-subdomain.workers.dev
+```
+
+**Option B — Supabase (PostgreSQL):**
 ```
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJ...
@@ -190,12 +197,60 @@ Click **Deploy**. Every push to `public-main` triggers an automatic redeploy.
 
 ---
 
+---
+
+## ✦ Free Persistent Backend (Cloudflare Workers + D1)
+
+If you want cross-device memory sync **without paying for Supabase**, TwinMind includes a ready-made Cloudflare Worker that stores everything in Cloudflare D1 (free-tier SQLite on the edge).
+
+**Free tier includes:** 100k requests/day · 5 GB D1 storage · 25M row reads/day — more than enough for personal use.
+
+### Deploy in 5 steps
+
+**1. Install Wrangler (Cloudflare's CLI)**
+```bash
+npm install -g wrangler
+wrangler login
+```
+
+**2. Create the D1 database**
+```bash
+wrangler d1 create twinmind-db
+# Copy the database_id printed in the output
+```
+
+**3. Paste the ID into `wrangler.toml`**
+```toml
+[[d1_databases]]
+binding      = "DB"
+database_name = "twinmind-db"
+database_id  = "PASTE_YOUR_D1_DATABASE_ID_HERE"   # ← replace this
+```
+
+**4. Create the schema + deploy the worker**
+```bash
+wrangler d1 execute twinmind-db --file=cloudflare/d1-schema.sql
+wrangler deploy cloudflare/worker.ts
+```
+
+The CLI will print your worker URL, e.g. `https://twinmind-api.your-name.workers.dev`.
+
+**5. Set the Vercel environment variable**
+```
+VITE_CF_WORKER_URL=https://twinmind-api.your-name.workers.dev
+```
+
+That's it. TwinMind will automatically sync all memories, projects, twin profile, and knowledge graph to Cloudflare D1 on every write. On first load it bootstraps from the remote DB into the local sql.js cache for instant reads.
+
+---
+
 ## ✦ Data & Privacy
 
 | Mode | Where data lives | Persists across |
 |---|---|---|
 | **Electron (desktop)** | Local SQLite file on disk | Forever, on that machine |
-| **Web — no Supabase** | Browser IndexedDB (sql.js) | Page reloads ✓, clearing browser data ✗ |
+| **Web — no backend** | Browser IndexedDB (sql.js) | Page reloads ✓, clearing browser data ✗ |
+| **Web — Cloudflare D1** | Cloudflare SQLite on the edge (free) | All devices, forever |
 | **Web — with Supabase** | Supabase PostgreSQL (your own project) | All devices, forever |
 
 > **Your NVIDIA API key never leaves your device in desktop mode.** It is stored encrypted using the OS keychain (Electron safeStorage). In web/Vercel mode it lives in `localStorage`.
@@ -206,6 +261,10 @@ Click **Deploy**. Every push to `public-main` triggers an automatic redeploy.
 
 ```
 TwinMind/
+├── cloudflare/
+│   ├── worker.ts          # Cloudflare Worker — REST API for all data endpoints
+│   └── d1-schema.sql      # D1 database schema (run once with wrangler)
+├── wrangler.toml          # Cloudflare Wrangler config (D1 binding, worker name)
 ├── src/
 │   ├── backend/               # All business logic (runs in Electron main OR browser)
 │   │   ├── agents/
@@ -227,10 +286,11 @@ TwinMind/
 │   │   └── src/
 │   │       ├── components/    # Reusable UI components
 │   │       ├── lib/
-│   │       │   ├── webApi.ts      # Full API impl for web (sql.js)
-│   │       │   ├── supabaseApi.ts # Full API impl for Supabase web
-│   │       │   ├── browserDb.ts   # IndexedDB persistence
-│   │       │   └── dedup.ts       # Insight/blind-spot deduplication
+│   │       │   ├── webApi.ts        # Full API impl for web (sql.js + IndexedDB)
+│   │       │   ├── supabaseApi.ts   # Full API impl for Supabase web
+│   │       │   ├── cloudflareApi.ts # Full API impl for Cloudflare Workers + D1
+│   │       │   ├── browserDb.ts     # IndexedDB persistence
+│   │       │   └── dedup.ts         # Insight/blind-spot deduplication
 │   │       ├── pages/         # One folder per route
 │   │       └── store/         # Zustand stores
 │   └── shared/

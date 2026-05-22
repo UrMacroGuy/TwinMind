@@ -36,6 +36,7 @@
     "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260522.1",
     "@types/d3": "^7.4.3",
     "@types/node": "^20.12.7",
     "@types/react": "^18.3.1",

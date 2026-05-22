@@ -8,16 +8,21 @@ async function bootstrap() {
   // On web (Vercel), we build the API entirely in-browser.
   if (typeof window !== 'undefined' && !(window as Window & { api?: unknown }).api) {
     try {
-      // If Supabase env vars are set → use cloud-backed storage (persists across devices)
-      // Otherwise → use sql.js + IndexedDB (device-local, still survives page reloads)
-      const supabaseUrl = (import.meta as unknown as { env: Record<string, string> }).env?.VITE_SUPABASE_URL
-      const supabaseKey = (import.meta as unknown as { env: Record<string, string> }).env?.VITE_SUPABASE_ANON_KEY
+      // Priority: Supabase (full cloud) → Cloudflare Workers+D1 (free edge) → sql.js+IndexedDB (local)
+      const env = (import.meta as unknown as { env: Record<string, string> }).env
+      const supabaseUrl = env?.VITE_SUPABASE_URL
+      const supabaseKey = env?.VITE_SUPABASE_ANON_KEY
+      const cfWorkerUrl = env?.VITE_CF_WORKER_URL
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let api: any
       if (supabaseUrl && supabaseKey) {
         const { buildSupabaseWebApi } = await import('./lib/supabaseApi')
         api = await buildSupabaseWebApi()
+      } else if (cfWorkerUrl) {
+        // Free persistent backend: Cloudflare Workers + D1 (no account needed for users)
+        const { buildCloudflareApi } = await import('./lib/cloudflareApi')
+        api = await buildCloudflareApi(cfWorkerUrl)
       } else {
         const { buildWebApi } = await import('./lib/webApi')
         api = await buildWebApi()
