@@ -1,7 +1,7 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  LayoutDashboard, User, Clock, Zap, Rewind, FolderOpen,
+  LayoutDashboard, User, Clock, Zap, MessageSquare, FolderOpen,
   Eye, Network, Settings, ChevronRight, BookOpen, Sparkles, Home,
   Target, Newspaper
 } from 'lucide-react'
@@ -24,7 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/goals',      icon: Target,          label: 'Goals'                        },
   { path: '/digest',     icon: Newspaper,       label: 'Weekly Digest'                },
   { path: '/future',     icon: Zap,             label: 'Future Self',  shortcut: '⌘4' },
-  { path: '/past',       icon: Rewind,          label: 'Past Self',    shortcut: '⌘5' },
+  { path: '/chat',       icon: MessageSquare,   label: 'Twin Chat',    shortcut: '⌘5' },
   { path: '/projects',   icon: FolderOpen,      label: 'Projects',     shortcut: '⌘6' },
   { path: '/blindspots', icon: Eye,             label: 'Blind Spots',  shortcut: '⌘7' },
   { path: '/graph',      icon: Network,         label: 'Knowledge',    shortcut: '⌘8' },
@@ -36,7 +36,7 @@ const NAV_ITEMS: NavItem[] = [
 const NAV_ACCENT_INACTIVE = 'text-white/35'
 const NAV_ACCENT_ACTIVE   = 'text-white/85'
 
-const PRO_ROUTES = new Set(['/future', '/past', '/graph', '/blindspots'])
+const PRO_ROUTES = new Set(['/future', '/chat', '/graph', '/blindspots'])
 
 export default function Sidebar() {
   const collapsed  = useAppStore(s => s.sidebarCollapsed)

@@ -13,7 +13,7 @@ const SHORTCUT_ROUTES: Record<string, string> = {
   '2': '/twin',
   '3': '/memories',
   '4': '/future',
-  '5': '/past',
+  '5': '/chat',
   '6': '/projects',
   '7': '/blindspots',
   '8': '/graph',
