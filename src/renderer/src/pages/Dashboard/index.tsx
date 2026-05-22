@@ -1,18 +1,17 @@
 import { useEffect, useState, useRef } from 'react'
 import { motion, useInView, AnimatePresence } from 'framer-motion'
 import {
-  Brain, AlertTriangle, Clock, Plus, ArrowRight, Eye,
-  Zap, Lock, ChevronRight, Network, Sparkles
+  Brain, AlertTriangle, ArrowRight, Eye,
+  Zap, Lock, ChevronRight, Network, Flame, TrendingUp
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import ConfidenceRing from '@components/ui/ConfidenceRing'
 import EmptyState from '@components/ui/EmptyState'
 import { SkeletonDashboard } from '@components/ui/Skeleton'
-import MemoryCard from '@components/memory/MemoryCard'
 import { useTwinStore } from '@store/twinStore'
 import { useMemoryStore } from '@store/memoryStore'
 import { TRAIT_LABELS } from '../../../../shared/constants'
-import type { TwinProfile, TraitScore, Insight, BlindSpot, BehaviorPattern, Memory } from '../../../../shared/types'
+import type { TwinProfile, TraitScore, Insight, BlindSpot, BehaviorPattern, Memory, UserGoal } from '../../../../shared/types'
 
 // ── Count-up hook ───────────────────────────────────────────────────────────
 
@@ -250,7 +249,7 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
   )
 }
 
-// ── Center: Intelligence Feed ───────────────────────────────────────────────
+// ── Center: Pulse Panel ─────────────────────────────────────────────────────
 
 const INSIGHT_ACCENTS: Record<string, { border: string; badge: string; dot: string; glow: string; dotGlow: string }> = {
   strength:   { border: 'border-l-violet-500/60',  badge: 'text-violet-300',  dot: 'bg-violet-400', glow: '139,92,246',   dotGlow: 'rgba(167,139,250,0.8)' },
@@ -260,187 +259,367 @@ const INSIGHT_ACCENTS: Record<string, { border: string; badge: string; dot: stri
   prediction: { border: 'border-l-cyan-500/60',    badge: 'text-cyan-300',    dot: 'bg-cyan-400',   glow: '6,182,212',    dotGlow: 'rgba(34,211,238,0.8)'  },
 }
 
+// ── Stat computations ─────────────────────────────────────────────────────────
+
+function computePulse(memories: Memory[]) {
+  const now      = Date.now()
+  const weekAgo  = now - 7 * 86400000
+  const prev     = now - 14 * 86400000
+
+  const thisWeek = memories.filter(m => m.createdAt >= weekAgo)
+  const lastWeek = memories.filter(m => m.createdAt >= prev && m.createdAt < weekAgo)
+
+  const avgEmo = (arr: Memory[]) =>
+    arr.length ? arr.reduce((s, m) => s + (m.emotionScore ?? 0), 0) / arr.length : null
+
+  const avgEmoThis = avgEmo(thisWeek) ?? 0
+  const avgEmoLast = avgEmo(lastWeek)
+
+  // Current writing streak (consecutive days ending today or yesterday)
+  const daySet = new Set(memories.map(m => {
+    const d = new Date(m.createdAt); d.setHours(0, 0, 0, 0); return d.getTime()
+  }))
+  const todayStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() })()
+  let streak = 0
+  let cursor = daySet.has(todayStart) ? todayStart : todayStart - 86400000
+  while (daySet.has(cursor)) { streak++; cursor -= 86400000 }
+
+  // Best day of week (0=Sun…6=Sat) by memory count
+  const dayCount = new Array(7).fill(0)
+  memories.forEach(m => { dayCount[new Date(m.createdAt).getDay()]++ })
+  const bestDayIdx = dayCount.indexOf(Math.max(...dayCount))
+  const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+  const bestDay = dayCount[bestDayIdx] > 0 ? DAY_NAMES[bestDayIdx] : null
+
+  // Top memory type this week
+  const typeCounts: Record<string, number> = {}
+  thisWeek.forEach(m => { typeCounts[m.type] = (typeCounts[m.type] ?? 0) + 1 })
+  const topType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+
+  return { thisWeekCount: thisWeek.length, avgEmoThis, avgEmoLast, streak, bestDay, topType }
+}
+
+// ── Activity Heatmap ──────────────────────────────────────────────────────────
+
+function buildHeatmapCells(memories: Memory[], days = 28) {
+  const now = Date.now()
+  const cutoff = now - days * 86400000
+  const cellMap = new Map<number, { count: number; emotion: number }>()
+
+  memories.forEach(m => {
+    if (m.createdAt < cutoff) return
+    const d = new Date(m.createdAt); d.setHours(0, 0, 0, 0)
+    const key = d.getTime()
+    const ex = cellMap.get(key) ?? { count: 0, emotion: 0 }
+    cellMap.set(key, { count: ex.count + 1, emotion: ex.emotion + (m.emotionScore ?? 0) })
+  })
+
+  return Array.from({ length: days }, (_, i) => {
+    const d = new Date(now - (days - 1 - i) * 86400000); d.setHours(0, 0, 0, 0)
+    const cell = cellMap.get(d.getTime())
+    return { date: d, count: cell?.count ?? 0, avgEmotion: cell ? cell.emotion / cell.count : 0 }
+  })
+}
+
+function heatCell(count: number, emo: number) {
+  if (count === 0) return 'bg-white/[0.05]'
+  if (emo >  0.3)  return count >= 3 ? 'bg-emerald-400/80' : 'bg-emerald-400/45'
+  if (emo < -0.3)  return 'bg-red-400/50'
+  return count >= 3 ? 'bg-sky-400/60' : 'bg-white/[0.28]'
+}
+
+function ActivityHeatmap({ memories }: { memories: Memory[] }) {
+  const cells = buildHeatmapCells(memories, 28)
+  // 4 rows × 7 cols
+  const rows  = [cells.slice(0, 7), cells.slice(7, 14), cells.slice(14, 21), cells.slice(21, 28)]
+  const DAY   = ['M','T','W','T','F','S','S']
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-[10px] uppercase tracking-wider font-semibold text-white/28">28-day activity</p>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[9px] text-white/20">low</span>
+          {['bg-white/[0.05]','bg-white/[0.28]','bg-emerald-400/45','bg-emerald-400/80'].map((c, i) => (
+            <div key={i} className={`w-2 h-2 rounded-sm ${c}`} />
+          ))}
+          <span className="text-[9px] text-white/20">high</span>
+        </div>
+      </div>
+
+      <div className="space-y-1">
+        {rows.map((row, ri) => (
+          <div key={ri} className="flex gap-1">
+            {row.map((cell, ci) => {
+              const isToday = cell.date.toDateString() === new Date().toDateString()
+              return (
+                <motion.div
+                  key={ci}
+                  title={`${cell.date.toLocaleDateString('en', { month:'short', day:'numeric' })}: ${cell.count} entr${cell.count === 1 ? 'y' : 'ies'}`}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: (ri * 7 + ci) * 0.012, ease: [0.16, 1, 0.3, 1] }}
+                  className={`flex-1 h-[18px] rounded-sm ${heatCell(cell.count, cell.avgEmotion)}
+                    cursor-default transition-all duration-150 hover:ring-1 hover:ring-white/25
+                    ${isToday ? 'ring-1 ring-white/30' : ''}`}
+                />
+              )
+            })}
+          </div>
+        ))}
+        <div className="flex gap-1 mt-1">
+          {DAY.map((d, i) => (
+            <div key={i} className="flex-1 text-center text-[8.5px] text-white/20">{d}</div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Pulse Strip ────────────────────────────────────────────────────────────────
+
+function PulseStrip({ memories }: { memories: Memory[] }) {
+  const p = computePulse(memories)
+
+  let moodLabel: string, moodValue: string, moodColor: string
+  if (p.avgEmoLast === null) {
+    moodLabel = 'mood'; moodValue = '—'; moodColor = 'text-white/40'
+  } else {
+    const delta = p.avgEmoThis - p.avgEmoLast
+    if      (delta >  0.12) { moodLabel = 'vs last week'; moodValue = '↑ up';   moodColor = 'text-emerald-400' }
+    else if (delta < -0.12) { moodLabel = 'vs last week'; moodValue = '↓ down'; moodColor = 'text-red-400'     }
+    else                    { moodLabel = 'vs last week'; moodValue = '→ steady'; moodColor = 'text-white/55'  }
+  }
+
+  const chips = [
+    { label: 'this week',    value: String(p.thisWeekCount), sub: p.thisWeekCount === 1 ? 'memory' : 'memories', color: 'text-white/88', icon: <TrendingUp size={10} className="text-white/25" /> },
+    { label: moodLabel,      value: moodValue,               sub: 'emotional tone',                               color: moodColor,      icon: <Flame size={10} className="text-white/25" /> },
+    { label: 'writing streak', value: String(p.streak),      sub: p.streak === 1 ? 'day' : 'days',               color: p.streak >= 3 ? 'text-amber-400' : 'text-white/88', icon: <Flame size={10} className={p.streak >= 3 ? 'text-amber-400/70' : 'text-white/25'} /> },
+    { label: 'peak day',     value: p.bestDay ?? '—',        sub: 'most active',                                  color: 'text-white/88', icon: <Brain size={10} className="text-white/25" /> },
+  ]
+
+  return (
+    <div className="grid grid-cols-4 gap-2.5">
+      {chips.map((c, i) => (
+        <motion.div
+          key={c.label}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: i * 0.05, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 pt-3 pb-2.5"
+        >
+          <div className="flex items-center justify-between mb-2">{c.icon}<span /></div>
+          <p className={`text-[17px] font-semibold leading-none mb-1 ${c.color}`} style={{ letterSpacing: '-0.03em' }}>{c.value}</p>
+          <p className="text-[9px] text-white/28 uppercase tracking-wider leading-snug">{c.label}</p>
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
+// ── Active Goals strip ────────────────────────────────────────────────────────
+
+function GoalProgressStrip({ goals }: { goals: UserGoal[] }) {
+  const active = goals.filter(g => g.status === 'active').slice(0, 3)
+  if (active.length === 0) return null
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-[10px] uppercase tracking-wider font-semibold text-white/28">Active Goals</p>
+        <Link to="/goals" className="text-[10px] text-white/22 hover:text-white/50 transition-colors flex items-center gap-1">
+          All <ArrowRight size={9} />
+        </Link>
+      </div>
+      <div className="space-y-4">
+        {active.map((g, i) => (
+          <motion.div
+            key={g.id}
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 + i * 0.07, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className="flex items-baseline justify-between mb-1.5 gap-3">
+              <p className="text-[12.5px] text-white/75 font-medium leading-snug truncate flex-1">{g.title}</p>
+              <span className="text-[10px] font-mono text-white/32 flex-shrink-0">{g.progress}%</span>
+            </div>
+            <div className="h-[3px] rounded-full bg-white/[0.06] overflow-hidden">
+              <motion.div
+                className="h-full rounded-full"
+                style={{
+                  background: g.progress >= 80
+                    ? 'linear-gradient(90deg, rgba(52,211,153,0.6), rgba(110,231,183,0.9))'
+                    : g.progress >= 40
+                    ? 'linear-gradient(90deg, rgba(56,189,248,0.5), rgba(125,211,252,0.85))'
+                    : 'linear-gradient(90deg, rgba(139,92,246,0.5), rgba(167,139,250,0.85))'
+                }}
+                initial={{ width: 0 }}
+                animate={{ width: `${g.progress}%` }}
+                transition={{ duration: 0.9, delay: 0.2 + i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ── Featured + compact insight cards ─────────────────────────────────────────
+
+function FeaturedInsight({ insight, index = 0 }: { insight: Insight; index?: number }) {
+  const accent = INSIGHT_ACCENTS[insight.type] ?? INSIGHT_ACCENTS['pattern']
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -2 }}
+      className={`rounded-xl border-l-2 ${accent.border} bg-white/[0.03] p-5 relative overflow-hidden group cursor-default`}
+      style={{ border: '1px solid rgba(255,255,255,0.07)', borderLeftWidth: '2px' }}
+    >
+      <div className="absolute -top-8 -left-8 w-28 h-28 rounded-full pointer-events-none opacity-10 group-hover:opacity-22 transition-opacity duration-300"
+        style={{ background: `radial-gradient(circle, rgba(${accent.glow},0.7) 0%, transparent 70%)` }}
+      />
+      <div className="pointer-events-none absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        style={{ background: `linear-gradient(90deg, rgba(${accent.glow},0.3) 0%, transparent 60%)` }}
+      />
+
+      <div className="flex items-start justify-between gap-3 mb-2.5">
+        <div className="flex items-start gap-2.5 flex-1 min-w-0">
+          <div className={`w-1.5 h-1.5 rounded-full ${accent.dot} mt-[5px] flex-shrink-0`}
+            style={{ boxShadow: `0 0 6px ${accent.dotGlow}` }}
+          />
+          <div className="min-w-0 flex-1">
+            <span className={`text-[9.5px] font-semibold uppercase tracking-wider ${accent.badge} block mb-1 opacity-75`}>{insight.type}</span>
+            <p className="text-[13.5px] font-semibold text-white/90 leading-snug">{insight.title}</p>
+          </div>
+        </div>
+        <span className={`text-[10px] font-mono font-semibold flex-shrink-0 ${accent.badge}`}>
+          {fmt(insight.confidence)}
+        </span>
+      </div>
+      <p className="text-[12px] text-white/50 leading-relaxed pl-4">{insight.body}</p>
+    </motion.div>
+  )
+}
+
+// ── Building state ────────────────────────────────────────────────────────────
+
 function BuildingInsightsCard({ evidenceCount }: { evidenceCount: number }) {
+  const navigate = useNavigate()
   const threshold = 5
   const pct       = Math.min((evidenceCount / threshold) * 100, 100)
   const remaining = Math.max(threshold - evidenceCount, 0)
-  const navigate  = useNavigate()
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-5 relative overflow-hidden"
     >
-      <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-400/[0.12] to-transparent" />
       <div className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full opacity-20"
-        style={{ background: 'radial-gradient(circle, rgba(167,139,250,0.15) 0%, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, rgba(167,139,250,0.2) 0%, transparent 70%)' }}
       />
-
       <div className="flex items-start gap-3 mb-4">
-        <div className="p-2 rounded-lg bg-violet-950/40 border border-violet-900/30 flex-shrink-0">
+        <div className="p-2 rounded-lg bg-violet-950/40 flex-shrink-0">
           <Brain size={13} className="text-violet-400" />
         </div>
         <div>
           <p className="text-[13px] font-medium text-white/72">Building your first insight</p>
           <p className="text-[11px] text-white/30 mt-0.5">
             {remaining > 0
-              ? `${remaining} more memor${remaining !== 1 ? 'ies' : 'y'} until personality traits appear`
-              : 'Processing your memories now…'}
+              ? `${remaining} more memor${remaining !== 1 ? 'ies' : 'y'} needed`
+              : 'Processing now…'}
           </p>
         </div>
       </div>
-
-      <div className="mb-4">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] text-white/25">{evidenceCount} / {threshold} analyzed</span>
-          <span className="text-[10px] font-mono text-white/30">{Math.round(pct)}%</span>
-        </div>
-        <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-          <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-violet-500/50 to-violet-400/40"
-            initial={{ width: 0 }}
-            animate={{ width: `${pct}%` }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-          />
-        </div>
+      <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden mb-4">
+        <motion.div
+          className="h-full rounded-full bg-gradient-to-r from-violet-500/50 to-violet-400/40"
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+        />
       </div>
-
-      <motion.button
+      <button
         onClick={() => navigate('/memories')}
-        whileHover={{ scale: 1.01, y: -0.5 }}
-        whileTap={{ scale: 0.98 }}
-        className="flex items-center gap-1.5 text-[11px] text-white/35 hover:text-white/60 transition-colors"
+        className="text-[11px] text-white/35 hover:text-white/60 transition-colors flex items-center gap-1.5"
       >
-        <Plus size={11} />
-        Add a memory
-        <ChevronRight size={10} />
-      </motion.button>
+        <ChevronRight size={10} /> Add a memory
+      </button>
     </motion.div>
   )
 }
 
+// ── Main center panel ─────────────────────────────────────────────────────────
+
 function IntelligencePanel({
   insights,
-  recentMemories,
-  profile
+  memories,
+  profile,
 }: {
   insights: Insight[]
-  recentMemories: Memory[]
+  memories: Memory[]
   profile: TwinProfile
 }) {
-  const navigate = useNavigate()
+  const [goals, setGoals] = useState<UserGoal[]>([])
+  useEffect(() => {
+    const api = (window as Window & { api?: { goals?: { userList?: () => Promise<UserGoal[]> } } }).api
+    api?.goals?.userList?.().then(setGoals).catch(() => {})
+  }, [])
+
+  const topInsight = insights[0] ?? null
+  const restInsights = insights.slice(1, 4)
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
 
-      {/* Insights */}
+      {/* ── Pulse stats ── */}
       <div className="px-6 pt-6 pb-5 panel-section">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-white/30">Twin Intelligence</h3>
-          <Link to="/twin" className="text-[10.5px] text-white/22 hover:text-white/50 transition-colors flex items-center gap-1 group">
-            View profile
-            <motion.span whileHover={{ x: 2 }} transition={{ duration: 0.12 }}>
-              <ArrowRight size={9} />
-            </motion.span>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-white/30">Your pulse</h3>
+          <Link to="/twin" className="text-[10px] text-white/22 hover:text-white/50 transition-colors flex items-center gap-1">
+            Full profile <ArrowRight size={9} />
           </Link>
         </div>
+        {memories.length > 0
+          ? <PulseStrip memories={memories} />
+          : <p className="text-[12px] text-white/25">Add memories to see your pulse.</p>
+        }
+      </div>
 
-        {insights.length === 0 ? (
+      {/* ── Activity heatmap ── */}
+      {memories.length > 0 && (
+        <div className="px-6 py-5 panel-section">
+          <ActivityHeatmap memories={memories} />
+        </div>
+      )}
+
+      {/* ── Active goals ── */}
+      {goals.filter(g => g.status === 'active').length > 0 && (
+        <div className="px-6 py-5 panel-section">
+          <GoalProgressStrip goals={goals} />
+        </div>
+      )}
+
+      {/* ── Insights ── */}
+      <div className="px-6 pt-5 pb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-white/30">Twin insights</h3>
+        </div>
+
+        {!topInsight ? (
           <BuildingInsightsCard evidenceCount={profile.evidenceCount} />
         ) : (
           <div className="space-y-3">
-            {insights.map((insight, i) => {
-              const accent = INSIGHT_ACCENTS[insight.type] ?? INSIGHT_ACCENTS['pattern']
-              return (
-                <motion.div
-                  key={insight.id}
-                  initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.35, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={{ y: -2, scale: 1.005 }}
-                  className={`rounded-xl border-l-2 ${accent.border} bg-white/[0.03] p-5
-                    transition-all duration-200 cursor-default relative overflow-hidden group`}
-                  style={{ border: '1px solid rgba(255,255,255,0.07)', borderLeftWidth: '2px' }}
-                >
-                  {/* Colored ambient glow — always present, intensifies on hover */}
-                  <div
-                    className="absolute -top-6 -left-6 w-20 h-20 rounded-full opacity-10 group-hover:opacity-25 transition-opacity duration-400 pointer-events-none"
-                    style={{ background: `radial-gradient(circle, rgba(${accent.glow},0.6) 0%, transparent 70%)` }}
-                  />
-                  <div className="pointer-events-none absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                    style={{ background: `linear-gradient(90deg, rgba(${accent.glow},0.25) 0%, transparent 60%)` }}
-                  />
-
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <div className="flex items-start gap-2 flex-1 min-w-0">
-                      <div
-                        className={`w-1.5 h-1.5 rounded-full ${accent.dot} mt-1.5 flex-shrink-0`}
-                        style={{ boxShadow: `0 0 5px ${accent.dotGlow}` }}
-                      />
-                      <p className="text-sm font-medium text-white/90 leading-snug">{insight.title}</p>
-                    </div>
-                    <span className={`text-[10px] font-mono flex-shrink-0 font-semibold ${accent.badge}`}>
-                      {fmt(insight.confidence)}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-white/55 leading-relaxed pl-3.5">{insight.body}</p>
-
-                  {insight.evidenceIds.length > 0 && (
-                    <div className="evidence-trail pl-3.5">
-                      <p className="text-xs text-white/20">
-                        {insight.evidenceIds.length} memor{insight.evidenceIds.length === 1 ? 'y' : 'ies'} · <span className="capitalize">{insight.type}</span>
-                      </p>
-                    </div>
-                  )}
-                </motion.div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Recent activity */}
-      <div className="px-6 pt-5 pb-6">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-white/30">Recent Activity</h3>
-          <Link to="/memories" className="text-[10.5px] text-white/22 hover:text-white/50 transition-colors flex items-center gap-1">
-            All memories
-            <motion.span whileHover={{ x: 2 }} transition={{ duration: 0.12 }}>
-              <ArrowRight size={9} />
-            </motion.span>
-          </Link>
-        </div>
-
-        {recentMemories.length === 0 ? (
-          <EmptyState
-            compact
-            icon={<Clock size={20} />}
-            title="No memories captured"
-            description="Start logging journal entries, goals, habits, or decisions."
-          />
-        ) : (
-          <div className="space-y-2.5">
-            {recentMemories.slice(0, 4).map((m, i) => (
-              <MemoryCard key={m.id} memory={m} compact index={i} />
+            <FeaturedInsight insight={topInsight} index={0} />
+            {restInsights.map((ins, i) => (
+              <FeaturedInsight key={ins.id} insight={ins} index={i + 1} />
             ))}
           </div>
         )}
-
-        {/* Add memory CTA */}
-        <motion.button
-          onClick={() => navigate('/memories')}
-          whileHover={{ y: -1, scale: 1.005 }}
-          whileTap={{ scale: 0.98 }}
-          className="mt-5 w-full flex items-center justify-center gap-2 py-3 rounded-xl
-            border border-dashed border-white/[0.07] text-[11px] text-white/25
-            hover:text-white/50 hover:border-white/[0.14] transition-all duration-200 group"
-        >
-          <Plus size={11} className="group-hover:scale-110 transition-transform" />
-          Add a memory
-        </motion.button>
       </div>
     </div>
   )
@@ -800,7 +979,7 @@ export default function Dashboard() {
       {/* Three-column main content */}
       <div className="flex-1 grid grid-cols-[228px_1fr_228px] divide-x overflow-hidden" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
         <IdentityPanel profile={profile} memoryCount={memories.length} />
-        <IntelligencePanel insights={insights} recentMemories={memories} profile={profile} />
+        <IntelligencePanel insights={insights} memories={memories} profile={profile} />
         <RiskPanel profile={profile} blindSpots={blindSpots} patterns={patterns} />
       </div>
     </div>
