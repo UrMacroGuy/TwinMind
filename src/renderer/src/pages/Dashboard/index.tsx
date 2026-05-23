@@ -433,7 +433,7 @@ function PulseStrip({ memories }: { memories: Memory[] }) {
   ]
 
   return (
-    <div className="grid grid-cols-4 gap-2.5">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
       {chips.map((c, i) => (
         <motion.div
           key={c.label}
@@ -984,6 +984,48 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
   )
 }
 
+// ── Mobile identity card (compact header used instead of the full IdentityPanel) ─
+
+function MobileIdentityCard({ profile, memoryCount }: { profile: TwinProfile; memoryCount: number }) {
+  const confidence = profile.confidence
+  const topTrait   = getTopTrait(profile)
+
+  return (
+    <div className="px-4 pt-5 pb-4 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+      <div className="flex items-center gap-4">
+        {/* Compact confidence ring */}
+        <ConfidenceRing value={confidence} size={60}>
+          <span
+            className="text-[13px] font-bold tabular-nums"
+            style={{
+              background: 'linear-gradient(180deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.55) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.04em',
+            }}
+          >
+            {Math.round(confidence * 100)}%
+          </span>
+        </ConfidenceRing>
+
+        <div className="flex-1 min-w-0">
+          <p className="text-[13px] font-semibold text-white/75" style={{ letterSpacing: '-0.02em' }}>Digital Twin</p>
+          <p className="text-[11px] text-white/28 mt-0.5">
+            {memoryCount === 0
+              ? 'No memories yet'
+              : `${memoryCount} memor${memoryCount === 1 ? 'y' : 'ies'}`}
+          </p>
+          {topTrait && (
+            <p className="text-[11px] text-white/40 mt-1 truncate">
+              Top trait: <span className="text-white/60">{topTrait.label}</span>
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Main Dashboard ──────────────────────────────────────────────────────────
 
 export default function Dashboard() {
@@ -1008,14 +1050,29 @@ export default function Dashboard() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Thin header bar */}
-      <DashboardHeader profile={profile} memoryCount={memories.length} />
+      {/* Thin header bar — hide on mobile to save height */}
+      <div className="hidden md:block">
+        <DashboardHeader profile={profile} memoryCount={memories.length} />
+      </div>
 
-      {/* Three-column main content */}
-      <div className="flex-1 grid grid-cols-[228px_1fr_228px] divide-x overflow-hidden" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
-        <IdentityPanel profile={profile} memoryCount={memories.length} />
-        <IntelligencePanel insights={insights} memories={memories} profile={profile} />
-        <RiskPanel profile={profile} blindSpots={blindSpots} patterns={patterns} />
+      {/* Desktop: three-column grid. Mobile: single scrollable column. */}
+      <div className="flex-1 overflow-hidden">
+        {/* ── Desktop layout ─────────────────────────────────────────── */}
+        <div className="hidden md:grid md:grid-cols-[228px_1fr_228px] md:divide-x h-full overflow-hidden" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+          <IdentityPanel profile={profile} memoryCount={memories.length} />
+          <IntelligencePanel insights={insights} memories={memories} profile={profile} />
+          <RiskPanel profile={profile} blindSpots={blindSpots} patterns={patterns} />
+        </div>
+
+        {/* ── Mobile layout: stacked, single scroll ──────────────────── */}
+        <div className="md:hidden h-full overflow-y-auto scrollbar-none">
+          {/* Confidence ring + identity — compact */}
+          <MobileIdentityCard profile={profile} memoryCount={memories.length} />
+          {/* Pulse + insights */}
+          <IntelligencePanel insights={insights} memories={memories} profile={profile} />
+          {/* Risk / blind spots */}
+          <RiskPanel profile={profile} blindSpots={blindSpots} patterns={patterns} />
+        </div>
       </div>
     </div>
   )

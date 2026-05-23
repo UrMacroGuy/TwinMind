@@ -141,7 +141,7 @@ export default function TwinProfile() {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-6 space-y-5 max-w-5xl mx-auto">
+      <div className="p-4 md:p-6 space-y-5 max-w-5xl mx-auto">
 
         {/* ── Hero header ─────────────────────────────────────────────────── */}
         <motion.div
@@ -159,14 +159,16 @@ export default function TwinProfile() {
           <div className="pointer-events-none absolute -bottom-8 right-8 w-32 h-32 rounded-full opacity-20"
             style={{ background: 'radial-gradient(circle, rgba(56,189,248,0.4) 0%, transparent 70%)' }} />
 
-          <div className="relative flex items-start gap-6 p-6">
+          <div className="relative flex items-start gap-4 md:gap-6 p-4 md:p-6">
             {/* Confidence ring */}
-            <ConfidenceRing value={confidence} size={88} strokeWidth={2.5}>
-              <span className="text-[20px] font-bold text-white/90 leading-none" style={{ letterSpacing: '-0.04em' }}>
-                {Math.round(confidence * 100)}
-              </span>
-              <span className="text-[9px] text-white/35 uppercase tracking-wider mt-0.5">conf</span>
-            </ConfidenceRing>
+            <div className="flex-shrink-0">
+              <ConfidenceRing value={confidence} size={72} strokeWidth={2.5}>
+                <span className="text-[18px] font-bold text-white/90 leading-none" style={{ letterSpacing: '-0.04em' }}>
+                  {Math.round(confidence * 100)}
+                </span>
+                <span className="text-[9px] text-white/35 uppercase tracking-wider mt-0.5">conf</span>
+              </ConfidenceRing>
+            </div>
 
             {/* Main info */}
             <div className="flex-1 min-w-0 pt-1">
@@ -219,7 +221,7 @@ export default function TwinProfile() {
           </div>
 
           {/* Stats strip */}
-          <div className="relative border-t border-white/[0.06] grid grid-cols-4 divide-x divide-white/[0.05]">
+          <div className="relative border-t border-white/[0.06] grid grid-cols-2 md:grid-cols-4 divide-x divide-white/[0.05]">
             {[
               { icon: <Brain size={11} />,    label: 'evidence',  value: String(profile.evidenceCount),              color: 'text-violet-400/70' },
               { icon: <TrendingUp size={11} />, label: 'growth',  value: `${profile.growthScore}/100`,               color: 'text-emerald-400/70' },
@@ -251,7 +253,7 @@ export default function TwinProfile() {
         )}
 
         {/* ── Personality map + trait grid ────────────────────────────────── */}
-        <div className="grid grid-cols-[260px_1fr] gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-5">
           {/* Radar */}
           <motion.div
             initial={{ opacity: 0, x: -10 }}
@@ -304,7 +306,7 @@ export default function TwinProfile() {
             <p className="text-[10px] font-semibold uppercase tracking-widest text-white/22 mb-5">
               What Drives You
             </p>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {profile.motivationDrivers.map((driver, i) => {
                 const palette = TRAIT_PALETTE[i % TRAIT_PALETTE.length]
                 return (

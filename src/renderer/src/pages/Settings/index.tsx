@@ -141,7 +141,7 @@ function SettingRow({ label, sub, children, pro }: {
   label: string; sub?: string; children: React.ReactNode; pro?: boolean
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-3.5 border-b border-white/[0.04] last:border-0">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3.5 border-b border-white/[0.04] last:border-0">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="text-[13px] text-white/58 font-medium">{label}</p>
@@ -378,7 +378,7 @@ export default function Settings() {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-8 max-w-[600px] mx-auto space-y-12">
+      <div className="p-4 md:p-8 max-w-[600px] mx-auto space-y-10 md:space-y-12">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <motion.div

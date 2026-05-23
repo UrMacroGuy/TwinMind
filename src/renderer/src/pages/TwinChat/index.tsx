@@ -323,7 +323,7 @@ function TwinChatInner() {
     <div className="h-full flex flex-col overflow-hidden">
 
       {/* Header */}
-      <div className="flex-shrink-0 px-5 py-3.5 border-b flex items-center justify-between" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+      <div className="flex-shrink-0 px-4 md:px-5 py-3 md:py-3.5 border-b flex items-center justify-between" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
         <div className="flex items-center gap-3">
           {/* Twin avatar */}
           <div
@@ -400,7 +400,7 @@ function TwinChatInner() {
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-6 py-5 space-y-4 scrollbar-none"
+        className="flex-1 overflow-y-auto px-3 md:px-6 py-4 md:py-5 space-y-4 scrollbar-none"
       >
         {/* Empty state / starters */}
         {messages.length === 0 && (
@@ -437,7 +437,7 @@ function TwinChatInner() {
             </p>
 
             {/* Starter prompts */}
-            <div className="grid grid-cols-2 gap-2 max-w-[400px] w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-[400px] w-full">
               {STARTERS.map((s, i) => (
                 <motion.button
                   key={i}
@@ -494,7 +494,7 @@ function TwinChatInner() {
 
       {/* Input bar */}
       <div
-        className="flex-shrink-0 px-4 pb-4 pt-3 border-t"
+        className="flex-shrink-0 px-3 md:px-4 pb-3 md:pb-4 pt-2.5 md:pt-3 border-t"
         style={{ borderColor: 'rgba(255,255,255,0.05)', background: 'rgba(0,0,0,0.96)', backdropFilter: 'blur(20px)' }}
       >
         <div

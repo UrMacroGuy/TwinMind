@@ -418,7 +418,7 @@ export default function FutureSimulator() {
       icon={<Zap size={20} className="text-cyan-400/80" />}
     >
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
+      <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-5">
 
         {/* Header */}
         <div className="flex items-start justify-between">

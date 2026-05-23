@@ -268,7 +268,7 @@ export default function Projects() {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-6 space-y-5 max-w-5xl mx-auto">
+      <div className="p-4 md:p-6 space-y-5 max-w-5xl mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -367,7 +367,7 @@ export default function Projects() {
             </motion.button>
           </motion.div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AnimatePresence mode="popLayout">
               {displayed.map((p, i) => (
                 <ProjectCard key={p.id} project={p} onUpdate={load} index={i} />

@@ -165,9 +165,9 @@ function MemoryStatsBar({ memories }: { memories: Memory[] }) {
   ]
 
   return (
-    <div className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.04] bg-white/[0.01]">
+    <div className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.04] bg-white/[0.01] overflow-x-auto scrollbar-none">
       {chips.map((c, i) => (
-        <div key={i} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.05]">
+        <div key={i} className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.05]">
           <span className={c.color}>{c.icon}</span>
           <span className={`text-[11px] font-medium tabular-nums ${c.color}`}>{c.value}</span>
           <span className="text-[9.5px] text-white/20">{c.label}</span>
@@ -252,9 +252,48 @@ export default function MemoryTimeline() {
   }, [timelineEntries])
 
   return (
-    <div className="flex h-full">
-      {/* Sidebar */}
-      <div className="w-48 flex-shrink-0 border-r border-white/[0.04] p-3 space-y-0.5 overflow-y-auto scrollbar-none bg-white/[0.008]">
+    <div className="flex flex-col md:flex-row h-full">
+
+      {/* ── Mobile filter strip (hidden on desktop) ─────────────────────── */}
+      <div className="md:hidden flex-shrink-0">
+        <div className="px-3 pt-3">
+          <TabSwitcher active={activeTab} onChange={setActiveTab} />
+        </div>
+        {activeTab === 'memories' && (
+          <div className="flex gap-1.5 px-3 pb-2 overflow-x-auto scrollbar-none">
+            {ALL_TYPES.map(t => (
+              <button
+                key={t}
+                onClick={() => setActiveType(t)}
+                className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] border transition-all ${
+                  activeType === t
+                    ? 'text-white/80 bg-white/[0.08] border-white/[0.10]'
+                    : 'text-white/28 border-white/[0.05]'
+                }`}
+              >
+                {t === 'all' ? 'All' : t}
+              </button>
+            ))}
+            <div className="flex-shrink-0 w-px mx-0.5 bg-white/[0.06]" />
+            {(['date', 'importance'] as const).map(s => (
+              <button
+                key={s}
+                onClick={() => setSortBy(s)}
+                className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] border transition-all ${
+                  sortBy === s
+                    ? 'text-white/80 bg-white/[0.08] border-white/[0.10]'
+                    : 'text-white/28 border-white/[0.05]'
+                }`}
+              >
+                By {s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── Desktop Sidebar (hidden on mobile) ──────────────────────────── */}
+      <div className="hidden md:block w-48 flex-shrink-0 border-r border-white/[0.04] p-3 space-y-0.5 overflow-y-auto scrollbar-none bg-white/[0.008]">
         <TabSwitcher active={activeTab} onChange={setActiveTab} />
 
         {activeTab === 'memories' && (
@@ -337,10 +376,10 @@ export default function MemoryTimeline() {
               className="flex flex-col h-full"
             >
               {/* Search bar */}
-              <div className="p-4 border-b border-white/[0.04] flex items-center gap-2">
-                <div className="flex-1">
+              <div className="p-3 border-b border-white/[0.04] flex items-center gap-2">
+                <div className="flex-1 min-w-0">
                   <Input
-                    placeholder="Semantic search across memories…"
+                    placeholder="Search memories…"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleSearch()}
@@ -351,7 +390,7 @@ export default function MemoryTimeline() {
                   Search
                 </Button>
                 <Button variant="primary" size="sm" icon={<Plus size={13} />} onClick={() => setAddOpen(true)}>
-                  Add
+                  <span className="hidden sm:inline">Add</span>
                 </Button>
               </div>
 

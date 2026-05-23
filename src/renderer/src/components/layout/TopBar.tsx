@@ -83,7 +83,7 @@ export default function TopBar() {
 
   return (
     <>
-      <header className="relative h-[48px] flex items-center justify-between px-5 flex-shrink-0 drag-region overflow-hidden bg-black">
+      <header className="relative h-[48px] flex items-center justify-between px-4 md:px-5 flex-shrink-0 drag-region overflow-hidden bg-black">
         {/* Bottom hairline */}
         <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'rgba(255,255,255,0.07)' }} />
 
@@ -103,7 +103,7 @@ export default function TopBar() {
         </AnimatePresence>
 
         <div className="relative flex items-center gap-1.5 no-drag">
-          {/* Live indexer status pill */}
+          {/* Live indexer status pill — desktop only to save space */}
           <AnimatePresence>
             {isIndexing && (
               <motion.div
@@ -111,7 +111,7 @@ export default function TopBar() {
                 animate={{ opacity: 1, scale: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.88, x: 6 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.06] bg-white/[0.03]"
+                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.06] bg-white/[0.03]"
               >
                 <motion.span
                   className="w-1.5 h-1.5 rounded-full bg-white/70 flex-shrink-0"
@@ -127,14 +127,14 @@ export default function TopBar() {
             )}
           </AnimatePresence>
 
-          {/* Recompute */}
+          {/* Recompute — desktop only */}
           <motion.button
             onClick={() => recompute()}
             disabled={isRecomputing}
             title="Recompute twin"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.94 }}
-            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] text-white/25 hover:text-white/55 hover:bg-white/[0.04] disabled:opacity-25 transition-all duration-150"
+            className="hidden sm:flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] text-white/25 hover:text-white/55 hover:bg-white/[0.04] disabled:opacity-25 transition-all duration-150"
           >
             <motion.div
               animate={{ rotate: isRecomputing ? 360 : 0 }}
@@ -145,12 +145,14 @@ export default function TopBar() {
             {isRecomputing && <span className="text-[10px] text-white/40">Computing…</span>}
           </motion.button>
 
-          {/* Window Controls */}
-          <WindowControls />
+          {/* Window Controls — desktop only */}
+          <div className="hidden sm:block">
+            <WindowControls />
+          </div>
 
-          <div className="w-px h-3.5 mx-1" style={{ background: 'rgba(255,255,255,0.08)' }} />
+          <div className="hidden sm:block w-px h-3.5 mx-1" style={{ background: 'rgba(255,255,255,0.08)' }} />
 
-          {/* Add Memory — Apple #0071e3 */}
+          {/* Add Memory — full label on desktop, icon-only on mobile (BottomNav has the + button) */}
           <motion.button
             id="add-memory-btn"
             onClick={() => setAddOpen(true)}
@@ -160,7 +162,7 @@ export default function TopBar() {
             style={{ background: '#0071e3' }}
           >
             <Plus size={11} />
-            <span>Add Memory</span>
+            <span className="hidden sm:inline">Add Memory</span>
           </motion.button>
         </div>
       </header>

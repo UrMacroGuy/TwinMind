@@ -383,7 +383,7 @@ export default function BlindSpots() {
       icon={<Eye size={20} className="text-red-400/80" />}
     >
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-6 space-y-6 max-w-4xl mx-auto">
+      <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <motion.div
@@ -423,7 +423,7 @@ export default function BlindSpots() {
 
         {/* ── Summary stats ─────────────────────────────────────────────── */}
         {(blindSpots.length > 0 || resolvedSpots.length > 0) && (
-          <div ref={statsRef} className="grid grid-cols-3 gap-3">
+          <div ref={statsRef} className="grid grid-cols-3 gap-2 md:gap-3">
             {[
               { value: statsInView ? highCount : 0,  label: 'High severity',  color: 'text-red-400/80',   glow: '248,113,113' },
               { value: statsInView ? modCount : 0,   label: 'Moderate',        color: 'text-amber-400/70', glow: '251,191,36' },
