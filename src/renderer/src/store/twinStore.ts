@@ -34,6 +34,8 @@ export const useTwinStore = create<TwinState>((set) => ({
     try {
       const profile = await window.api.twin.getProfile()
       set({ profile })
+    } catch (e) {
+      console.warn('[TwinStore] loadProfile error:', e)
     } finally {
       set({ isLoading: false })
     }
@@ -44,6 +46,8 @@ export const useTwinStore = create<TwinState>((set) => ({
     try {
       const profile = await window.api.twin.recompute()
       set({ profile })
+    } catch (e) {
+      console.warn('[TwinStore] recompute error:', e)
     } finally {
       set({ isRecomputing: false })
     }

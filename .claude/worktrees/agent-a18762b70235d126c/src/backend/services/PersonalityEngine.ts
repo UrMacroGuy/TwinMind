@@ -1,0 +1,255 @@
+import type { Memory, PersonalityTraits, TraitScore, MotivationDriver, ThinkingStyle } from '../../shared/types'
+import { ThinkingStyleAnalyzer } from './ThinkingStyleAnalyzer'
+import { v4 as uuid } from 'uuid'
+
+const ANALYTICAL_MARKERS = [
+  'analyze', 'research', 'plan', 'systematic', 'logical', 'methodical', 'consider',
+  'evaluate', 'assess', 'strategy', 'framework', 'process', 'structure', 'data',
+  'evidence', 'rational', 'objective', 'careful', 'deliberate', 'calculated'
+]
+
+const IMPULSIVE_MARKERS = [
+  'suddenly', 'immediately', 'impulse', 'spontaneous', 'quick', 'instant', 'random',
+  'just decided', 'without thinking', 'on a whim', 'excited', 'jumped into', 'dropped',
+  'switched', 'pivoted', 'changed', 'abandoned', 'quit', 'moved on'
+]
+
+const OPTIMISTIC_MARKERS = [
+  'excited', 'amazing', 'great', 'fantastic', 'love', 'opportunity', 'possibility',
+  'potential', 'will', 'going to', 'can', 'believe', 'confident', 'sure', 'definitely',
+  'succeed', 'achieve', 'build', 'create', 'grow', 'improve', 'better'
+]
+
+const PESSIMISTIC_MARKERS = [
+  'worried', 'afraid', 'scared', 'doubt', 'uncertain', 'maybe', 'might not',
+  'probably fail', 'hard', 'difficult', 'impossible', 'can\'t', 'won\'t', 'never',
+  'failed', 'mistake', 'wrong', 'bad', 'terrible', 'hate', 'disappointed'
+]
+
+const RISK_MARKERS = [
+  'risk', 'invest', 'bet', 'gamble', 'uncertain', 'unknown', 'try', 'experiment',
+  'launch', 'startup', 'venture', 'bold', 'brave', 'all-in', 'leap', 'big move'
+]
+
+const SAFE_MARKERS = [
+  'safe', 'secure', 'stable', 'steady', 'careful', 'backup', 'plan b', 'guarantee',
+  'proven', 'traditional', 'conventional', 'conservative', 'low risk', 'reliable'
+]
+
+const SOCIAL_MARKERS = [
+  'people', 'team', 'collaborate', 'meet', 'talk', 'share', 'community', 'friends',
+  'network', 'social', 'connect', 'relationship', 'together', 'group', 'audience'
+]
+
+const SOLITARY_MARKERS = [
+  'alone', 'solo', 'myself', 'independent', 'quiet', 'isolated', 'individual',
+  'own', 'private', 'personal', 'by myself', 'no one', 'alone time'
+]
+
+const CURIOUS_MARKERS = [
+  'curious', 'wonder', 'explore', 'learn', 'discover', 'interesting', 'fascinating',
+  'new', 'different', 'novel', 'why', 'how', 'what if', 'experiment', 'try', 'test'
+]
+
+const CREATIVE_MARKERS = [
+  'create', 'design', 'build', 'invent', 'imagine', 'idea', 'concept', 'original',
+  'unique', 'art', 'express', 'craft', 'make', 'innovate', 'vision', 'aesthetic'
+]
+
+const DISCIPLINE_MARKERS = [
+  'habit', 'routine', 'every day', 'consistent', 'schedule', 'discipline', 'focus',
+  'commit', 'dedicated', 'persistent', 'regular', 'daily', 'practice', 'follow through'
+]
+
+const MOTIVATION_THEMES: Record<string, string[]> = {
+  'Building Systems': ['system', 'framework', 'process', 'structure', 'automate', 'efficient', 'organize'],
+  'Creating Impact': ['impact', 'change', 'difference', 'help', 'solve', 'problem', 'solution', 'value'],
+  'Financial Freedom': ['money', 'income', 'revenue', 'profit', 'wealth', 'financial', 'rich', 'earn'],
+  'Recognition': ['recognition', 'fame', 'known', 'audience', 'followers', 'brand', 'reputation', 'known'],
+  'Mastery': ['master', 'expert', 'skill', 'learn', 'improve', 'level up', 'deep', 'knowledge', 'understand'],
+  'Autonomy': ['freedom', 'independent', 'own boss', 'control', 'flexible', 'choice', 'decide', 'own'],
+  'Connection': ['people', 'community', 'belong', 'relationship', 'together', 'team', 'network'],
+  'Growth': ['grow', 'better', 'progress', 'evolve', 'develop', 'improve', 'advance', 'next level']
+}
+
+export class PersonalityEngine {
+  private thinkingAnalyzer = new ThinkingStyleAnalyzer()
+
+  analyzeThinkingStyle(memories: Memory[]): ThinkingStyle {
+    return this.thinkingAnalyzer.analyze(memories)
+  }
+
+  analyzeTraits(memories: Memory[]): PersonalityTraits {
+    return {
+      analyticalVsImpulsive: this.scoreTrait(memories, ANALYTICAL_MARKERS, IMPULSIVE_MARKERS),
+      optimism: this.scoreTrait(memories, OPTIMISTIC_MARKERS, PESSIMISTIC_MARKERS),
+      riskTolerance: this.scoreTrait(memories, RISK_MARKERS, SAFE_MARKERS),
+      socialTendency: this.scoreTrait(memories, SOCIAL_MARKERS, SOLITARY_MARKERS),
+      consistency: this.scoreConsistency(memories),
+      curiosity: this.scorePositiveTrait(memories, CURIOUS_MARKERS),
+      discipline: this.scorePositiveTrait(memories, DISCIPLINE_MARKERS),
+      creativity: this.scorePositiveTrait(memories, CREATIVE_MARKERS)
+    }
+  }
+
+  private scoreTrait(memories: Memory[], positiveMarkers: string[], negativeMarkers: string[]): TraitScore {
+    let positiveScore = 0
+    let negativeScore = 0
+    const evidenceIds: string[] = []
+
+    memories.forEach(m => {
+      const text = m.content.toLowerCase()
+      let hasEvidence = false
+
+      positiveMarkers.forEach(marker => {
+        if (text.includes(marker)) {
+          positiveScore += m.importance
+          hasEvidence = true
+        }
+      })
+      negativeMarkers.forEach(marker => {
+        if (text.includes(marker)) {
+          negativeScore += m.importance
+          hasEvidence = true
+        }
+      })
+
+      if (hasEvidence) evidenceIds.push(m.id)
+    })
+
+    const total = positiveScore + negativeScore
+    const value = total > 0 ? positiveScore / total : 0.5
+    const evidenceCount = evidenceIds.length
+
+    // Confidence grows as evidence accumulates (sigmoid-like)
+    const confidence = evidenceCount > 0
+      ? Math.min(1, 1 - Math.exp(-evidenceCount / 15))
+      : 0
+
+    return {
+      value,
+      confidence,
+      evidenceCount,
+      lastUpdated: Date.now(),
+      topEvidenceIds: evidenceIds.slice(0, 5)
+    }
+  }
+
+  private scorePositiveTrait(memories: Memory[], markers: string[]): TraitScore {
+    let score = 0
+    let total = 0
+    const evidenceIds: string[] = []
+
+    memories.forEach(m => {
+      const text = m.content.toLowerCase()
+      let matches = 0
+      markers.forEach(marker => { if (text.includes(marker)) matches++ })
+      if (matches > 0) {
+        score += Math.min(matches / 3, 1) * m.importance
+        evidenceIds.push(m.id)
+      }
+      total += m.importance
+    })
+
+    const value = total > 0 ? Math.min(score / total, 1) : 0.5
+    const evidenceCount = evidenceIds.length
+    const confidence = Math.min(1, 1 - Math.exp(-evidenceCount / 10))
+
+    return {
+      value,
+      confidence,
+      evidenceCount,
+      lastUpdated: Date.now(),
+      topEvidenceIds: evidenceIds.slice(0, 5)
+    }
+  }
+
+  private scoreConsistency(memories: Memory[]): TraitScore {
+    if (memories.length < 3) {
+      return { value: 0.5, confidence: 0, evidenceCount: 0, lastUpdated: Date.now(), topEvidenceIds: [] }
+    }
+
+    // Sort by time
+    const sorted = [...memories].sort((a, b) => a.createdAt - b.createdAt)
+
+    // Measure topic continuity: how often do topics recur?
+    const WINDOW = 30 * 24 * 60 * 60 * 1000 // 30 days
+    let continuityScore = 0
+    let comparisons = 0
+
+    for (let i = 1; i < sorted.length; i++) {
+      const prev = sorted[i - 1]
+      const curr = sorted[i]
+      const timeDiff = curr.createdAt - prev.createdAt
+
+      if (timeDiff < WINDOW) {
+        const prevWords = new Set(prev.content.toLowerCase().split(/\s+/))
+        const currWords = new Set(curr.content.toLowerCase().split(/\s+/))
+        const intersection = [...prevWords].filter(w => currWords.has(w)).length
+        const union = new Set([...prevWords, ...currWords]).size
+        const jaccard = union > 0 ? intersection / union : 0
+        continuityScore += jaccard
+        comparisons++
+      }
+    }
+
+    const value = comparisons > 0 ? Math.min(continuityScore / comparisons * 3, 1) : 0.5
+    const confidence = Math.min(1, 1 - Math.exp(-memories.length / 20))
+
+    return {
+      value,
+      confidence,
+      evidenceCount: memories.length,
+      lastUpdated: Date.now(),
+      topEvidenceIds: sorted.slice(-5).map(m => m.id)
+    }
+  }
+
+  inferMotivationDrivers(memories: Memory[]): MotivationDriver[] {
+    const themeScores: Record<string, { score: number; ids: string[] }> = {}
+
+    Object.entries(MOTIVATION_THEMES).forEach(([theme, keywords]) => {
+      themeScores[theme] = { score: 0, ids: [] }
+    })
+
+    memories.forEach(m => {
+      const text = m.content.toLowerCase()
+      Object.entries(MOTIVATION_THEMES).forEach(([theme, keywords]) => {
+        let matches = 0
+        keywords.forEach(kw => { if (text.includes(kw)) matches++ })
+        if (matches > 0) {
+          themeScores[theme].score += (matches / keywords.length) * m.importance
+          themeScores[theme].ids.push(m.id)
+        }
+      })
+    })
+
+    const maxScore = Math.max(...Object.values(themeScores).map(v => v.score), 0.01)
+
+    return Object.entries(themeScores)
+      .filter(([, v]) => v.score > 0)
+      .map(([theme, v]) => ({
+        id: uuid(),
+        label: theme,
+        description: this.describeMotivation(theme),
+        strength: v.score / maxScore,
+        evidenceIds: v.ids.slice(0, 5)
+      }))
+      .sort((a, b) => b.strength - a.strength)
+      .slice(0, 6)
+  }
+
+  private describeMotivation(theme: string): string {
+    const descriptions: Record<string, string> = {
+      'Building Systems': 'Driven by a desire to create efficient, scalable systems that outlast individual effort.',
+      'Creating Impact': 'Motivated by solving real problems and creating meaningful value for others.',
+      'Financial Freedom': 'Pursuing financial independence as a foundation for other goals.',
+      'Recognition': 'Energized by building a public presence and being known for work.',
+      'Mastery': 'Deeply motivated by becoming exceptionally skilled in chosen domains.',
+      'Autonomy': 'Values control over time, decisions, and direction above almost everything.',
+      'Connection': 'Energized by building meaningful relationships and community.',
+      'Growth': 'Driven by continuous self-improvement and reaching the next level.'
+    }
+    return descriptions[theme] || `Motivated by ${theme.toLowerCase()}.`
+  }
+}

@@ -1,0 +1,493 @@
+import { useEffect, useState, useMemo } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Search, Plus, Zap, Calendar, X } from 'lucide-react'
+import { Input } from '@components/ui/Input'
+import Button from '@components/ui/Button'
+import Modal from '@components/ui/Modal'
+import MemoryCard from '@components/memory/MemoryCard'
+import MemoryForm from '@components/memory/MemoryForm'
+import { useMemoryStore } from '@store/memoryStore'
+import type { MemoryType, TimelineEntry } from '../../../../shared/types'
+import { MEMORY_TYPES } from '../../../../shared/constants'
+
+const ALL_TYPES = ['all', ...MEMORY_TYPES] as const
+
+const TYPE_COLORS: Record<string, string> = {
+  milestone: '#a78bfa',
+  shift:     '#fb923c',
+  habit:     '#4ade80',
+  project:   '#60a5fa',
+  belief:    '#facc15',
+  growth:    '#34d399'
+}
+
+// ─── Timeline dot component with pulse ──────────────────────────────────────
+
+function TimelineDot({ color, index }: { color: string; index: number }) {
+  return (
+    <div className="relative flex-shrink-0">
+      {/* Pulse ring */}
+      <motion.div
+        className="absolute rounded-full"
+        style={{
+          width: 10, height: 10, top: 2, left: 0,
+          backgroundColor: color,
+          opacity: 0.25
+        }}
+        animate={{ scale: [1, 1.8, 1], opacity: [0.25, 0, 0.25] }}
+        transition={{
+          duration: 2.8,
+          repeat: Infinity,
+          delay: (index % 5) * 0.5,
+          ease: 'easeOut'
+        }}
+      />
+      {/* Core dot */}
+      <div
+        className="w-2.5 h-2.5 rounded-full mt-1 relative z-10"
+        style={{ backgroundColor: color }}
+      />
+    </div>
+  )
+}
+
+// ─── Timeline entry card ─────────────────────────────────────────────────────
+
+function TimelineEntryCard({ entry, index }: { entry: TimelineEntry; index: number }) {
+  const color = TYPE_COLORS[entry.type] ?? '#6b7280'
+  const significance = Math.round(entry.significance * 100)
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.05, ease: [0.16, 1, 0.3, 1] }}
+      className="flex gap-4"
+    >
+      <div className="flex flex-col items-center">
+        <TimelineDot color={color} index={index} />
+        <div className="w-px flex-1 mt-1" style={{ backgroundColor: `${color}22` }} />
+      </div>
+      <motion.div
+        className="pb-5 flex-1 min-w-0 group"
+        whileHover={{ x: 2 }}
+        transition={{ duration: 0.15 }}
+      >
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <span className="text-[11px] font-mono text-white/32">{entry.period}</span>
+          <span
+            className="text-[10px] px-1.5 py-0.5 rounded font-medium flex-shrink-0"
+            style={{ backgroundColor: `${color}1a`, color }}
+          >
+            {entry.type}
+          </span>
+        </div>
+        <p className="text-[13px] text-white/72 font-medium mb-1">{entry.title}</p>
+        <p className="text-[12px] text-white/40 leading-relaxed">{entry.description}</p>
+        <div className="mt-2.5 flex items-center gap-2.5">
+          <div className="h-[3px] w-20 rounded-full bg-white/[0.05] overflow-hidden">
+            <motion.div
+              className="h-full rounded-full"
+              style={{ backgroundColor: color }}
+              initial={{ width: 0 }}
+              animate={{ width: `${significance}%` }}
+              transition={{ duration: 0.7, delay: index * 0.04 + 0.2, ease: [0.16, 1, 0.3, 1] }}
+            />
+          </div>
+          <span className="text-[11px] text-white/28">{significance}% significance</span>
+          {entry.evidenceIds.length > 0 && (
+            <span className="text-[11px] text-white/22">{entry.evidenceIds.length} evidence</span>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+// ─── Sliding tab indicator ────────────────────────────────────────────────────
+
+function TabSwitcher({
+  active,
+  onChange
+}: {
+  active: 'memories' | 'timeline'
+  onChange: (t: 'memories' | 'timeline') => void
+}) {
+  const tabs = [
+    { id: 'memories' as const, label: 'Memories' },
+    { id: 'timeline' as const, label: 'Timeline' }
+  ]
+
+  return (
+    <div className="flex rounded-lg overflow-hidden border border-white/[0.06] mb-3 relative p-0.5 bg-white/[0.02]">
+      {/* Sliding pill */}
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={active}
+          layoutId="tab-pill"
+          className="absolute inset-0.5 rounded-md bg-white/[0.09]"
+          style={{
+            width: '50%',
+            left: active === 'memories' ? '2px' : '50%'
+          }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        />
+      </AnimatePresence>
+
+      {tabs.map(tab => (
+        <button
+          key={tab.id}
+          onClick={() => onChange(tab.id)}
+          className={`
+            relative z-10 flex-1 py-1.5 text-[11.5px] font-medium transition-colors duration-150
+            ${active === tab.id ? 'text-white/78' : 'text-white/30 hover:text-white/52'}
+          `}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default function MemoryTimeline() {
+  const { memories, isLoading, loadMemories, searchMemories } = useMemoryStore()
+  const [searchQuery, setSearchQuery]   = useState('')
+  const [activeType, setActiveType]     = useState<string>('all')
+  const [searchResults, setSearchResults] = useState<typeof memories | null>(null)
+  const [searching, setSearching]       = useState(false)
+  const [addOpen, setAddOpen]           = useState(false)
+  const [sortBy, setSortBy]             = useState<'date' | 'importance'>('date')
+  const [activeTab, setActiveTab]       = useState<'memories' | 'timeline'>('memories')
+  const [timelineEntries, setTimelineEntries] = useState<TimelineEntry[]>([])
+  const [timelineLoading, setTimelineLoading] = useState(false)
+  const [autoGenerating, setAutoGenerating]   = useState(false)
+
+  useEffect(() => { loadMemories({ limit: 500 }) }, [])
+
+  useEffect(() => {
+    if (activeTab === 'timeline' && timelineEntries.length === 0) loadTimeline()
+  }, [activeTab])
+
+  const loadTimeline = async () => {
+    setTimelineLoading(true)
+    try {
+      const entries = await window.api.timeline.list()
+      setTimelineEntries(entries)
+    } finally {
+      setTimelineLoading(false)
+    }
+  }
+
+  const handleAutoGenerate = async () => {
+    setAutoGenerating(true)
+    try {
+      const entries = await window.api.timeline.autoGenerate()
+      setTimelineEntries(entries)
+    } finally {
+      setAutoGenerating(false)
+    }
+  }
+
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) { setSearchResults(null); return }
+    setSearching(true)
+    try {
+      const results = await searchMemories(searchQuery)
+      setSearchResults(results)
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!searchQuery.trim()) setSearchResults(null)
+  }, [searchQuery])
+
+  const displayed = useMemo(() => {
+    const base = searchResults ?? memories
+    let filtered = base
+    if (activeType !== 'all') filtered = filtered.filter(m => m.type === activeType)
+    if (sortBy === 'importance') filtered = [...filtered].sort((a, b) => b.importance - a.importance)
+    return filtered
+  }, [searchResults, memories, activeType, sortBy])
+
+  const groupedTimeline = useMemo(() => {
+    const years: Record<string, TimelineEntry[]> = {}
+    timelineEntries.forEach(e => {
+      const year = e.period.split('-')[0]
+      if (!years[year]) years[year] = []
+      years[year].push(e)
+    })
+    return Object.entries(years).sort((a, b) => b[0].localeCompare(a[0]))
+  }, [timelineEntries])
+
+  return (
+    <div className="flex h-full">
+      {/* Sidebar */}
+      <div className="w-48 flex-shrink-0 border-r border-white/[0.04] p-3 space-y-0.5 overflow-y-auto scrollbar-none bg-white/[0.008]">
+        <TabSwitcher active={activeTab} onChange={setActiveTab} />
+
+        {activeTab === 'memories' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-0.5"
+          >
+            <p className="text-[10px] text-white/25 font-semibold uppercase tracking-widest px-2 pt-1 pb-2">
+              Filter by type
+            </p>
+            {ALL_TYPES.map(t => (
+              <motion.button
+                key={t}
+                onClick={() => setActiveType(t)}
+                whileTap={{ scale: 0.97 }}
+                className={`w-full text-left px-2.5 py-1.5 rounded-md text-[11.5px] transition-all duration-150 relative group ${
+                  activeType === t
+                    ? 'text-white/72'
+                    : 'text-white/28 hover:text-white/52'
+                }`}
+              >
+                {activeType === t && (
+                  <motion.div
+                    layoutId="type-active-bg"
+                    className="absolute inset-0 bg-white/[0.06] rounded-md"
+                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                )}
+                <span className="relative z-10">{t === 'all' ? 'All memories' : t.replace('_', ' ')}</span>
+              </motion.button>
+            ))}
+            <div className="pt-2 mt-1 border-t border-white/[0.04] space-y-0.5">
+              <p className="text-[10px] text-white/25 font-semibold uppercase tracking-widest px-2 pt-1 pb-1.5">Sort</p>
+              {(['date', 'importance'] as const).map(s => (
+                <motion.button
+                  key={s}
+                  onClick={() => setSortBy(s)}
+                  whileTap={{ scale: 0.97 }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-md text-[11.5px] transition-all relative ${
+                    sortBy === s ? 'text-white/72' : 'text-white/28 hover:text-white/52'
+                  }`}
+                >
+                  {sortBy === s && (
+                    <motion.div
+                      layoutId="sort-active-bg"
+                      className="absolute inset-0 bg-white/[0.06] rounded-md"
+                      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    />
+                  )}
+                  <span className="relative z-10">By {s}</span>
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'timeline' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-2 px-2 pt-1"
+          >
+            <p className="text-[10px] text-white/25 font-semibold uppercase tracking-widest pb-1">Legend</p>
+            {Object.entries(TYPE_COLORS).map(([type, color]) => (
+              <div key={type} className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+                <span className="text-[11px] text-white/30">{type}</span>
+              </div>
+            ))}
+            <p className="text-[11px] text-white/22 pt-1">{timelineEntries.length} entries</p>
+          </motion.div>
+        )}
+      </div>
+
+      {/* Main content */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <AnimatePresence mode="wait">
+          {activeTab === 'memories' ? (
+            <motion.div
+              key="memories"
+              initial={{ opacity: 0, x: 8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -8 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col h-full"
+            >
+              {/* Search bar */}
+              <div className="p-4 border-b border-white/[0.04] flex items-center gap-2">
+                <div className="flex-1">
+                  <Input
+                    placeholder="Semantic search across memories…"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                    icon={<Search size={13} />}
+                  />
+                </div>
+                <Button variant="secondary" size="sm" onClick={handleSearch} loading={searching}>
+                  Search
+                </Button>
+                <Button variant="primary" size="sm" icon={<Plus size={13} />} onClick={() => setAddOpen(true)}>
+                  Add
+                </Button>
+              </div>
+
+              {/* Stats bar */}
+              <div className="px-4 py-2 border-b border-white/[0.04] flex items-center gap-2">
+                <motion.span
+                  key={displayed.length}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="text-[11.5px] text-white/30"
+                >
+                  {displayed.length} memor{displayed.length !== 1 ? 'ies' : 'y'}
+                  {searchResults && ` matching "${searchQuery}"`}
+                </motion.span>
+                <AnimatePresence>
+                  {searchResults && (
+                    <motion.button
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      onClick={() => { setSearchResults(null); setSearchQuery('') }}
+                      className="flex items-center gap-1 text-[11px] text-white/30 hover:text-white/55 transition-colors px-1.5 py-0.5 rounded border border-white/[0.05] hover:border-white/[0.09]"
+                    >
+                      <X size={9} /> Clear
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-2 scrollbar-none">
+                {isLoading ? (
+                  <div className="space-y-2">
+                    {[...Array(4)].map((_, i) => (
+                      <motion.div
+                        key={i}
+                        className="h-20 rounded-xl bg-white/[0.02] border border-white/[0.04]"
+                        animate={{ opacity: [0.4, 0.7, 0.4] }}
+                        transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.15 }}
+                      />
+                    ))}
+                  </div>
+                ) : displayed.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full py-16 text-center">
+                    <div className="text-white/15 mb-3">
+                      <Search size={28} />
+                    </div>
+                    <p className="text-[13px] text-white/35 mb-1">No memories found</p>
+                    <p className="text-[11px] text-white/20">
+                      {memories.length === 0
+                        ? 'Start adding memories to build your digital twin.'
+                        : 'Try a different search or filter.'}
+                    </p>
+                  </div>
+                ) : (
+                  <AnimatePresence mode="popLayout">
+                    {displayed.map((m, i) => (
+                      <MemoryCard key={m.id} memory={m} index={i} />
+                    ))}
+                  </AnimatePresence>
+                )}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="timeline"
+              initial={{ opacity: 0, x: 8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -8 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col h-full"
+            >
+              {/* Timeline toolbar */}
+              <div className="p-4 border-b border-white/[0.04] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Calendar size={13} className="text-white/30" />
+                  <span className="text-[11.5px] text-white/30">
+                    {timelineEntries.length} event{timelineEntries.length !== 1 ? 's' : ''}
+                  </span>
+                </div>
+                <Button variant="primary" size="sm" icon={<Zap size={12} />} onClick={handleAutoGenerate} loading={autoGenerating}>
+                  Auto-Generate
+                </Button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 scrollbar-none">
+                {timelineLoading ? (
+                  <div className="space-y-6">
+                    {[...Array(3)].map((_, i) => (
+                      <div key={i} className="space-y-3">
+                        <motion.div
+                          className="h-3 w-12 bg-white/[0.04] rounded"
+                          animate={{ opacity: [0.4, 0.7, 0.4] }}
+                          transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.2 }}
+                        />
+                        {[...Array(2)].map((_, j) => (
+                          <motion.div
+                            key={j}
+                            className="h-16 bg-white/[0.02] rounded-xl border border-white/[0.04]"
+                            animate={{ opacity: [0.35, 0.6, 0.35] }}
+                            transition={{ duration: 1.5, repeat: Infinity, delay: (i + j) * 0.15 }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                ) : timelineEntries.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full py-16 text-center">
+                    <motion.div
+                      animate={{ rotate: [0, 5, -5, 0], scale: [1, 1.05, 1] }}
+                      transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                      className="text-white/12 mb-4"
+                    >
+                      <Calendar size={32} />
+                    </motion.div>
+                    <p className="text-[13px] text-white/35 mb-1">No timeline events yet</p>
+                    <p className="text-[11px] text-white/22 mb-5 max-w-[220px] leading-relaxed">
+                      Auto-generate detects milestones, habit shifts, and growth moments from your memories.
+                    </p>
+                    <Button variant="primary" size="sm" icon={<Zap size={12} />} onClick={handleAutoGenerate} loading={autoGenerating}>
+                      Auto-Generate
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {groupedTimeline.map(([year, entries], yi) => (
+                      <motion.div
+                        key={year}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, delay: yi * 0.08 }}
+                      >
+                        <h3 className="text-[10px] font-semibold text-white/25 uppercase tracking-widest mb-4 flex items-center gap-3">
+                          <span className="font-mono">{year}</span>
+                          <div className="flex-1 h-px bg-white/[0.05]" />
+                          <span className="font-normal">{entries.length} event{entries.length !== 1 ? 's' : ''}</span>
+                        </h3>
+                        <div>
+                          {entries.map((entry, i) => (
+                            <TimelineEntryCard key={entry.id} entry={entry} index={i} />
+                          ))}
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Memory" width="md">
+        <MemoryForm onSaved={() => { setAddOpen(false); loadMemories() }} />
+      </Modal>
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 /**
  * Browser implementation of TwinMindAPI.
  * Mirrors what Electron's IPC handlers do but runs entirely in the browser.
- * Used when window.api is not injected (i.e. web / Vercel deployment).
+ * Used as a local-only fallback when no Cloudflare Worker URL is configured (dev mode).
  */
 import { initBrowserDb, persistBrowserDb } from './browserDb'
 import { initSchema } from '../../../backend/database/schema'
