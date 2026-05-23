@@ -285,7 +285,7 @@ function PlanSection() {
 // ── Main component ────────────────────────────────────────────────────────────
 export default function Settings() {
   const { profile, recompute, isRecomputing } = useTwinStore()
-  const { memories } = useMemoryStore()
+  const { memories, loadMemories } = useMemoryStore()
   const { restart: restartTutorial } = useTutorialStore()
   const toast = useToast()
   const s = useSettingsStore()
@@ -378,6 +378,8 @@ export default function Settings() {
       if (failed > 0) toast.warning(`Imported ${count} memories (${failed} skipped)`)
       else            toast.success(`Imported ${count} ${count === 1 ? 'memory' : 'memories'} ✓`)
 
+      // Refresh the memory store so all pages see the imported memories immediately
+      await loadMemories()
       // Rebuild twin profile from the merged memory set
       recompute().catch(() => {})
       setTimeout(() => { setImportDone(false); setImportCount(0) }, 4000)
