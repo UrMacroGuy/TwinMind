@@ -62,7 +62,7 @@ export default function MemoryForm({ onSaved, initialType }: MemoryFormProps) {
         source: 'manual'
       }
       await addMemory(input)
-      await loadMemories()
+      try { await loadMemories() } catch { /* non-critical — memory was already saved */ }
       if (settings.recomputeOnSave) recompute()
       setSaved(true)
       toast.success('Memory saved')
