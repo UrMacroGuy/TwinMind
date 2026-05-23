@@ -178,18 +178,23 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
       cf(`/api/graph?session_id=${sid}`),
     ])
 
-    // Load memories
+    // Load memories — use the CF row id directly so we never re-duplicate on reload
     if (remoteMems.status === 'fulfilled' && Array.isArray(remoteMems.value)) {
       for (const row of remoteMems.value as MemRow[]) {
-        const existing = db.prepare('SELECT id FROM memories WHERE id=?').get(row.id)
-        if (!existing) {
-          const m = rowToMemory(row)
-          memRepo.create({
-            content: m.content, type: m.type, importance: m.importance,
-            emotionScore: m.emotionScore, tags: m.tags, source: m.source,
-            linkedMemoryIds: m.linkedMemoryIds, metadata: m.metadata,
-          } as CreateMemoryInput)
-        }
+        try {
+          db.prepare(`
+            INSERT OR IGNORE INTO memories
+              (id, content, type, importance, emotion_score, confidence,
+               tags, source, linked_memory_ids, metadata, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+          `).run(
+            row.id, row.content ?? '', row.type ?? 'note',
+            row.importance ?? 0.5, row.emotion_score ?? 0, row.confidence ?? 1.0,
+            row.tags ?? '[]', row.source ?? 'manual',
+            row.linked_memory_ids ?? '[]', row.metadata ?? '{}',
+            row.created_at ?? Date.now(), row.updated_at ?? Date.now()
+          )
+        } catch { /* skip rows that fail (e.g. schema mismatch) */ }
       }
     }
 
@@ -273,17 +278,16 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
   // Warm inference
   try { await inferenceEngine.recompute() } catch { /**/ }
 
-  // ── Helper: write to both local sql.js AND Cloudflare ────────────────────
-  async function syncMemory(m: Memory): Promise<void> {
-    const row = memoryToRow(sid, m as unknown as CreateMemoryInput & { id: string })
-    row.id = m.id
-    row.emotion_score = m.emotionScore
-    row.linked_memory_ids = JSON.stringify(m.linkedMemoryIds)
-    row.tags = JSON.stringify(m.tags)
-    await cf('/api/memories', {
-      method: 'POST',
-      body: JSON.stringify(row)
-    }).catch(e => console.warn('[CF sync memory]', e))
+  // ── Helper: fire-and-forget sync to Cloudflare D1 ────────────────────────
+  // Never awaited by callers — CF errors must NOT surface as "Failed to save"
+  function syncMemory(m: Memory): Promise<void> {
+    return Promise.resolve().then(() => {
+      const row = memoryToRow(sid, m as unknown as CreateMemoryInput & { id: string })
+      return cf('/api/memories', {
+        method: 'POST',
+        body: JSON.stringify(row)
+      })
+    }).catch(e => console.warn('[CF sync memory]', e)).then(() => undefined)
   }
 
   async function kvGet<T>(key: string): Promise<T | null> {
@@ -311,7 +315,7 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         }
         const m = memRepo.create(enriched)
         persistBrowserDb()
-        await syncMemory(m)
+        syncMemory(m)  // fire-and-forget — CF errors must not fail the local save
         inferenceEngine.recompute().catch(() => {})
         return m
       },

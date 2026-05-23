@@ -118,5 +118,7 @@ export function getBrowserDb(): SqlDatabase {
 }
 
 export function persistBrowserDb(): void {
-  if (_rawDb) saveToIDB(_rawDb.export()).catch(() => {})
+  try {
+    if (_rawDb) saveToIDB(_rawDb.export()).catch(() => {})
+  } catch { /* ignore export errors so callers never throw */ }
 }
