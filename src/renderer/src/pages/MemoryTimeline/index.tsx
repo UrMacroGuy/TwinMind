@@ -1,12 +1,13 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Search, Plus, Zap, Calendar, X, TrendingUp, Flame, BookOpen } from 'lucide-react'
+import { Search, Plus, Zap, Calendar, X, TrendingUp, Flame, BookOpen, Download, Upload } from 'lucide-react'
 import { Input } from '@components/ui/Input'
 import Button from '@components/ui/Button'
 import Modal from '@components/ui/Modal'
 import MemoryCard from '@components/memory/MemoryCard'
 import MemoryForm from '@components/memory/MemoryForm'
 import { useMemoryStore } from '@store/memoryStore'
+import { useToastStore } from '@store/toastStore'
 import type { Memory, MemoryType, TimelineEntry } from '../../../../shared/types'
 import { MEMORY_TYPES } from '../../../../shared/constants'
 
@@ -181,6 +182,7 @@ function MemoryStatsBar({ memories }: { memories: Memory[] }) {
 
 export default function MemoryTimeline() {
   const { memories, isLoading, loadMemories, searchMemories } = useMemoryStore()
+  const { addToast } = useToastStore()
   const [searchQuery, setSearchQuery]   = useState('')
   const [activeType, setActiveType]     = useState<string>('all')
   const [searchResults, setSearchResults] = useState<typeof memories | null>(null)
@@ -191,6 +193,69 @@ export default function MemoryTimeline() {
   const [timelineEntries, setTimelineEntries] = useState<TimelineEntry[]>([])
   const [timelineLoading, setTimelineLoading] = useState(false)
   const [autoGenerating, setAutoGenerating]   = useState(false)
+  const [importing, setImporting]             = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // ── Export: download all memories as JSON ───────────────────────────────────
+  const handleExport = async () => {
+    try {
+      const all = await window.api.memory.list({})
+      const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' })
+      const url  = URL.createObjectURL(blob)
+      const a    = document.createElement('a')
+      a.href     = url
+      a.download = `twinmind-memories-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      addToast({ type: 'success', message: `Exported ${all.length} memories` })
+    } catch (e) {
+      addToast({ type: 'error', message: 'Export failed' })
+    }
+  }
+
+  // ── Import: read JSON file and create each memory ───────────────────────────
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''   // reset so same file can be re-selected
+    setImporting(true)
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text)
+      const items: unknown[] = Array.isArray(parsed) ? parsed : [parsed]
+
+      let created = 0
+      let failed  = 0
+      for (const item of items) {
+        const m = item as Record<string, unknown>
+        if (!m.content || typeof m.content !== 'string') { failed++; continue }
+        try {
+          await window.api.memory.create({
+            content:      m.content,
+            type:         (m.type as MemoryType) ?? 'note',
+            importance:   typeof m.importance === 'number' ? m.importance : undefined,
+            emotionScore: typeof m.emotionScore === 'number' ? m.emotionScore : undefined,
+            tags:         Array.isArray(m.tags) ? m.tags : [],
+            source:       typeof m.source === 'string' ? m.source : 'import',
+            metadata:     (m.metadata as Record<string, unknown>) ?? {},
+          })
+          created++
+        } catch { failed++ }
+      }
+
+      await loadMemories({ limit: 500 })
+      addToast({
+        type: created > 0 ? 'success' : 'error',
+        message: failed > 0
+          ? `Imported ${created} memories (${failed} skipped)`
+          : `Imported ${created} memories`
+      })
+    } catch {
+      addToast({ type: 'error', message: 'Invalid JSON file' })
+    } finally {
+      setImporting(false)
+    }
+  }
 
   useEffect(() => { loadMemories({ limit: 500 }) }, [])
 
@@ -375,6 +440,15 @@ export default function MemoryTimeline() {
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-col h-full"
             >
+              {/* Hidden file input for import */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={handleImportFile}
+              />
+
               {/* Search bar */}
               <div className="p-3 border-b border-white/[0.04] flex items-center gap-2">
                 <div className="flex-1 min-w-0">
@@ -389,6 +463,31 @@ export default function MemoryTimeline() {
                 <Button variant="secondary" size="sm" onClick={handleSearch} loading={searching}>
                   Search
                 </Button>
+                {/* Export */}
+                <motion.button
+                  onClick={handleExport}
+                  whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }}
+                  title="Export memories as JSON"
+                  className="flex-shrink-0 p-1.5 rounded-lg border border-white/[0.07] text-white/30 hover:text-white/60 hover:border-white/[0.12] transition-all"
+                >
+                  <Download size={13} />
+                </motion.button>
+                {/* Import */}
+                <motion.button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={importing}
+                  whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }}
+                  title="Import memories from JSON"
+                  className="flex-shrink-0 p-1.5 rounded-lg border border-white/[0.07] text-white/30 hover:text-white/60 hover:border-white/[0.12] transition-all disabled:opacity-40"
+                >
+                  {importing ? (
+                    <motion.div animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}>
+                      <Upload size={13} />
+                    </motion.div>
+                  ) : (
+                    <Upload size={13} />
+                  )}
+                </motion.button>
                 <Button variant="primary" size="sm" icon={<Plus size={13} />} onClick={() => setAddOpen(true)}>
                   <span className="hidden sm:inline">Add</span>
                 </Button>
