@@ -30,10 +30,10 @@ export default function BottomNav() {
         className="
           md:hidden fixed bottom-0 left-0 right-0 z-50
           flex items-stretch
-          bg-black/95 border-t border-white/[0.08]
+          border-t border-white/[0.08]
           backdrop-blur-xl
         "
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)', backgroundColor: 'var(--bg-base)' }}
       >
         {/* Left two tabs */}
         {NAV.slice(0, 2).map(({ path, icon: Icon, label }) => {

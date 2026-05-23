@@ -1039,14 +1039,16 @@ export default function Dashboard() {
     loadPatterns()
   }, [])
 
-  // Wait for BOTH the twin profile AND memories to finish loading before deciding
-  // which view to show — prevents a blank flash when twin loads before memories.
-  if (isLoading || memoriesLoading || !profile) return <SkeletonDashboard />
+  // Wait for both stores to finish their initial load
+  if (isLoading || memoriesLoading) return <SkeletonDashboard />
 
-  // No memories yet → guide the user to add their first one
-  if (memories.length === 0) {
-    return <OnboardingState memoryCount={0} />
-  }
+  // No memories yet → always show onboarding, even if profile is null.
+  // (profile is null precisely because there are no memories to compute from —
+  //  keeping !profile before this check would show the skeleton forever.)
+  if (memories.length === 0) return <OnboardingState memoryCount={0} />
+
+  // Profile should exist now that there are memories; if still missing, keep loading
+  if (!profile) return <SkeletonDashboard />
 
   return (
     <div className="h-full flex flex-col overflow-hidden">

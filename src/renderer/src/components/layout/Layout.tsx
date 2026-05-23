@@ -40,7 +40,7 @@ export default function Layout() {
   }, [navigate])
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-black relative">
+    <div className="flex h-screen w-screen overflow-hidden relative" style={{ backgroundColor: 'var(--bg-base)' }}>
       {/* Sidebar — desktop only */}
       <div className="hidden md:flex">
         <Sidebar />

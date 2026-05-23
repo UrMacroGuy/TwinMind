@@ -83,7 +83,7 @@ export default function TopBar() {
 
   return (
     <>
-      <header className="relative h-[48px] flex items-center justify-between px-4 md:px-5 flex-shrink-0 drag-region overflow-hidden bg-black">
+      <header className="relative h-[48px] flex items-center justify-between px-4 md:px-5 flex-shrink-0 drag-region overflow-hidden" style={{ backgroundColor: 'var(--bg-base)' }}>
         {/* Bottom hairline */}
         <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'rgba(255,255,255,0.07)' }} />
 

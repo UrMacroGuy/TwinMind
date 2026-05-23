@@ -18,11 +18,26 @@ import HowItWorks from '@pages/HowItWorks'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
+import { useSettingsStore } from '@store/settingsStore'
+
+// Maps themeMode → --bg-base value
+const THEME_COLORS: Record<string, string> = {
+  dark:   '#080808',  // slightly warm off-black
+  darker: '#050505',  // near-black
+  oled:   '#000000',  // true black (best for OLED displays)
+}
 
 export default function App() {
   const setReady    = useAppStore(s => s.setReady)
   const loadProfile = useTwinStore(s => s.loadProfile)
   const syncLicense = useLicenseStore(s => s.syncFromFile)
+  const themeMode   = useSettingsStore(s => s.themeMode)
+
+  // Apply theme immediately on mount and whenever the user changes it
+  useEffect(() => {
+    const color = THEME_COLORS[themeMode] ?? '#080808'
+    document.documentElement.style.setProperty('--bg-base', color)
+  }, [themeMode])
 
   useEffect(() => {
     Promise.all([syncLicense(), loadProfile()]).finally(() => setReady(true))
