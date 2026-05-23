@@ -10,6 +10,13 @@
  * • Writes go to BOTH local sql.js AND the Cloudflare Worker so they stay in sync.
  * • Memories survive browser clearing, page reloads, and work across devices.
  *
+ * RESILIENCE
+ * ─────────────────────────────────────────────────────────────────────────────
+ * • If sql.js / WebAssembly is unavailable, the API falls back to pure CF D1 mode:
+ *   - memory.create / list work via direct Worker calls + an in-memory cache
+ *   - Inference features (twin profile, blind spots, etc.) return safe defaults
+ * • The function never throws — window.api is always set.
+ *
  * SETUP (free, ~5 min)
  * ─────────────────────────────────────────────────────────────────────────────
  * 1. npm install -g wrangler
@@ -48,15 +55,11 @@ import type {
 import type { TwinMindAPI } from '../../../preload/index'
 
 // ── Session ID ────────────────────────────────────────────────────────────────
-// If a Clerk userId is provided (cross-device auth), it is used as the session_id
-// so the user's data follows them to any device. Otherwise falls back to a
-// persistent UUID stored in localStorage (anonymous, single-device).
 
 let _resolvedSessionId: string | null = null
 
 function resolveSessionId(userId?: string): string {
   if (userId) {
-    // Clerk user — stable across devices
     _resolvedSessionId = userId
     return userId
   }
@@ -119,20 +122,39 @@ function rowToMemory(r: MemRow): Memory {
   }
 }
 
-function memoryToRow(sid: string, m: CreateMemoryInput & { id?: string }): Record<string, unknown> {
+function memoryToRow(sid: string, m: Memory): Record<string, unknown> {
   const now = Date.now()
   return {
-    id: m.id ?? uuid(), session_id: sid,
+    id: m.id, session_id: sid,
     content: m.content, type: m.type,
     importance: m.importance ?? 0.5,
-    emotion_score: (m as Memory).emotionScore ?? 0,
-    confidence: (m as Memory).confidence ?? 1.0,
-    tags: JSON.stringify((m as Memory).tags ?? []),
-    source: (m as Memory).source ?? 'manual',
-    linked_memory_ids: JSON.stringify((m as Memory).linkedMemoryIds ?? []),
-    metadata: JSON.stringify((m as Memory).metadata ?? {}),
-    created_at: (m as Memory).createdAt ?? now,
+    emotion_score: m.emotionScore ?? 0,
+    confidence: m.confidence ?? 1.0,
+    tags: JSON.stringify(m.tags ?? []),
+    source: m.source ?? 'manual',
+    linked_memory_ids: JSON.stringify(m.linkedMemoryIds ?? []),
+    metadata: JSON.stringify(m.metadata ?? {}),
+    created_at: m.createdAt ?? now,
     updated_at: now,
+  }
+}
+
+/** Build a Memory object from a CreateMemoryInput without needing sql.js */
+function buildMemory(input: CreateMemoryInput): Memory {
+  const now = Date.now()
+  return {
+    id: uuid(),
+    content: input.content,
+    type: input.type,
+    importance: input.importance ?? 0.5,
+    emotionScore: (input as Memory).emotionScore ?? 0,
+    confidence: 1.0,
+    tags: input.tags ?? [],
+    source: input.source ?? 'manual',
+    linkedMemoryIds: [],
+    metadata: input.metadata ?? {},
+    createdAt: now,
+    updatedAt: now,
   }
 }
 
@@ -140,16 +162,9 @@ function memoryToRow(sid: string, m: CreateMemoryInput & { id?: string }): Recor
 
 export async function buildCloudflareApi(workerUrl: string, userId?: string): Promise<TwinMindAPI> {
   const sid = resolveSessionId(userId)
+  const cf = (path: string, opts?: RequestInit) => cfFetch(workerUrl, path, opts)
 
-  // 1. Init local sql.js as inference cache (same as webApi.ts)
-  const db = await initBrowserDb()
-  initSchema(db)
-
-  const memRepo      = new MemoryRepository(db)
-  const twinRepo     = new TwinRepository(db)
-  const timelineRepo = new TimelineRepository(db)
-  const projectRepo  = new ProjectRepository(db)
-
+  // ── Always-available services (no sql.js dependency) ─────────────────────
   const contentAnalyzer = new ContentAnalyzer()
   const aiAnalyzer      = new AIAnalyzer()
 
@@ -157,17 +172,51 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
   const webStoredKey = envKey || (localStorage.getItem(NVIDIA_API_KEY_STORAGE_KEY) ?? '')
   if (webStoredKey) aiAnalyzer.configure(webStoredKey)
 
-  const inferenceEngine   = new InferenceEngine(memRepo, twinRepo, projectRepo, aiAnalyzer)
-  const blindSpotDetector = new BlindSpotDetector()
-  const timelineService   = new TimelineService(timelineRepo)
-  const goalAnalyzer      = new GoalAnalyzer()
-  const digestService     = new DigestService()
-  const graphBuilder      = new GraphBuilder(db)
-  const twinAgent         = new TwinAgent(inferenceEngine.embeddingService)
-  if (webStoredKey) twinAgent.setNvidiaConfig({ apiKey: webStoredKey, enabled: true })
+  // ── In-memory fallback store (used when sql.js is unavailable) ────────────
+  // Populated from CF bootstrap so list() still works without sql.js
+  const cfMemCache: Memory[] = []
 
-  // 2. Bootstrap: pull all data from Cloudflare into local sql.js
-  const cf = (path: string, opts?: RequestInit) => cfFetch(workerUrl, path, opts)
+  // ── sql.js-dependent resources (optional — app works without them) ────────
+  let sqlJsReady = false
+  let db:           Awaited<ReturnType<typeof initBrowserDb>> | null = null
+  let memRepo:      MemoryRepository  | null = null
+  let twinRepo:     TwinRepository    | null = null
+  let timelineRepo: TimelineRepository| null = null
+  let projectRepo:  ProjectRepository | null = null
+  let inferenceEngine:   InferenceEngine   | null = null
+  let blindSpotDetector: BlindSpotDetector | null = null
+  let timelineService:   TimelineService   | null = null
+  let goalAnalyzer:      GoalAnalyzer      | null = null
+  let digestService:     DigestService     | null = null
+  let graphBuilder:      GraphBuilder      | null = null
+  let twinAgent:         TwinAgent         | null = null
+
+  try {
+    const localDb = await initBrowserDb()
+    initSchema(localDb)
+    db = localDb
+
+    memRepo      = new MemoryRepository(db)
+    twinRepo     = new TwinRepository(db)
+    timelineRepo = new TimelineRepository(db)
+    projectRepo  = new ProjectRepository(db)
+
+    inferenceEngine   = new InferenceEngine(memRepo, twinRepo, projectRepo, aiAnalyzer)
+    blindSpotDetector = new BlindSpotDetector()
+    timelineService   = new TimelineService(timelineRepo)
+    goalAnalyzer      = new GoalAnalyzer()
+    digestService     = new DigestService()
+    graphBuilder      = new GraphBuilder(db)
+    twinAgent         = new TwinAgent(inferenceEngine.embeddingService)
+    if (webStoredKey) twinAgent.setNvidiaConfig({ apiKey: webStoredKey, enabled: true })
+
+    sqlJsReady = true
+    console.info('[TwinMind] Local sql.js initialized')
+  } catch (e) {
+    console.warn('[TwinMind] sql.js/WASM unavailable — running in pure CF D1 mode:', e)
+  }
+
+  // ── Bootstrap: pull data from Cloudflare into local sql.js (if available) ─
 
   try {
     const [remoteMems, remoteProjs, remoteTwin, remoteTl, remoteGraph] = await Promise.allSettled([
@@ -178,93 +227,107 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
       cf(`/api/graph?session_id=${sid}`),
     ])
 
-    // Load memories — use the CF row id directly so we never re-duplicate on reload
+    // Always populate the in-memory cache from CF data
     if (remoteMems.status === 'fulfilled' && Array.isArray(remoteMems.value)) {
       for (const row of remoteMems.value as MemRow[]) {
         try {
-          db.prepare(`
-            INSERT OR IGNORE INTO memories
-              (id, content, type, importance, emotion_score, confidence,
-               tags, source, linked_memory_ids, metadata, created_at, updated_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-          `).run(
-            row.id, row.content ?? '', row.type ?? 'note',
-            row.importance ?? 0.5, row.emotion_score ?? 0, row.confidence ?? 1.0,
-            row.tags ?? '[]', row.source ?? 'manual',
-            row.linked_memory_ids ?? '[]', row.metadata ?? '{}',
-            row.created_at ?? Date.now(), row.updated_at ?? Date.now()
-          )
-        } catch { /* skip rows that fail (e.g. schema mismatch) */ }
+          cfMemCache.push(rowToMemory(row))
+        } catch { /* skip malformed rows */ }
       }
     }
 
-    // Load projects
-    if (remoteProjs.status === 'fulfilled' && Array.isArray(remoteProjs.value)) {
-      for (const p of remoteProjs.value as Record<string, unknown>[]) {
-        const existing = db.prepare('SELECT id FROM projects WHERE id=?').get(p.id as string)
-        if (!existing) {
-          projectRepo.create({
-            name: p.name as string, description: (p.description as string) ?? '',
-            status: p.status as 'active' | 'completed' | 'abandoned',
-            phase: p.phase as string, excitementScore: p.excitement_score as number,
-            tags: JSON.parse(p.tags as string || '[]'),
-          } as CreateProjectInput)
+    // Load into sql.js if available
+    if (sqlJsReady && db && memRepo) {
+      if (remoteMems.status === 'fulfilled' && Array.isArray(remoteMems.value)) {
+        for (const row of remoteMems.value as MemRow[]) {
+          try {
+            db.prepare(`
+              INSERT OR IGNORE INTO memories
+                (id, content, type, importance, emotion_score, confidence,
+                 tags, source, linked_memory_ids, metadata, created_at, updated_at)
+              VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+            `).run(
+              row.id, row.content ?? '', row.type ?? 'note',
+              row.importance ?? 0.5, row.emotion_score ?? 0, row.confidence ?? 1.0,
+              row.tags ?? '[]', row.source ?? 'manual',
+              row.linked_memory_ids ?? '[]', row.metadata ?? '{}',
+              row.created_at ?? Date.now(), row.updated_at ?? Date.now()
+            )
+          } catch { /* skip rows that fail (e.g. schema mismatch) */ }
         }
       }
-    }
 
-    // Load twin profile
-    if (remoteTwin.status === 'fulfilled' && remoteTwin.value && typeof remoteTwin.value === 'object') {
-      const t = remoteTwin.value as Record<string, unknown>
-      const existing = db.prepare('SELECT id FROM twin_profile WHERE id=?').get('default')
-      if (existing && t.evidence_count) {
-        const profile: Partial<TwinProfile> = {
-          personalityTraits: JSON.parse(t.personality_traits as string || '{}'),
-          behaviorPatterns: JSON.parse(t.behavior_patterns as string || '[]'),
-          motivationDrivers: JSON.parse(t.motivation_drivers as string || '[]'),
-          blindSpots: JSON.parse(t.blind_spots as string || '[]'),
-          growthScore: t.growth_score as number ?? 0,
-          evidenceCount: t.evidence_count as number ?? 0,
-          confidence: t.confidence as number ?? 0,
-        }
-        twinRepo.update(profile)
-      }
-    }
-
-    // Load timeline
-    if (remoteTl.status === 'fulfilled' && Array.isArray(remoteTl.value)) {
-      for (const e of remoteTl.value as Record<string, unknown>[]) {
-        const existing = db.prepare('SELECT id FROM timeline_entries WHERE id=?').get(e.id as string)
-        if (!existing) {
-          timelineRepo.create({
-            title: e.title as string, description: e.description as string,
-            period: e.period as string, type: e.type as string,
-            significance: e.significance as number,
-            tags: JSON.parse(e.tags as string || '[]'),
-            evidenceIds: JSON.parse(e.evidence_ids as string || '[]'),
-          } as CreateTimelineInput)
-        }
-      }
-    }
-
-    // Load graph
-    if (remoteGraph.status === 'fulfilled' && remoteGraph.value && typeof remoteGraph.value === 'object') {
-      const g = remoteGraph.value as { nodes?: unknown[]; edges?: unknown[] }
-      if (Array.isArray(g.nodes)) {
-        for (const n of g.nodes as Record<string,unknown>[]) {
-          const exists = db.prepare('SELECT id FROM kg_nodes WHERE id=?').get(n.id as string)
-          if (!exists) {
-            db.prepare('INSERT INTO kg_nodes (id,label,type,weight,metadata,created_at) VALUES (?,?,?,?,?,?)')
-              .run(n.id, n.label, n.type, n.weight ?? 1, n.metadata ?? '{}', n.created_at ?? Date.now())
+      if (remoteProjs.status === 'fulfilled' && Array.isArray(remoteProjs.value) && projectRepo) {
+        for (const p of remoteProjs.value as Record<string, unknown>[]) {
+          const existing = db.prepare('SELECT id FROM projects WHERE id=?').get(p.id as string)
+          if (!existing) {
+            try {
+              projectRepo.create({
+                name: p.name as string, description: (p.description as string) ?? '',
+                status: p.status as 'active' | 'completed' | 'abandoned',
+                phase: p.phase as string, excitementScore: p.excitement_score as number,
+                tags: JSON.parse(p.tags as string || '[]'),
+              } as CreateProjectInput)
+            } catch { /* skip */ }
           }
         }
       }
-      if (Array.isArray(g.edges)) {
-        for (const e of g.edges as Record<string,unknown>[]) {
-          const exists = db.prepare('SELECT id FROM kg_edges WHERE id=?').get(e.id as string)
-          if (!exists) {
-            db.prepare('INSERT INTO kg_edges (id,source_id,target_id,relation,weight) VALUES (?,?,?,?,?)')
-              .run(e.id, e.source_id, e.target_id, e.relation, e.weight ?? 1)
+
+      if (remoteTwin.status === 'fulfilled' && remoteTwin.value && typeof remoteTwin.value === 'object' && twinRepo) {
+        const t = remoteTwin.value as Record<string, unknown>
+        if (t.evidence_count) {
+          const profile: Partial<TwinProfile> = {
+            personalityTraits: JSON.parse(t.personality_traits as string || '{}'),
+            behaviorPatterns: JSON.parse(t.behavior_patterns as string || '[]'),
+            motivationDrivers: JSON.parse(t.motivation_drivers as string || '[]'),
+            blindSpots: JSON.parse(t.blind_spots as string || '[]'),
+            growthScore: t.growth_score as number ?? 0,
+            evidenceCount: t.evidence_count as number ?? 0,
+            confidence: t.confidence as number ?? 0,
+          }
+          try { twinRepo.save(profile as Omit<TwinProfile, 'id'>) } catch { /* skip */ }
+        }
+      }
+
+      if (remoteTl.status === 'fulfilled' && Array.isArray(remoteTl.value) && timelineRepo) {
+        for (const e of remoteTl.value as Record<string, unknown>[]) {
+          try {
+            const existing = db.prepare('SELECT id FROM timeline_entries WHERE id=?').get(e.id as string)
+            if (!existing) {
+              timelineRepo.create({
+                title: e.title as string, description: e.description as string,
+                period: e.period as string, type: e.type as string,
+                significance: e.significance as number,
+                tags: JSON.parse(e.tags as string || '[]'),
+                evidenceIds: JSON.parse(e.evidence_ids as string || '[]'),
+              } as CreateTimelineInput)
+            }
+          } catch { /* skip */ }
+        }
+      }
+
+      if (remoteGraph.status === 'fulfilled' && remoteGraph.value && typeof remoteGraph.value === 'object') {
+        const g = remoteGraph.value as { nodes?: unknown[]; edges?: unknown[] }
+        if (Array.isArray(g.nodes)) {
+          for (const n of g.nodes as Record<string,unknown>[]) {
+            try {
+              const exists = db.prepare('SELECT id FROM kg_nodes WHERE id=?').get(n.id as string)
+              if (!exists) {
+                db.prepare('INSERT INTO kg_nodes (id,label,type,weight,metadata,created_at) VALUES (?,?,?,?,?,?)')
+                  .run(n.id, n.label, n.type, n.weight ?? 1, n.metadata ?? '{}', n.created_at ?? Date.now())
+              }
+            } catch { /* skip */ }
+          }
+        }
+        if (Array.isArray(g.edges)) {
+          for (const e of g.edges as Record<string,unknown>[]) {
+            try {
+              const exists = db.prepare('SELECT id FROM kg_edges WHERE id=?').get(e.id as string)
+              if (!exists) {
+                db.prepare('INSERT INTO kg_edges (id,source_id,target_id,relation,weight) VALUES (?,?,?,?,?)')
+                  .run(e.id, e.source_id, e.target_id, e.relation, e.weight ?? 1)
+              }
+            } catch { /* skip */ }
           }
         }
       }
@@ -275,19 +338,19 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
     console.warn('[TwinMind] CF bootstrap error (will use local fallback):', e)
   }
 
-  // Warm inference
-  try { await inferenceEngine.recompute() } catch { /**/ }
+  // Warm inference (only if sql.js ready)
+  if (sqlJsReady && inferenceEngine) {
+    try { await inferenceEngine.recompute() } catch { /**/ }
+  }
 
   // ── Helper: fire-and-forget sync to Cloudflare D1 ────────────────────────
-  // Never awaited by callers — CF errors must NOT surface as "Failed to save"
   function syncMemory(m: Memory): Promise<void> {
-    return Promise.resolve().then(() => {
-      const row = memoryToRow(sid, m as unknown as CreateMemoryInput & { id: string })
-      return cf('/api/memories', {
+    return Promise.resolve().then(() =>
+      cf('/api/memories', {
         method: 'POST',
-        body: JSON.stringify(row)
+        body: JSON.stringify(memoryToRow(sid, m))
       })
-    }).catch(e => console.warn('[CF sync memory]', e)).then(() => undefined)
+    ).catch(e => console.warn('[CF sync memory]', e)).then(() => undefined)
   }
 
   async function kvGet<T>(key: string): Promise<T | null> {
@@ -313,55 +376,99 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
           emotionScore: contentAnalyzer.analyzeEmotion(input.content),
           importance:   contentAnalyzer.analyzeImportance(input.content, input.type),
         }
-        const m = memRepo.create(enriched)
-        persistBrowserDb()
+
+        let m: Memory
+
+        if (sqlJsReady && memRepo) {
+          try {
+            m = memRepo.create(enriched)
+            persistBrowserDb()
+          } catch (localErr) {
+            // sql.js create failed — build memory manually and add to cache
+            console.warn('[TwinMind] Local DB create failed, using in-memory:', localErr)
+            m = buildMemory(enriched)
+            cfMemCache.unshift(m)
+          }
+        } else {
+          // sql.js not available — build memory manually and add to cache
+          m = buildMemory(enriched)
+          cfMemCache.unshift(m)
+        }
+
         syncMemory(m)  // fire-and-forget — CF errors must not fail the local save
-        inferenceEngine.recompute().catch(() => {})
+        inferenceEngine?.recompute().catch(() => {})
         return m
       },
-      list: async (filter?: MemoryFilter) => memRepo.findAll(filter),
-      search: async (query: string, limit?: number) =>
-        inferenceEngine.embeddingService.search(query, memRepo.findAll(), limit ?? 10),
+
+      list: async (filter?: MemoryFilter) => {
+        if (sqlJsReady && memRepo) {
+          try { return memRepo.findAll(filter) } catch { /* fall through */ }
+        }
+        // Fallback: return memories from CF cache
+        return [...cfMemCache]
+      },
+
+      search: async (query: string, limit?: number) => {
+        if (sqlJsReady && inferenceEngine && memRepo) {
+          return inferenceEngine.embeddingService.search(query, memRepo.findAll(), limit ?? 10)
+        }
+        return []
+      },
+
       update: async (id: string, patch: UpdateMemoryInput) => {
-        const enrichedPatch = patch.content ? {
-          ...patch,
-          emotionScore: contentAnalyzer.analyzeEmotion(patch.content),
-          importance:   contentAnalyzer.analyzeImportance(patch.content, patch.type ?? 'journal'),
-        } : patch
-        const m = memRepo.update(id, enrichedPatch)
-        persistBrowserDb()
-        await cf(`/api/memories/${id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            content: m.content, type: m.type,
-            importance: m.importance, emotion_score: m.emotionScore,
-            tags: JSON.stringify(m.tags), updated_at: m.updatedAt,
-          })
-        }).catch(() => {})
-        return m
+        if (sqlJsReady && memRepo) {
+          const enrichedPatch = patch.content ? {
+            ...patch,
+            emotionScore: contentAnalyzer.analyzeEmotion(patch.content),
+            importance:   contentAnalyzer.analyzeImportance(patch.content, patch.type ?? 'journal'),
+          } : patch
+          const m = memRepo.update(id, enrichedPatch)
+          persistBrowserDb()
+          await cf(`/api/memories/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              content: m.content, type: m.type,
+              importance: m.importance, emotion_score: m.emotionScore,
+              tags: JSON.stringify(m.tags), updated_at: m.updatedAt,
+            })
+          }).catch(() => {})
+          return m
+        }
+        // In-memory fallback
+        const idx = cfMemCache.findIndex(m => m.id === id)
+        if (idx === -1) throw new Error(`Memory ${id} not found`)
+        cfMemCache[idx] = { ...cfMemCache[idx], ...patch, updatedAt: Date.now() }
+        await cf(`/api/memories/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }).catch(() => {})
+        return cfMemCache[idx]
       },
+
       remove: async (id: string) => {
-        memRepo.delete(id)
-        persistBrowserDb()
+        if (sqlJsReady && memRepo) { memRepo.delete(id); persistBrowserDb() }
+        const idx = cfMemCache.findIndex(m => m.id === id)
+        if (idx !== -1) cfMemCache.splice(idx, 1)
         await cf(`/api/memories/${id}`, { method: 'DELETE' }).catch(() => {})
       },
+
       link: async (fromId: string, toId: string) => {
-        memRepo.link(fromId, toId)
-        persistBrowserDb()
+        if (sqlJsReady && memRepo) { memRepo.link(fromId, toId); persistBrowserDb() }
         await cf('/api/memories/link', {
           method: 'POST',
           body: JSON.stringify({ session_id: sid, from_id: fromId, to_id: toId })
         }).catch(() => {})
       },
+
       getIndexerStatus: async () => ({ indexed: 0, total: 0, running: false })
     },
 
     twin: {
-      getProfile: async () => twinRepo.get(),
+      getProfile: async () => {
+        if (sqlJsReady && twinRepo) return twinRepo.get()
+        return null
+      },
       recompute: async () => {
+        if (!sqlJsReady || !inferenceEngine) return null as unknown as TwinProfile
         const profile = await inferenceEngine.recompute()
         persistBrowserDb()
-        // Sync twin profile to Cloudflare
         await cf('/api/twin', {
           method: 'PUT',
           body: JSON.stringify({
@@ -379,35 +486,45 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         return profile
       },
       getInsights: async () => {
+        if (!sqlJsReady || !inferenceEngine || !memRepo) return []
         const profile = await inferenceEngine.recompute()
         return inferenceEngine.generateInsightsAsync(profile, memRepo.findAll())
       },
       refreshInsights: async () => {
+        if (!sqlJsReady || !inferenceEngine || !memRepo) return []
         const profile = await inferenceEngine.recompute()
         return inferenceEngine.generateInsightsAsync(profile, memRepo.findAll())
       },
       getThinkingStyle: async () => null,
-      chat: async (message, history) =>
-        twinAgent.chatWithTwin(message, history, twinRepo.get(), memRepo.findAll())
+      chat: async (message, history) => {
+        if (!sqlJsReady || !twinAgent || !twinRepo || !memRepo) {
+          return 'Your twin is warming up. Please add some memories first and try again.'
+        }
+        return twinAgent.chatWithTwin(message, history, twinRepo.get(), memRepo.findAll())
+      }
     },
 
     inference: {
       simulateFuture: async (scenario) => {
+        if (!sqlJsReady || !twinAgent || !twinRepo || !memRepo) return ''
         const profile  = twinRepo.get()
         const memories = memRepo.findAll()
         return twinAgent.simulateFuture(scenario, profile, memories)
       },
       simulatePast: async (scenario, period) => {
+        if (!sqlJsReady || !twinAgent || !twinRepo || !memRepo) return ''
         const profile  = twinRepo.get()
         const memories = memRepo.findAll()
         return twinAgent.simulatePast(scenario, period, memories, profile)
       },
       debate: async (topic) => {
+        if (!sqlJsReady || !twinAgent || !twinRepo || !memRepo) return ''
         const profile  = twinRepo.get()
         const memories = memRepo.findAll()
         return twinAgent.debate(topic, profile, memories)
       },
       detectBlindSpots: async () => {
+        if (!sqlJsReady || !blindSpotDetector || !memRepo || !projectRepo) return []
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
         return blindSpotDetector.detectBlindSpotsWithAI(memories, projects, aiAnalyzer)
@@ -415,15 +532,28 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
       getPatterns: async () => [],
       configureNvidia: async (config) => {
         aiAnalyzer.configure(config.apiKey)
-        twinAgent.setNvidiaConfig(config)
+        if (twinAgent) twinAgent.setNvidiaConfig(config)
         if (config.apiKey) localStorage.setItem(NVIDIA_API_KEY_STORAGE_KEY, config.apiKey)
         return true
       },
     },
 
     projects: {
-      list: async () => projectRepo.findAll(),
+      list: async () => {
+        if (sqlJsReady && projectRepo) return projectRepo.findAll()
+        try {
+          const rows = await cf(`/api/projects?session_id=${sid}`) as Record<string, unknown>[]
+          return rows.map(p => ({
+            id: p.id as string, name: p.name as string, description: (p.description as string) ?? '',
+            status: p.status as 'active' | 'completed' | 'abandoned', phase: p.phase as string,
+            excitementScore: p.excitement_score as number, phaseHistory: JSON.parse(p.phase_history as string || '[]'),
+            tags: JSON.parse(p.tags as string || '[]'), startedAt: p.started_at as number,
+            updatedAt: p.updated_at as number, endedAt: p.ended_at as number | undefined,
+          }))
+        } catch { return [] }
+      },
       create: async (input: CreateProjectInput) => {
+        if (!sqlJsReady || !projectRepo) throw new Error('Projects require local database')
         const p = projectRepo.create(input)
         persistBrowserDb()
         await cf('/api/projects', {
@@ -438,6 +568,7 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         return p
       },
       update: async (id, patch: UpdateProjectInput) => {
+        if (!sqlJsReady || !projectRepo) throw new Error('Projects require local database')
         const p = projectRepo.update(id, patch)
         persistBrowserDb()
         await cf(`/api/projects/${id}`, {
@@ -453,12 +584,11 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         return p
       },
       remove: async (id) => {
-        projectRepo.delete(id)
-        persistBrowserDb()
+        if (sqlJsReady && projectRepo) { projectRepo.delete(id); persistBrowserDb() }
         await cf(`/api/projects/${id}`, { method: 'DELETE' }).catch(() => {})
       },
       getAnalysis: async () => {
-        const projects = projectRepo.findAll()
+        const projects = sqlJsReady && projectRepo ? projectRepo.findAll() : []
         const abandoned = projects.filter(p => p.status === 'abandoned')
         const completed = projects.filter(p => p.status === 'completed')
         return {
@@ -470,8 +600,12 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
     },
 
     timeline: {
-      list: async () => timelineRepo.findAll(),
+      list: async () => {
+        if (sqlJsReady && timelineRepo) return timelineRepo.findAll()
+        return []
+      },
       create: async (input: CreateTimelineInput) => {
+        if (!sqlJsReady || !timelineRepo) throw new Error('Timeline requires local database')
         const t = timelineRepo.create(input)
         persistBrowserDb()
         await cf('/api/timeline', {
@@ -485,9 +619,12 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         }).catch(() => {})
         return t
       },
-      getGrowthTrend: async (memories) =>
-        timelineService.generateGrowthTrend((memories as Parameters<typeof timelineService.generateGrowthTrend>[0]) || []),
+      getGrowthTrend: async (memories) => {
+        if (!sqlJsReady || !timelineService) return []
+        return timelineService.generateGrowthTrend((memories as Parameters<typeof timelineService.generateGrowthTrend>[0]) || [])
+      },
       autoGenerate: async () => {
+        if (!sqlJsReady || !timelineService || !memRepo || !projectRepo) return []
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
         return timelineService.autoGenerate(memories, projects)
@@ -495,8 +632,12 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
     },
 
     graph: {
-      getData: async () => graphBuilder.readGraph(),
+      getData: async () => {
+        if (sqlJsReady && graphBuilder) return graphBuilder.readGraph()
+        return { nodes: [], edges: [] }
+      },
       addNode: async (node: CreateNodeInput) => {
+        if (!sqlJsReady || !graphBuilder || !memRepo) throw new Error('Graph requires local database')
         const data = graphBuilder.addManualNode(node.label, node.type)
         persistBrowserDb()
         const n = data.nodes.find(n => n.label === node.label && n.type === node.type)!
@@ -511,6 +652,7 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         return n
       },
       addEdge: async (edge: CreateEdgeInput) => {
+        if (!sqlJsReady || !db) throw new Error('Graph requires local database')
         const id = uuid()
         db.prepare(
           'INSERT INTO kg_edges (id,source_id,target_id,relation,weight) VALUES (?,?,?,?,?)'
@@ -526,12 +668,15 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         return { id, sourceId: edge.sourceId, targetId: edge.targetId, relation: edge.relation, weight: edge.weight ?? 1.0 }
       },
       removeNode: async (id) => {
-        graphBuilder.removeNode(id)
-        persistBrowserDb()
+        if (sqlJsReady && graphBuilder) { graphBuilder.removeNode(id); persistBrowserDb() }
         await cf(`/api/graph/nodes/${id}`, { method: 'DELETE' }).catch(() => {})
       },
-      rebuild: async () => graphBuilder.readGraph(),
+      rebuild: async () => {
+        if (sqlJsReady && graphBuilder) return graphBuilder.readGraph()
+        return { nodes: [], edges: [] }
+      },
       autoBuild: async () => {
+        if (!sqlJsReady || !graphBuilder || !memRepo || !projectRepo) return { nodes: [], edges: [] }
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
         const result = graphBuilder.build(memories, projects)
@@ -564,7 +709,10 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
     },
 
     goals: {
-      analyze: async () => goalAnalyzer.analyze(memRepo.findAll()),
+      analyze: async () => {
+        if (sqlJsReady && goalAnalyzer && memRepo) return goalAnalyzer.analyze(memRepo.findAll())
+        return []
+      },
       userList: async () => await kvGet<UserGoal[]>('user_goals') ?? [],
       userCreate: async (input) => {
         const goals = await kvGet<UserGoal[]>('user_goals') ?? []
@@ -609,6 +757,9 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
 
     digest: {
       generate: async () => {
+        if (!sqlJsReady || !digestService || !blindSpotDetector || !memRepo || !projectRepo) {
+          throw new Error('Digest requires local database')
+        }
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
         const digest   = await digestService.generateWithAI(memories, aiAnalyzer)

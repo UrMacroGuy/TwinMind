@@ -33,6 +33,7 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
   },
 
   addMemory: async (input: CreateMemoryInput) => {
+    if (!window.api) throw new Error('App is still loading. Please wait a moment and try again.')
     const memory = await window.api.memory.create(input)
     set(s => ({ memories: [memory, ...s.memories] }))
     return memory

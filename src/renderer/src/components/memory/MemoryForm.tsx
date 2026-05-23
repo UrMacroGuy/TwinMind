@@ -67,9 +67,11 @@ export default function MemoryForm({ onSaved, initialType }: MemoryFormProps) {
       setSaved(true)
       toast.success('Memory saved')
       setTimeout(() => onSaved?.(), 400)
-    } catch {
-      toast.error('Failed to save. Please try again.')
-      setError('Failed to save. Please try again.')
+    } catch (err) {
+      console.error('[TwinMind] Memory save failed:', err)
+      const msg = err instanceof Error ? err.message : 'Failed to save. Please try again.'
+      toast.error(msg)
+      setError(msg)
     } finally {
       setSaving(false)
     }
