@@ -479,8 +479,11 @@ export default function Goals() {
         window.api.goals.analyze(),
         window.api.goals.userList?.() ?? []
       ])
-      setContext(ctx)
-      setUserGoals(goals ?? [])
+      setContext(ctx ?? null)
+      setUserGoals(Array.isArray(goals) ? goals : [])
+    } catch (e) {
+      console.warn('[Goals] loadAll error:', e)
+      // leave context/userGoals at their current values — don't crash
     } finally {
       setLoading(false)
     }

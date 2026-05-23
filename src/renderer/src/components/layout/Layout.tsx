@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion'
 
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
+import BottomNav from './BottomNav'
 import TutorialOverlay from '@components/tutorial/TutorialOverlay'
 import CommandPalette from '@components/palette/CommandPalette'
 import ToastContainer from '@components/ui/ToastContainer'
+import ErrorBoundary from '@components/ui/ErrorBoundary'
 
 const SHORTCUT_ROUTES: Record<string, string> = {
   '1': '/dashboard',
@@ -39,7 +41,10 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-black relative">
-      <Sidebar />
+      {/* Sidebar — desktop only */}
+      <div className="hidden md:flex">
+        <Sidebar />
+      </div>
 
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden relative z-10">
         <TopBar />
@@ -47,21 +52,27 @@ export default function Layout() {
         {/* relative + absolute inset-0 on pages ensures they overlap during
             transitions instead of stacking vertically (which causes black-screen
             when the new page starts below the viewport). */}
+        {/* On mobile leave room for the BottomNav (≈64 px + safe-area) */}
         <main className="flex-1 min-h-0 overflow-hidden relative">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
-              className="absolute inset-0 overflow-hidden"
+              className="absolute inset-x-0 top-0 bottom-16 md:bottom-0 overflow-hidden"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{    opacity: 0, y: -4 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
-              <Outlet />
+              <ErrorBoundary key={location.pathname}>
+                <Outlet />
+              </ErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Bottom nav — mobile only */}
+      <BottomNav />
 
       {/* Global overlays — ordered by z-index (lower = renders first) */}
       <TutorialOverlay />
