@@ -9,6 +9,7 @@ import TutorialOverlay from '@components/tutorial/TutorialOverlay'
 import CommandPalette from '@components/palette/CommandPalette'
 import ToastContainer from '@components/ui/ToastContainer'
 import ErrorBoundary from '@components/ui/ErrorBoundary'
+import { useNotifications } from '@hooks/useNotifications'
 
 const SHORTCUT_ROUTES: Record<string, string> = {
   '1': '/dashboard',
@@ -25,6 +26,8 @@ const SHORTCUT_ROUTES: Record<string, string> = {
 export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
+
+  useNotifications()
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

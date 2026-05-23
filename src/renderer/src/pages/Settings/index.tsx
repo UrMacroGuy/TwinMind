@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Server, Download, Upload, RefreshCw, AlertTriangle, CheckCircle2,
-  Cpu, HardDrive, Shield, Database, Activity, BookOpen,
-  Brain, Sliders, Bell, Eye, Layers, Sparkles, Lock,
-  Palette, Clock, Zap, ChevronRight, Key
+  Download, Upload, RefreshCw, AlertTriangle, CheckCircle2,
+  HardDrive, Shield, Database, Activity, BookOpen,
+  Brain, Bell, Layers, Sparkles,
+  Palette, Zap, ChevronRight, Key
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Input } from '@components/ui/Input'
@@ -22,10 +22,9 @@ import {
   type InsightFrequency,
 } from '@store/settingsStore'
 import { useLicenseStore, PRICES, type BillingPeriod } from '@store/licenseStore'
-// NVIDIA key is stored via safeStorage (Electron) or localStorage (web)
-// — the constant is imported in webApi.ts, not needed here
 import type { MemoryType } from '../../../../shared/types'
-import { MEMORY_TYPES, NVIDIA_API_KEY_STORAGE_KEY } from '../../../../shared/constants'
+import { MEMORY_TYPES } from '../../../../shared/constants'
+import { requestNotificationPermission } from '../../lib/notifications'
 
 // ── Count-up hook ─────────────────────────────────────────────────────────────
 function useCountUp(target: number, duration = 650, delay = 0) {
@@ -292,12 +291,6 @@ export default function Settings() {
   const s = useSettingsStore()
   const navigate = useNavigate()
 
-  // Key input state — only exists while the user is typing, never persisted in renderer
-  const [nvidiaKeyInput,   setNvidiaKeyInput]   = useState('')
-  const [nvidiaKeyVisible, setNvidiaKeyVisible] = useState(false)
-  const [nvidiaSaved,      setNvidiaSaved]      = useState(false)
-  const [nvidiaActive,     setNvidiaActive]     = useState(false)   // from main process
-  const [saved,            setSaved]            = useState(false)
   const [exportDone,       setExportDone]       = useState(false)
   const [importing,        setImporting]        = useState(false)
   const [importDone,       setImportDone]       = useState(false)
@@ -318,47 +311,20 @@ export default function Settings() {
     ? new Date(profile.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     : '—'
 
-  // Query whether a key is already stored (on mount)
-  useEffect(() => {
-    const nv = (window as Window & { nvidiaKey?: { hasKey: () => Promise<{ active: boolean }> } }).nvidiaKey
-    if (nv) {
-      nv.hasKey().then(r => setNvidiaActive(r.active)).catch(() => {})
-    }
-  }, [])
-
-  const saveNvidiaKey = async () => {
-    const trimmed = nvidiaKeyInput.trim()
-    if (!trimmed) return
-    const nv = (window as Window & { nvidiaKey?: { set: (k: string) => Promise<{ success: boolean; active: boolean }> } }).nvidiaKey
-    try {
-      if (nv) {
-        const result = await nv.set(trimmed)
-        setNvidiaActive(result.active)
-        setNvidiaSaved(true)
-        setNvidiaKeyInput('')   // clear input — key is now held only in main process
-        toast.success(result.active ? 'AI key stored securely — engine active' : 'Key saved (encryption unavailable on this OS)')
-      } else {
-        // Web fallback — localStorage only, no safeStorage
-        localStorage.setItem(NVIDIA_API_KEY_STORAGE_KEY, trimmed)
-        setNvidiaActive(trimmed.length > 20)
-        setNvidiaSaved(true)
-        setNvidiaKeyInput('')
-        toast.success('AI key saved')
+  // ── Notification toggle with permission request ─────────────────────────
+  const toggleNotification = async (
+    key: 'notifyOnMilestone' | 'notifyOnBlindSpot' | 'notifyDailyPrompt',
+    current: boolean
+  ) => {
+    if (!current) {
+      // Turning ON — need browser notification permission
+      const granted = await requestNotificationPermission()
+      if (!granted) {
+        toast.warning('Notifications blocked. Enable them in your browser / OS settings.')
+        return
       }
-    } catch { toast.error('Failed to save key') }
-    setTimeout(() => setNvidiaSaved(false), 2500)
-  }
-
-  const clearNvidiaKey = async () => {
-    const nv = (window as Window & { nvidiaKey?: { clear: () => Promise<{ success: boolean }> } }).nvidiaKey
-    if (nv) {
-      await nv.clear().catch(() => {})
-    } else {
-      localStorage.removeItem(NVIDIA_API_KEY_STORAGE_KEY)
     }
-    setNvidiaActive(false)
-    setNvidiaKeyInput('')
-    toast.success('AI key removed')
+    s.set({ [key]: !current })
   }
 
   const exportData = () => {
@@ -732,21 +698,21 @@ export default function Settings() {
             <div className="px-5 divide-y divide-white/[0.04]">
               <Toggle
                 label="Milestone alerts"
-                sub="Notify when you unlock a new feature (5, 10, 15 memories)."
+                sub="Notify when you reach 5, 10, 15, 25, 50, or 100 memories."
                 enabled={s.notifyOnMilestone}
-                onToggle={() => s.set({ notifyOnMilestone: !s.notifyOnMilestone })}
+                onToggle={() => toggleNotification('notifyOnMilestone', s.notifyOnMilestone)}
               />
               <Toggle
                 label="Blind spot detected"
                 sub="Notify when the engine surfaces a new blind spot."
                 enabled={s.notifyOnBlindSpot}
-                onToggle={() => s.set({ notifyOnBlindSpot: !s.notifyOnBlindSpot })}
+                onToggle={() => toggleNotification('notifyOnBlindSpot', s.notifyOnBlindSpot)}
               />
               <Toggle
-                label="Daily prompt reminder"
-                sub="Morning notification to add your daily reflection."
+                label="Daily reflection reminder"
+                sub="Notification each day when you open the app to add a reflection."
                 enabled={s.notifyDailyPrompt}
-                onToggle={() => s.set({ notifyDailyPrompt: !s.notifyDailyPrompt })}
+                onToggle={() => toggleNotification('notifyDailyPrompt', s.notifyDailyPrompt)}
               />
             </div>
           </div>
@@ -794,136 +760,8 @@ export default function Settings() {
           </div>
         </motion.section>
 
-        {/* ── NVIDIA AI Engine ──────────────────────────────────────────────── */}
-        <motion.section {...section(0.32)}>
-          <div className="flex items-center gap-3 mb-5">
-            <Zap size={11} className="text-white/18 flex-shrink-0" />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/20 whitespace-nowrap">AI Engine</p>
-            <div className="flex-1 h-px bg-gradient-to-r from-white/[0.06] to-transparent" />
-            <AnimatePresence>
-              {nvidiaActive && (
-                <motion.span
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="text-[9px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full"
-                >
-                  ACTIVE
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <p className="text-[12px] text-white/25 leading-relaxed mb-4">
-            Connect your NVIDIA API key to unlock AI-powered analysis — personality insights, blind spot detection, weekly digest, Future Self, Past Self, and Debate simulations. All powered by Mistral 675B.
-          </p>
-
-          <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-4 space-y-4">
-
-            {/* Current status banner */}
-            <div className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border ${nvidiaActive
-              ? 'border-emerald-500/15 bg-emerald-500/[0.05]'
-              : 'border-white/[0.04] bg-white/[0.02]'
-            }`}>
-              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${nvidiaActive ? 'bg-emerald-400' : 'bg-white/15'}`}>
-                {nvidiaActive && (
-                  <motion.div
-                    className="w-2 h-2 rounded-full bg-emerald-400"
-                    animate={{ scale: [1, 2, 1], opacity: [0.7, 0, 0.7] }}
-                    transition={{ duration: 2.4, repeat: Infinity }}
-                  />
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-[11px] font-medium ${nvidiaActive ? 'text-emerald-400/80' : 'text-white/25'}`}>
-                  {nvidiaActive ? 'Mistral 675B active — all analysis is AI-powered' : 'Built-in pattern engine · no API key set'}
-                </p>
-                {nvidiaActive && (
-                  <p className="text-[10px] text-white/20 mt-0.5">
-                    Key stored securely using OS encryption · never accessible from browser
-                  </p>
-                )}
-              </div>
-              {nvidiaActive && (
-                <button
-                  onClick={clearNvidiaKey}
-                  className="text-[10px] text-white/20 hover:text-red-400/60 transition-colors flex-shrink-0"
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-
-            {/* Key entry (shown whether or not key exists — lets user update it) */}
-            <div>
-              <label className="block text-[10px] text-white/28 font-medium mb-1.5 uppercase tracking-wider">
-                {nvidiaActive ? 'Update API Key' : 'Enter API Key'}
-              </label>
-              <div className="relative">
-                <input
-                  type={nvidiaKeyVisible ? 'text' : 'password'}
-                  value={nvidiaKeyInput}
-                  onChange={e => setNvidiaKeyInput(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') saveNvidiaKey() }}
-                  placeholder="nvapi-…"
-                  className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2.5 text-[12px] text-white/65 placeholder:text-white/18 focus:outline-none focus:border-white/[0.12] pr-9 font-mono tracking-wider"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <button
-                  onClick={() => setNvidiaKeyVisible(v => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/50 transition-colors"
-                  tabIndex={-1}
-                >
-                  <Eye size={12} />
-                </button>
-              </div>
-              <p className="text-[10px] text-white/15 mt-1.5">
-                Stored with OS-level encryption (Windows DPAPI / macOS Keychain). The key is never readable from the app after saving.
-              </p>
-            </div>
-
-            {/* Model info row */}
-            <div className="flex items-center justify-between py-1">
-              <div>
-                <p className="text-[10px] text-white/22 uppercase tracking-wider">Model</p>
-                <p className="text-[11px] text-white/45 font-mono">mistral-large-3-675b-instruct</p>
-              </div>
-              <div className="text-right">
-                <p className="text-[10px] text-white/22 uppercase tracking-wider">Powers</p>
-                <p className="text-[10px] text-white/35">Insights · Blind spots · Digest · Simulations</p>
-              </div>
-            </div>
-
-            {/* Save button */}
-            <motion.button
-              onClick={saveNvidiaKey}
-              disabled={!nvidiaKeyInput.trim()}
-              whileHover={{ scale: nvidiaKeyInput.trim() ? 1.01 : 1 }}
-              whileTap={{ scale: nvidiaKeyInput.trim() ? 0.97 : 1 }}
-              className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-[12px] border transition-all duration-150 ${
-                nvidiaKeyInput.trim()
-                  ? 'text-white/55 border-white/[0.08] hover:bg-white/[0.04] hover:text-white/75 hover:border-white/[0.12]'
-                  : 'text-white/18 border-white/[0.04] cursor-not-allowed'
-              }`}
-            >
-              <AnimatePresence mode="wait">
-                {nvidiaSaved ? (
-                  <motion.span key="ok" initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">
-                    <CheckCircle2 size={11} className="text-emerald-400" /> Saved securely
-                  </motion.span>
-                ) : (
-                  <motion.span key="save" initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">
-                    <Lock size={11} /> Save Key Securely
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          </div>
-        </motion.section>
-
         {/* ── Data Management ──────────────────────────────────────────────── */}
-        <motion.section {...section(0.35)}>
+        <motion.section {...section(0.32)}>
           <SectionLabel icon={HardDrive}>Data Management</SectionLabel>
 
           <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] overflow-hidden relative mb-4">
@@ -1028,7 +866,7 @@ export default function Settings() {
         </motion.section>
 
         {/* ── Help ─────────────────────────────────────────────────────────── */}
-        <motion.section {...section(0.38)}>
+        <motion.section {...section(0.35)}>
           <SectionLabel icon={BookOpen}>Help</SectionLabel>
 
           <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] overflow-hidden relative">
@@ -1065,7 +903,7 @@ export default function Settings() {
         </motion.section>
 
         {/* ── Danger Zone ──────────────────────────────────────────────────── */}
-        <motion.section {...section(0.41)}>
+        <motion.section {...section(0.38)}>
           <SectionLabel>Danger Zone</SectionLabel>
           <div className="rounded-xl border border-red-900/25 bg-red-950/[0.05] overflow-hidden relative">
             <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-400/[0.08] to-transparent" />

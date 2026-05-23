@@ -755,7 +755,8 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         return { nodes: [], edges: [] }
       },
       autoBuild: async () => {
-        if (!sqlJsReady || !graphBuilder || !memRepo || !projectRepo) return { nodes: [], edges: [] }
+        if (!sqlJsReady || !graphBuilder || !memRepo || !projectRepo)
+          return { nodesCreated: 0, edgesCreated: 0, graph: { nodes: [], edges: [] } }
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
         const result = graphBuilder.build(memories, projects)

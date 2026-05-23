@@ -520,9 +520,15 @@ export default function KnowledgeGraphPage() {
 
   // Load graph
   const load = async () => {
-    const data = await window.api.graph.getData()
-    setGraphData(data)
-    if (data.nodes.length === 0) setShowValueProp(true)
+    try {
+      const data = await window.api.graph.getData()
+      const safe = data ?? { nodes: [], edges: [] }
+      setGraphData(safe)
+      if (safe.nodes.length === 0) setShowValueProp(true)
+    } catch {
+      setGraphData({ nodes: [], edges: [] })
+      setShowValueProp(true)
+    }
   }
 
   useEffect(() => {
@@ -552,14 +558,14 @@ export default function KnowledgeGraphPage() {
 
   // Filtered + searched graph
   const filteredData = useMemo(() => {
-    let nodes = graphData.nodes
+    let nodes = graphData?.nodes ?? []
     if (typeFilters.size > 0) nodes = nodes.filter(n => typeFilters.has(n.type))
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase()
       nodes = nodes.filter(n => n.label.toLowerCase().includes(q))
     }
     const visibleIds = new Set(nodes.map(n => n.id))
-    const edges = graphData.edges.filter(e => visibleIds.has(e.sourceId) && visibleIds.has(e.targetId))
+    const edges = (graphData?.edges ?? []).filter(e => visibleIds.has(e.sourceId) && visibleIds.has(e.targetId))
     return { nodes, edges }
   }, [graphData, typeFilters, searchQuery])
 
@@ -570,7 +576,7 @@ export default function KnowledgeGraphPage() {
 
   const typeCounts = useMemo(() => {
     const counts: Record<string, number> = {}
-    graphData.nodes.forEach(n => { counts[n.type] = (counts[n.type] ?? 0) + 1 })
+    ;(graphData?.nodes ?? []).forEach(n => { counts[n.type] = (counts[n.type] ?? 0) + 1 })
     return counts
   }, [graphData])
 
@@ -596,8 +602,8 @@ export default function KnowledgeGraphPage() {
         graph: KnowledgeGraphData
         analysis?: GraphAnalysis
       }
-      setGraphData(result.graph)
-      setBuildResult({ nodesCreated: result.nodesCreated, edgesCreated: result.edgesCreated })
+      setGraphData(result.graph ?? { nodes: [], edges: [] })
+      setBuildResult({ nodesCreated: result.nodesCreated ?? 0, edgesCreated: result.edgesCreated ?? 0 })
       if (result.analysis) setAnalysis(result.analysis)
     } finally {
       setAutoBuilding(false)
@@ -622,7 +628,7 @@ export default function KnowledgeGraphPage() {
     await load()
   }
 
-  const selectedNode = graphData.nodes.find(n => n.id === selectedNodeId) ?? null
+  const selectedNode = (graphData?.nodes ?? []).find(n => n.id === selectedNodeId) ?? null
 
   return (
     <ProGate
