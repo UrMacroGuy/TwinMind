@@ -18,7 +18,7 @@ const HOW_IT_WORKS = [
   },
   {
     step: 'Engine learns',
-    detail: 'TF-IDF embeddings, semantic clustering, pattern detection — all local, all private.',
+    detail: 'TF-IDF embeddings, semantic clustering, pattern detection — powered by NVIDIA AI, your data stays private.',
     icon: Brain,
     step_n: '02'
   },

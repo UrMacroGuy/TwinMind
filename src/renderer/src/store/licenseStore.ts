@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 export type LicenseTier   = 'free' | 'pro'
-export type BillingPeriod = 'monthly' | 'yearly'
+export type BillingPeriod = 'monthly' | 'yearly' | 'lifetime'
 export type ProFeature    =
   | 'future_self'
   | 'past_self'
@@ -20,8 +20,9 @@ export const FREE_LIMITS = {
 } as const
 
 export const PRICES = {
-  monthly: 4.99,
-  yearly:  34,
+  monthly:  4.99,
+  yearly:   29,
+  lifetime: 49,
 } as const
 
 // Valid license key registry.

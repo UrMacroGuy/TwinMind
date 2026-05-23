@@ -249,20 +249,20 @@ const FEATURES = [
 
 const STEPS = [
   { num: '01', title: 'Add memories',    desc: 'Log thoughts, decisions, goals — anything you\'d write in a journal. 30 seconds each.',          color: 'rgba(139,92,246,0.7)' },
-  { num: '02', title: 'Twin builds',     desc: 'Local AI analyzes your entries for recurring themes, motivations, and behavioral signals. On device.',    color: 'rgba(56,189,248,0.7)' },
+  { num: '02', title: 'Twin builds',     desc: 'NVIDIA AI analyzes your entries for recurring themes, motivations, and behavioral signals — your memories never leave your device.',    color: 'rgba(56,189,248,0.7)' },
   { num: '03', title: 'Insights emerge', desc: 'Your twin surfaces blind spots, predicts decisions, and simulates future scenarios from your own evidence.', color: 'rgba(45,212,191,0.7)' },
 ]
 
 const TESTIMONIALS = [
   { text: "It found a pattern I've had for years — I always start projects with a burst then abandon them before 60%. Seeing it written out finally made me fix it.", author: 'Early tester, product designer', stars: 5 },
   { text: "I asked my future self whether I should quit my job. The simulation pulled from 40 of my entries and nailed exactly how I'd rationalize it.", author: 'Early tester, indie developer', stars: 5 },
-  { text: "The fact that nothing leaves my device is the only reason I gave it a real try. Turns out the insights are actually useful.", author: 'Early tester, privacy researcher', stars: 5 },
+  { text: "The fact that my memories stay on my device — only inference calls go out — is the only reason I gave it a real try. Turns out the insights are actually useful.", author: 'Early tester, privacy researcher', stars: 5 },
 ]
 
 const STATS = [
   { value: 100, suffix: '+', label: 'Early users' },
   { value: 30,  suffix: 's', label: 'Per memory' },
-  { value: 100, suffix: '%', label: 'Local & private' },
+  { value: 100, suffix: '%', label: 'Data stays local' },
 ]
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -392,7 +392,7 @@ export default function Landing() {
               animate={{ opacity: [1, 0.35, 1], scale: [1, 1.3, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
             />
-            <span className="text-[11px] text-violet-300/80 font-medium tracking-wide">Now in Beta · Local AI · Zero cloud</span>
+            <span className="text-[11px] text-violet-300/80 font-medium tracking-wide">Now in Beta · NVIDIA AI · Private data</span>
           </motion.div>
 
           {/* Headline */}
@@ -412,7 +412,7 @@ export default function Landing() {
             className="text-[18px] text-white/28 leading-relaxed max-w-[500px] mb-12"
           >
             TwinMind learns your patterns, surfaces your blind spots, and simulates your
-            future self — entirely on your device.
+            future self — powered by NVIDIA AI, with your memories staying private.
           </motion.p>
 
           {/* CTAs */}
@@ -465,7 +465,7 @@ export default function Landing() {
             className="flex items-center gap-7 text-[11px] text-white/20"
           >
             {[
-              { icon: Lock,     text: '100% local' },
+              { icon: Lock,     text: 'Private data' },
               { icon: Shield,   text: 'No telemetry' },
               { icon: Sparkles, text: 'AI-powered insights' },
             ].map(({ icon: Icon, text }, i) => (
@@ -637,15 +637,15 @@ export default function Landing() {
             <motion.div animate={{ rotate: [0, 5, -5, 0] }} transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}>
               <Lock size={22} className="text-violet-400/55 mx-auto mb-5" />
             </motion.div>
-            <h2 className="text-[22px] font-bold text-white/82 mb-3 tracking-tight">Your data never leaves your device.</h2>
-            <p className="text-[13px] text-white/28 max-w-[420px] mx-auto leading-relaxed">
-              No servers. No cloud sync. No accounts. TwinMind stores everything in a local SQLite database. Your twin belongs to you — forever.
+            <h2 className="text-[22px] font-bold text-white/82 mb-3 tracking-tight">Your memories stay on your device.</h2>
+            <p className="text-[13px] text-white/28 max-w-[440px] mx-auto leading-relaxed">
+              Memories stored locally in SQLite. AI insights powered by NVIDIA — only anonymized inference requests are sent, never your raw data. Your twin belongs to you — forever.
             </p>
             <div className="flex items-center justify-center gap-10 mt-8">
               {[
-                { label: 'Local SQLite',   sub: 'encrypted on disk' },
-                { label: 'Zero telemetry', sub: 'no tracking ever'  },
-                { label: 'Open format',    sub: 'export anytime'    },
+                { label: 'Local SQLite',    sub: 'encrypted on disk'   },
+                { label: 'Zero telemetry',  sub: 'no tracking ever'    },
+                { label: 'Open format',     sub: 'export anytime'      },
               ].map(({ label, sub }, i) => (
                 <ScrollReveal key={label} delay={i * 0.08}>
                   <div className="text-center">
@@ -673,7 +673,7 @@ export default function Landing() {
             </motion.div>
             <h2 className="text-[28px] font-bold text-white/85 mb-3 tracking-tight">Ready to meet your twin?</h2>
             <p className="text-[14px] text-white/30 mb-9 max-w-[360px] mx-auto">
-              Start with 30 free memories. No account. No cloud. Just you.
+              Start with 30 free memories. No account needed. Your data stays private.
             </p>
             <div className="flex items-center justify-center gap-3">
               <motion.button
@@ -710,8 +710,8 @@ export default function Landing() {
         viewport={{ once: true }}
         className="relative z-10 border-t border-white/[0.04] px-8 py-6 flex items-center justify-between text-[11px] text-white/16"
       >
-        <span>TwinMind v1.0.0 · Local-first personal intelligence</span>
-        <span>No cloud. No data sharing. Ever.</span>
+        <span>TwinMind v1.0.0 · AI-powered personal intelligence</span>
+        <span>Your memories stay local. AI powered by NVIDIA.</span>
       </motion.footer>
     </div>
   )

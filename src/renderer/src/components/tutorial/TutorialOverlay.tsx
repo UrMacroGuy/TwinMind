@@ -29,7 +29,7 @@ const STEPS: Step[] = [
     iconColor: 'text-violet-400',
     iconBg:    'bg-violet-950/50',
     title:     'Welcome to TwinMind',
-    body:      'Your AI-powered digital twin that learns from your memories, decisions, and reflections — entirely on your device. Nothing leaves your machine.',
+    body:      'Your AI-powered digital twin that learns from your memories, decisions, and reflections. Memories stored locally — AI insights powered by NVIDIA.',
   },
   {
     icon:       Plus,

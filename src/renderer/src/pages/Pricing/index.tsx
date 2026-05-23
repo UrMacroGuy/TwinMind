@@ -25,7 +25,7 @@ const FEATURE_ROWS = [
   { label: 'Full Blind Spots',  free: false,             pro: true,               icon: Eye },
   { label: 'Goal Tracker',      free: false,             pro: true,               icon: Target },
   { label: 'Data Export',       free: true,              pro: true,               icon: Shield },
-  { label: 'Local-first & Private', free: true,          pro: true,               icon: Lock },
+  { label: 'Private data & NVIDIA AI', free: true,        pro: true,               icon: Lock },
 ]
 
 const CONTACT_EMAIL = 'pratyushdave80@gmail.com'
@@ -98,7 +98,7 @@ function PlanCard({
     'Twin profile & insights',
     'Memory timeline',
     'Data export',
-    '100% local & private',
+    'AI-powered & private',
   ]
   const proFeatures = [
     'Everything in Free',
@@ -784,8 +784,8 @@ export default function Pricing() {
           className="grid grid-cols-3 gap-4"
         >
           {[
-            { icon: Shield,   title: '100% Private',   desc: 'All data lives on your device. Nothing is ever uploaded.' },
-            { icon: Lock,     title: 'Offline-first',  desc: 'Works without internet. Your twin never needs a server.' },
+            { icon: Shield,   title: 'Data stays local',     desc: 'Memories stored on your device. Only inference calls reach NVIDIA — never your raw data.' },
+            { icon: Lock,     title: 'Private by default',   desc: 'No personal data stored on external servers. AI processing via NVIDIA API.' },
             { icon: Zap,      title: 'Instant',        desc: 'License activated immediately. No waiting period.' },
           ].map(({ icon: Icon, title, desc }) => (
             <div
@@ -815,7 +815,7 @@ export default function Pricing() {
             {' '}·{' '}
           </>
         )}
-        100% local & private · Cancel anytime
+        AI-powered & private · Cancel anytime
       </div>
     </div>
   )
