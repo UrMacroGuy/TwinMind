@@ -11,6 +11,8 @@ import { copyFileSync, mkdirSync } from 'fs'
 export default defineConfig({
   root: resolve(__dirname, 'src/renderer'),
   base: '/',
+  // Read .env / .env.local from project root (not the renderer sub-root)
+  envDir: resolve(__dirname),
   build: {
     outDir: resolve(__dirname, 'dist-web'),
     emptyOutDir: true,
