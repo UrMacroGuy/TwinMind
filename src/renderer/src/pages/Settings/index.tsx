@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Server, Download, RefreshCw, AlertTriangle, CheckCircle2,
+  Server, Download, Upload, RefreshCw, AlertTriangle, CheckCircle2,
   Cpu, HardDrive, Shield, Database, Activity, BookOpen,
   Brain, Sliders, Bell, Eye, Layers, Sparkles, Lock,
   Palette, Clock, Zap, ChevronRight, Key
@@ -299,6 +299,11 @@ export default function Settings() {
   const [nvidiaActive,     setNvidiaActive]     = useState(false)   // from main process
   const [saved,            setSaved]            = useState(false)
   const [exportDone,       setExportDone]       = useState(false)
+  const [importing,        setImporting]        = useState(false)
+  const [importDone,       setImportDone]       = useState(false)
+  const [importCount,      setImportCount]      = useState(0)
+  const [importError,      setImportError]      = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const memCount    = useCountUp(memories.length, 500, 150)
   const evidence    = useCountUp(profile?.evidenceCount ?? 0, 650, 200)
@@ -368,6 +373,54 @@ export default function Settings() {
     setExportDone(true)
     toast.success('Data exported to JSON')
     setTimeout(() => setExportDone(false), 2500)
+  }
+
+  const importData = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''   // reset so the same file can be picked again
+    setImporting(true)
+    setImportError('')
+
+    try {
+      const text = await file.text()
+      const data = JSON.parse(text) as { memories?: unknown[]; version?: string }
+
+      if (!Array.isArray(data.memories) || data.memories.length === 0) {
+        setImportError('No memories found in this file.')
+        toast.error('No memories found in this export file')
+        return
+      }
+
+      let count = 0; let failed = 0
+      for (const m of data.memories as Record<string, unknown>[]) {
+        try {
+          await window.api.memory.create({
+            content:    String(m.content ?? ''),
+            type:       (m.type as 'journal' | 'insight' | 'goal' | 'experience' | 'reflection' | 'note') ?? 'note',
+            importance: typeof m.importance === 'number' ? m.importance : 0.5,
+            tags:       Array.isArray(m.tags) ? m.tags as string[] : [],
+            source:     'import',
+            metadata:   { ...(typeof m.metadata === 'object' && m.metadata ? m.metadata as Record<string, unknown> : {}), importedAt: Date.now() },
+          })
+          count++
+        } catch { failed++ }
+      }
+
+      setImportCount(count)
+      setImportDone(true)
+      if (failed > 0) toast.warning(`Imported ${count} memories (${failed} skipped)`)
+      else            toast.success(`Imported ${count} ${count === 1 ? 'memory' : 'memories'} ✓`)
+
+      // Rebuild twin profile from the merged memory set
+      recompute().catch(() => {})
+      setTimeout(() => { setImportDone(false); setImportCount(0) }, 4000)
+    } catch {
+      setImportError('Invalid file — use a TwinMind .json export.')
+      toast.error('Import failed — not a valid TwinMind export')
+    } finally {
+      setImporting(false)
+    }
   }
 
   const section = (delay: number) => ({
@@ -895,6 +948,56 @@ export default function Settings() {
                   ) : (
                     <motion.span key="exp" initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} className="flex items-center gap-1.5">
                       <Download size={11} /> Export
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            </div>
+
+            {/* ── Import row ──────────────────────────────────────── */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.04]">
+              <div className="min-w-0 flex-1 pr-4">
+                <p className="text-[13px] text-white/58 font-medium">Import data</p>
+                <p className={`text-[11px] mt-0.5 leading-relaxed transition-colors ${importError ? 'text-red-400/65' : importDone ? 'text-emerald-400/65' : 'text-white/22'}`}>
+                  {importError
+                    ? importError
+                    : importDone
+                    ? `${importCount} ${importCount === 1 ? 'memory' : 'memories'} imported successfully`
+                    : 'Restore from a TwinMind .json export — works across devices.'}
+                </p>
+              </div>
+
+              {/* Hidden file input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={importData}
+              />
+
+              <motion.button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={importing}
+                whileHover={{ scale: importing ? 1 : 1.03 }}
+                whileTap={{ scale: importing ? 1 : 0.96 }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] border transition-all min-w-[80px] justify-center disabled:opacity-40 text-white/40 hover:text-white/65 border-white/[0.06] hover:border-white/[0.10] hover:bg-white/[0.03]"
+              >
+                <AnimatePresence mode="wait">
+                  {importing ? (
+                    <motion.span key="loading" initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} className="flex items-center gap-1.5">
+                      <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
+                        <RefreshCw size={11} />
+                      </motion.div>
+                      Importing…
+                    </motion.span>
+                  ) : importDone ? (
+                    <motion.span key="done" initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} className="flex items-center gap-1.5">
+                      <CheckCircle2 size={11} className="text-emerald-400" /> Done
+                    </motion.span>
+                  ) : (
+                    <motion.span key="import" initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} className="flex items-center gap-1.5">
+                      <Upload size={11} /> Import
                     </motion.span>
                   )}
                 </AnimatePresence>
