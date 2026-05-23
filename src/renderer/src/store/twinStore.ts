@@ -50,32 +50,56 @@ export const useTwinStore = create<TwinState>((set) => ({
   },
 
   loadInsights: async () => {
-    const insights = await window.api.twin.getInsights()
-    set({ insights })
+    try {
+      const insights = await window.api.twin.getInsights()
+      set({ insights })
+    } catch (e) {
+      console.warn('[TwinStore] loadInsights error:', e)
+    }
   },
 
   loadBlindSpots: async () => {
-    const blindSpots = await window.api.inference.detectBlindSpots()
-    set({ blindSpots })
+    try {
+      const blindSpots = await window.api.inference.detectBlindSpots()
+      set({ blindSpots })
+    } catch (e) {
+      console.warn('[TwinStore] loadBlindSpots error:', e)
+    }
   },
 
   loadPatterns: async () => {
-    const patterns = await window.api.inference.getPatterns()
-    set({ patterns })
+    try {
+      const patterns = await window.api.inference.getPatterns()
+      set({ patterns })
+    } catch (e) {
+      console.warn('[TwinStore] loadPatterns error:', e)
+    }
   },
 
   loadResolvedSpots: async () => {
-    const resolvedSpots = await window.api.blindspots.getResolved()
-    set({ resolvedSpots })
+    try {
+      const resolvedSpots = await window.api.blindspots.getResolved()
+      set({ resolvedSpots })
+    } catch (e) {
+      console.warn('[TwinStore] loadResolvedSpots error:', e)
+    }
   },
 
   resolveSpot: async (spot) => {
-    const resolvedSpots = await window.api.blindspots.resolve(spot)
-    set({ resolvedSpots })
+    try {
+      const resolvedSpots = await window.api.blindspots.resolve(spot)
+      set({ resolvedSpots })
+    } catch (e) {
+      console.warn('[TwinStore] resolveSpot error:', e)
+    }
   },
 
   unresolveSpot: async (title) => {
-    const resolvedSpots = await window.api.blindspots.unresolve(title)
-    set({ resolvedSpots })
+    try {
+      const resolvedSpots = await window.api.blindspots.unresolve(title)
+      set({ resolvedSpots })
+    } catch (e) {
+      console.warn('[TwinStore] unresolveSpot error:', e)
+    }
   },
 }))

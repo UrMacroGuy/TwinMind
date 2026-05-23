@@ -343,7 +343,7 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
           {/* Meta row */}
           <div className="flex items-center gap-3 mt-2.5 ml-8">
             <span className="text-[10px] text-white/22">
-              Started {formatDistanceToNow(new Date(goal.createdAt), { addSuffix: true })}
+              Started {goal.createdAt ? formatDistanceToNow(new Date(goal.createdAt), { addSuffix: true }) : 'recently'}
             </span>
             {daysLeft !== null && (
               <span className={`text-[10px] ${daysLeft < 0 ? 'text-red-400/60' : daysLeft < 7 ? 'text-amber-400/60' : 'text-white/22'}`}>
@@ -410,7 +410,7 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
                     <div className="flex-1 min-w-0">
                       <p className="text-[11px] text-white/50 leading-relaxed break-words">{upd.note}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[9px] text-white/18">{format(new Date(upd.createdAt), 'MMM d, HH:mm')}</span>
+                        <span className="text-[9px] text-white/18">{upd.createdAt ? format(new Date(upd.createdAt), 'MMM d, HH:mm') : '—'}</span>
                         <span className="text-[9px] text-white/22">{upd.progress}% at time of update</span>
                       </div>
                     </div>

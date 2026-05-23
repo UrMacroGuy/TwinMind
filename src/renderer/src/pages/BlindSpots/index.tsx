@@ -102,8 +102,12 @@ function BlindSpotCard({ spot, index, onResolve, isRelapse = false }: {
   const handleResolve = async () => {
     if (!onResolve || resolving) return
     setResolving(true)
-    await onResolve()
-    // card fades out via parent removing it from the list
+    try {
+      await onResolve()
+      // card fades out via parent removing it from the list
+    } catch {
+      setResolving(false)
+    }
   }
 
   return (
@@ -174,7 +178,7 @@ function BlindSpotCard({ spot, index, onResolve, isRelapse = false }: {
           {/* Evidence footer */}
           <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-white/[0.04]">
             <span className="text-[11px] text-white/22">
-              {spot.evidenceIds.length} evidence point{spot.evidenceIds.length !== 1 ? 's' : ''}
+              {(spot.evidenceIds?.length ?? 0)} evidence point{(spot.evidenceIds?.length ?? 0) !== 1 ? 's' : ''}
             </span>
             <div className="flex items-center gap-2">
               {onResolve && (

@@ -277,7 +277,7 @@ function deriveMoodFromContent(memories: Memory[]): { label: string; color: stri
   const recent = [...memories].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5)
   if (recent.length === 0) return { label: '—', color: 'text-white/40' }
 
-  const combined = recent.map(m => m.content.toLowerCase()).join(' ')
+  const combined = recent.map(m => (m.content ?? '').toLowerCase()).join(' ')
 
   const scores = MOOD_CLUSTERS.map(cluster => ({
     ...cluster,
