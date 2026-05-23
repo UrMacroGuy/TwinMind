@@ -20,9 +20,9 @@ export const FREE_LIMITS = {
 } as const
 
 export const PRICES = {
-  monthly:  4.99,
-  yearly:   29,
-  lifetime: 49,
+  monthly:  199,
+  yearly:   999,
+  lifetime: 1999,
 } as const
 
 // Valid license key registry.
