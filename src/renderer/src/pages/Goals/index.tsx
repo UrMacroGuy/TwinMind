@@ -87,9 +87,9 @@ function InferredGoalCard({ goal, index, onLogUpdate }: {
           )}
         </div>
 
-        {goal.keywords.length > 0 && (
+        {(goal.keywords?.length ?? 0) > 0 && (
           <div className="flex flex-wrap gap-1 ml-8 mb-3">
-            {goal.keywords.slice(0, 6).map(kw => (
+            {(goal.keywords ?? []).slice(0, 6).map(kw => (
               <span key={kw} className="text-[9px] text-white/22 bg-white/[0.04] border border-white/[0.05] px-1.5 py-0.5 rounded">
                 {kw}
               </span>
@@ -99,10 +99,10 @@ function InferredGoalCard({ goal, index, onLogUpdate }: {
 
         <div className="flex items-center justify-between ml-8">
           <div className="flex items-center gap-1">
-            {Array.from({ length: Math.min(goal.mentions, 8) }).map((_, i) => (
+            {Array.from({ length: Math.min(goal.mentions ?? 0, 8) }).map((_, i) => (
               <div key={i} className={`w-1.5 h-1.5 rounded-full ${cfg.dot} opacity-40`} />
             ))}
-            {goal.mentions > 8 && <span className="text-[9px] text-white/22 ml-1">+{goal.mentions - 8}</span>}
+            {(goal.mentions ?? 0) > 8 && <span className="text-[9px] text-white/22 ml-1">+{(goal.mentions ?? 0) - 8}</span>}
           </div>
           {goal.status === 'active' && (
             <motion.button
@@ -123,7 +123,7 @@ function InferredSection({ title, goals, color, onLogUpdate, delay = 0 }: {
   title: string; goals: GoalRecord[]; color: string; onLogUpdate: () => void; delay?: number
 }) {
   const [open, setOpen] = useState(true)
-  if (goals.length === 0) return null
+  if (!goals || goals.length === 0) return null
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay }}>
@@ -350,7 +350,7 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
                 {daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : daysLeft === 0 ? 'Due today' : `${daysLeft}d left`}
               </span>
             )}
-            {goal.updates.length > 0 && (
+            {(goal.updates?.length ?? 0) > 0 && (
               <span className="text-[10px] text-white/22">{goal.updates.length} update{goal.updates.length !== 1 ? 's' : ''}</span>
             )}
           </div>
@@ -375,7 +375,7 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
               </motion.button>
             )}
 
-            {goal.updates.length > 0 && (
+            {(goal.updates?.length ?? 0) > 0 && (
               <button
                 onClick={() => setExpanded(v => !v)}
                 className="text-[10px] text-white/22 hover:text-white/45 transition-colors flex items-center gap-1 ml-1"
@@ -397,14 +397,14 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
 
         {/* Update history */}
         <AnimatePresence>
-          {expanded && goal.updates.length > 0 && (
+          {expanded && (goal.updates?.length ?? 0) > 0 && (
             <motion.div
               initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden"
             >
               <div className="border-t border-white/[0.04] px-4 py-3 space-y-2.5">
                 <p className="text-[9px] uppercase tracking-widest text-white/20 font-semibold">Update history</p>
-                {goal.updates.map(upd => (
+                {(goal.updates ?? []).map(upd => (
                   <div key={upd.id} className="flex gap-2.5">
                     <div className="w-1 flex-shrink-0 rounded-full bg-sky-400/25 mt-0.5" />
                     <div className="flex-1 min-w-0">
@@ -571,9 +571,9 @@ export default function Goals() {
               {context && (
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { value: context.activeGoals.length,   label: 'Active',     color: 'text-sky-400/80'     },
-                    { value: context.achievedGoals.length, label: 'Achieved',   color: 'text-emerald-400/80' },
-                    { value: `${completionPct}%`,          label: 'Close rate', color: 'text-white/55'       }
+                    { value: context.activeGoals?.length ?? 0,   label: 'Active',     color: 'text-sky-400/80'     },
+                    { value: context.achievedGoals?.length ?? 0, label: 'Achieved',   color: 'text-emerald-400/80' },
+                    { value: `${completionPct}%`,                label: 'Close rate', color: 'text-white/55'       }
                   ].map(({ value, label, color }) => (
                     <div key={label} className="rounded-xl border border-white/[0.05] bg-white/[0.015] px-4 py-3.5">
                       <div className={`text-[22px] font-mono font-semibold ${color} tabular-nums leading-none`}>{value}</div>
@@ -596,13 +596,13 @@ export default function Goals() {
               {/* Goal sections */}
               {context && (
                 <div className="space-y-5">
-                  <InferredSection title="Active" goals={context.activeGoals} color="text-sky-400/70" onLogUpdate={() => setAddOpen(true)} delay={0.1} />
-                  <InferredSection title="Achieved" goals={context.achievedGoals} color="text-emerald-400/65" onLogUpdate={() => setAddOpen(true)} delay={0.15} />
-                  <InferredSection title="Abandoned" goals={context.abandonedGoals} color="text-red-400/50" onLogUpdate={() => setAddOpen(true)} delay={0.2} />
+                  <InferredSection title="Active" goals={context.activeGoals ?? []} color="text-sky-400/70" onLogUpdate={() => setAddOpen(true)} delay={0.1} />
+                  <InferredSection title="Achieved" goals={context.achievedGoals ?? []} color="text-emerald-400/65" onLogUpdate={() => setAddOpen(true)} delay={0.15} />
+                  <InferredSection title="Abandoned" goals={context.abandonedGoals ?? []} color="text-red-400/50" onLogUpdate={() => setAddOpen(true)} delay={0.2} />
                 </div>
               )}
 
-              {context && context.activeGoals.length === 0 && context.achievedGoals.length === 0 && (
+              {context && (context.activeGoals?.length ?? 0) === 0 && (context.achievedGoals?.length ?? 0) === 0 && (
                 <div className="flex flex-col items-center justify-center py-14 text-center">
                   <Target size={28} className="text-white/12 mb-4" />
                   <p className="text-[13px] text-white/35 font-medium">No goals detected yet</p>
