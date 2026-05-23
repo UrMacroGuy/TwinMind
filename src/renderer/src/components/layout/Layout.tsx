@@ -9,6 +9,7 @@ import TutorialOverlay from '@components/tutorial/TutorialOverlay'
 import CommandPalette from '@components/palette/CommandPalette'
 import ToastContainer from '@components/ui/ToastContainer'
 import ErrorBoundary from '@components/ui/ErrorBoundary'
+import UpdateBanner from '@components/ui/UpdateBanner'
 import { useNotifications } from '@hooks/useNotifications'
 
 const SHORTCUT_ROUTES: Record<string, string> = {
@@ -76,6 +77,9 @@ export default function Layout() {
 
       {/* Bottom nav — mobile only */}
       <BottomNav />
+
+      {/* Update banner — mobile only (desktop gets updates via installer) */}
+      <UpdateBanner />
 
       {/* Global overlays — ordered by z-index (lower = renders first) */}
       <TutorialOverlay />

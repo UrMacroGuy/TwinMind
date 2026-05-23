@@ -57,6 +57,8 @@
     height: 100%;
     width: 100%;
     overflow: hidden;
+    /* Prevent pull-to-refresh / overscroll bounce on Android WebView */
+    overscroll-behavior: none;
   }
 
   body {
@@ -71,6 +73,10 @@
     font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "ss01" 1, "tnum" 0;
     letter-spacing: -0.011em;
     text-rendering: optimizeLegibility;
+    /* Prevent text size adjustment on rotation */
+    -webkit-text-size-adjust: 100%;
+    /* Smooth momentum scrolling inside scrollable containers on mobile */
+    -webkit-overflow-scrolling: touch;
   }
 
   input, textarea {

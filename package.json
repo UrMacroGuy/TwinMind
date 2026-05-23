@@ -17,10 +17,18 @@
     "dist:mac:arm64": "npm run build && electron-builder --mac --arm64",
     "build:web": "vite build --config vite.web.config.ts",
     "dev:web": "vite --config vite.web.config.ts",
+    "build:mobile": "vite build --config vite.mobile.config.ts",
+    "cap:sync": "npm run build:mobile && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "cap:run": "npm run build:mobile && npx cap run android",
     "typecheck:main": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
+    "@capacitor/android": "^8.3.4",
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/browser": "^8.0.3",
+    "@capacitor/core": "^8.3.4",
     "@clerk/clerk-react": "^5.61.6",
     "@clerk/react": "^6.7.1",
     "@electron-toolkit/preload": "^3.0.0",
@@ -38,6 +46,7 @@
     "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.3.4",
     "@cloudflare/workers-types": "^4.20260522.1",
     "@types/d3": "^7.4.3",
     "@types/node": "^20.12.7",
