@@ -54,6 +54,38 @@ import type {
 } from '../../../shared/types'
 import type { TwinMindAPI } from '../../../preload/index'
 
+// ── Pending-sync queue ────────────────────────────────────────────────────────
+//
+// Memories are saved to localStorage IMMEDIATELY on create, before the D1
+// network request fires. The entry is removed only when D1 confirms the write.
+// On every page load, pending items are merged back into the live memory list
+// and the D1 write is retried — this survives tab-closes, network blips, and
+// WASM failures all at once.
+//
+const PS_KEY = 'tm:pending_sync'
+
+function psLoad(): Memory[] {
+  try { return JSON.parse(localStorage.getItem(PS_KEY) ?? '[]') as Memory[] }
+  catch { return [] }
+}
+
+function psSave(q: Memory[]): void {
+  try { localStorage.setItem(PS_KEY, JSON.stringify(q.slice(0, 200))) }
+  catch { /* storage quota — ignore */ }
+}
+
+function psAdd(m: Memory): void {
+  const q = psLoad()
+  const idx = q.findIndex(p => p.id === m.id)
+  if (idx === -1) q.unshift(m)
+  else q[idx] = m          // update in place (e.g. edit)
+  psSave(q)
+}
+
+function psRemove(id: string): void {
+  psSave(psLoad().filter(p => p.id !== id))
+}
+
 // ── Session ID ────────────────────────────────────────────────────────────────
 
 let _resolvedSessionId: string | null = null
@@ -338,19 +370,65 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
     console.warn('[TwinMind] CF bootstrap error (will use local fallback):', e)
   }
 
+  // ── Drain any memories that failed to reach D1 in a previous session ──────
+  // This runs even if the bootstrap above failed — the queue is independent.
+  await drainPendingQueue()
+
   // Warm inference (only if sql.js ready)
   if (sqlJsReady && inferenceEngine) {
     try { await inferenceEngine.recompute() } catch { /**/ }
   }
 
-  // ── Helper: fire-and-forget sync to Cloudflare D1 ────────────────────────
-  function syncMemory(m: Memory): Promise<void> {
-    return Promise.resolve().then(() =>
+  // ── Helper: queue-backed sync to Cloudflare D1 ───────────────────────────
+  // 1. Writes to localStorage immediately (survives tab-close)
+  // 2. Fires POST to D1
+  // 3. On success: removes from localStorage queue (clean)
+  // 4. On failure: stays in queue, retried on next load by drainPendingQueue()
+  function syncMemory(m: Memory): void {
+    psAdd(m)   // <- persist intent BEFORE the network request
+    cf('/api/memories', {
+      method: 'POST',
+      body: JSON.stringify(memoryToRow(sid, m))
+    }).then(() => psRemove(m.id))
+      .catch(e => console.warn('[CF sync memory — will retry on next load]', e))
+  }
+
+  // Drain the queue on each page load (called during bootstrap)
+  async function drainPendingQueue(): Promise<void> {
+    const pending = psLoad()
+    if (pending.length === 0) return
+    console.info(`[TwinMind] Draining ${pending.length} pending sync item(s)…`)
+
+    for (const m of pending) {
+      // Always merge into cfMemCache so the memory shows up immediately
+      if (!cfMemCache.some(c => c.id === m.id)) cfMemCache.push(m)
+
+      // Insert into local sql.js DB if available (handles the case where
+      // sql.js was unavailable on the previous load but works now)
+      if (sqlJsReady && db) {
+        try {
+          db.prepare(`
+            INSERT OR IGNORE INTO memories
+              (id, content, type, importance, emotion_score, confidence,
+               tags, source, linked_memory_ids, metadata, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+          `).run(
+            m.id, m.content ?? '', m.type ?? 'note',
+            m.importance ?? 0.5, m.emotionScore ?? 0, m.confidence ?? 1.0,
+            JSON.stringify(m.tags ?? []), m.source ?? 'manual',
+            JSON.stringify(m.linkedMemoryIds ?? []), JSON.stringify(m.metadata ?? {}),
+            m.createdAt ?? Date.now(), m.updatedAt ?? Date.now()
+          )
+        } catch { /* schema mismatch — skip */ }
+      }
+
+      // Retry the D1 write; remove from queue only on confirmed success
       cf('/api/memories', {
         method: 'POST',
         body: JSON.stringify(memoryToRow(sid, m))
-      })
-    ).catch(e => console.warn('[CF sync memory]', e)).then(() => undefined)
+      }).then(() => psRemove(m.id))
+        .catch(() => { /* still failing — stays in queue, try again next load */ })
+    }
   }
 
   async function kvGet<T>(key: string): Promise<T | null> {
@@ -395,7 +473,7 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
           cfMemCache.unshift(m)
         }
 
-        syncMemory(m)  // fire-and-forget — CF errors must not fail the local save
+        syncMemory(m)   // queue-backed — survives tab close, retried on next load
         inferenceEngine?.recompute().catch(() => {})
         return m
       },
@@ -446,6 +524,7 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         if (sqlJsReady && memRepo) { memRepo.delete(id); persistBrowserDb() }
         const idx = cfMemCache.findIndex(m => m.id === id)
         if (idx !== -1) cfMemCache.splice(idx, 1)
+        psRemove(id)   // remove from pending queue so it doesn't come back
         await cf(`/api/memories/${id}`, { method: 'DELETE' }).catch(() => {})
       },
 
