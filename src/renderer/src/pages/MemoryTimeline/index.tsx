@@ -222,7 +222,17 @@ export default function MemoryTimeline() {
     try {
       const text = await file.text()
       const parsed = JSON.parse(text)
-      const items: unknown[] = Array.isArray(parsed) ? parsed : [parsed]
+      // Accept both bare array and { memories: [...] } (Settings export format)
+      const items: unknown[] = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.memories)
+          ? parsed.memories
+          : []
+
+      if (items.length === 0) {
+        addToast({ type: 'error', message: 'No memories found in this file' })
+        return
+      }
 
       let created = 0
       let failed  = 0
