@@ -332,27 +332,29 @@ function ScanningEmptyState() {
 
 // ── Radar sweep decoration ────────────────────────────────────────────────
 
-function RadarSweep() {
+// ── Inline radar widget (used inside header row) ──────────────────────────
+
+function MiniRadar() {
   return (
-    <div className="pointer-events-none absolute top-1 right-2 w-20 h-20 opacity-25 md:opacity-40">
-      {/* Static grid circles */}
-      {[1, 2, 3].map(i => (
+    <div className="relative w-9 h-9 flex-shrink-0 opacity-35">
+      {/* Grid rings */}
+      {[0, 1].map(i => (
         <div
           key={i}
           className="absolute rounded-full"
-          style={{ inset: `${(3 - i) * 11}px`, border: '1px solid rgba(255,255,255,0.07)' }}
+          style={{ inset: `${i * 6}px`, border: '1px solid rgba(255,255,255,0.10)' }}
         />
       ))}
-      {/* Rotating conic sweep */}
+      {/* Rotating sweep */}
       <motion.div
         className="absolute inset-0 rounded-full"
-        style={{ background: 'conic-gradient(from 0deg, transparent 75%, rgba(248,113,113,0.20) 100%)' }}
+        style={{ background: 'conic-gradient(from 0deg, transparent 72%, rgba(248,113,113,0.28) 100%)' }}
         animate={{ rotate: 360 }}
         transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
       />
-      {/* Center dot */}
+      {/* Centre dot */}
       <div className="absolute inset-0 flex items-center justify-center">
-        <div className="w-1 h-1 rounded-full bg-red-400/50" />
+        <div className="w-0.5 h-0.5 rounded-full bg-red-400/55" />
       </div>
     </div>
   )
@@ -415,8 +417,7 @@ export default function BlindSpots() {
       icon={<Eye size={20} className="text-red-400/80" />}
     >
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto relative">
-        <RadarSweep />
+      <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <motion.div
@@ -434,21 +435,25 @@ export default function BlindSpots() {
               Evidence-based patterns you may be unaware of. Never fabricated — always cited.
             </p>
           </div>
-          <motion.button
-            onClick={refresh}
-            disabled={loading}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-1.5 text-[11px] text-white/28 hover:text-white/55 transition-colors px-3 py-1.5 rounded-lg border border-white/[0.06] hover:border-white/[0.10]"
-          >
-            <motion.div
-              animate={{ rotate: loading ? 360 : 0 }}
-              transition={{ duration: 1, repeat: loading ? Infinity : 0, ease: 'linear' }}
+          {/* Right side: mini radar + button grouped together */}
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <MiniRadar />
+            <motion.button
+              onClick={refresh}
+              disabled={loading}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-1.5 text-[11px] text-white/28 hover:text-white/55 transition-colors px-3 py-1.5 rounded-lg border border-white/[0.06] hover:border-white/[0.10]"
             >
-              <RefreshCw size={10} />
-            </motion.div>
-            Reanalyze
-          </motion.button>
+              <motion.div
+                animate={{ rotate: loading ? 360 : 0 }}
+                transition={{ duration: 1, repeat: loading ? Infinity : 0, ease: 'linear' }}
+              >
+                <RefreshCw size={10} />
+              </motion.div>
+              Reanalyze
+            </motion.button>
+          </div>
         </motion.div>
 
         {/* ── Empty state ───────────────────────────────────────────────── */}

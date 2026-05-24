@@ -282,9 +282,6 @@ export default function Sidebar() {
               style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' }}
             >
               <ClerkUserButton />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] text-white/40 truncate">Your account</p>
-              </div>
             </motion.div>
           ) : (
             <motion.div
