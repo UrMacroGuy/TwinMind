@@ -5,7 +5,7 @@ import {
   Download, Upload, RefreshCw, AlertTriangle, CheckCircle2,
   HardDrive, Shield, Database, Activity, BookOpen,
   Brain, Bell, Layers, Sparkles,
-  Palette, Zap, ChevronRight, Key
+  Palette, Zap, ChevronRight, Key, Eye
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Input } from '@components/ui/Input'
