@@ -21,9 +21,6 @@ import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
 import { useSettingsStore } from '@store/settingsStore'
 
-// Auth disabled — re-enable when custom domain is ready
-const CLERK_ENABLED = false
-
 // Maps themeMode → --bg-base CSS variable value
 const THEME_COLORS: Record<string, string> = {
   dark:   '#080808',
@@ -72,15 +69,8 @@ function AppInner() {
         <Route path="/"        element={<Landing />} />
         <Route path="/pricing" element={<Pricing />} />
 
-        {/* Protected routes — wrapped in AuthGate when Clerk is active */}
-        <Route
-          path="/"
-          element={
-            CLERK_ENABLED
-              ? <AuthGate><Layout /></AuthGate>
-              : <Layout />
-          }
-        >
+        {/* Protected routes */}
+        <Route path="/" element={<Layout />}>
           <Route path="dashboard"  element={<Dashboard />} />
           <Route path="twin"       element={<TwinProfile />} />
           <Route path="memories"   element={<MemoryTimeline />} />
