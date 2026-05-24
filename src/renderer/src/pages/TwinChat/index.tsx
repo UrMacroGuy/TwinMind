@@ -212,7 +212,7 @@ export default function TwinChat() {
     <ProGate
       feature="twin_chat"
       title="Chat with Your Twin"
-      description="Unlock the ability to have a real conversation with your AI twin — it responds as you, drawing from your memories and personality."
+      description="Unlock the ability to have a real conversation with your twin — it responds as you, drawing from your memories and personality."
       icon={<MessageSquare size={20} className="text-violet-400/80" />}
     >
       <TwinChatInner />
@@ -294,7 +294,7 @@ function TwinChatInner() {
       const errMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: "I couldn't reach the AI. Check your NVIDIA API key in Settings and try again.",
+        content: "Couldn't connect. Check your NVIDIA API key in Settings and try again.",
         createdAt: Date.now()
       }
       setMessages(prev => [...prev, errMsg])

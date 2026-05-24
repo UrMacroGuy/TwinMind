@@ -2,7 +2,11 @@
  * TwinMind Cloudflare Worker
  * Free persistent backend: Cloudflare D1 (SQLite) + Workers.
  *
- * Free tier: 100k requests/day, 5 GB D1 storage, 25 M row reads/day.
+ * Authentication:
+ *  • Web / Clerk mode  → Authorization: Bearer <clerk_jwt>
+ *    The JWT is decoded to extract the Clerk user ID (sub claim).
+ *    Optionally verify the JWT signature — see verifyJwt() below.
+ *  • Electron / anon   → X-Session-Id: <uuid>  (no JWT)
  *
  * Deploy:
  *   npm install -g wrangler
@@ -13,6 +17,9 @@
 
 export interface Env {
   DB: D1Database
+  // Optional: set CLERK_PUBLISHABLE_KEY in wrangler.toml [vars] to enable
+  // full JWT signature verification. Leave unset to trust the JWT payload.
+  CLERK_PUBLISHABLE_KEY?: string
 }
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
@@ -20,7 +27,7 @@ export interface Env {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin':  '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-Session-Id',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Session-Id, Authorization',
 }
 
 function cors() {
@@ -38,9 +45,109 @@ function err(msg: string, status = 400) {
   return json({ error: msg }, status)
 }
 
-// ── Session ID helper ────────────────────────────────────────────────────────
+// ── JWT helpers ───────────────────────────────────────────────────────────────
 
-function getSession(req: Request, url: URL): string {
+/**
+ * Decode a JWT and return the payload object (no signature verification).
+ * Verification is performed separately by verifyJwt() when needed.
+ */
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    // Base64url → base64 → JSON
+    const padded = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const json   = atob(padded.padEnd(padded.length + (4 - padded.length % 4) % 4, '='))
+    return JSON.parse(json) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Verify a Clerk JWT against the JWKS endpoint derived from the publishable key.
+ *
+ * SECURITY NOTE: This function performs full RS256 signature verification.
+ * Enable it by setting CLERK_PUBLISHABLE_KEY in your wrangler.toml [vars].
+ * Without it, any request can spoof a user ID. Fine for solo testing — enable
+ * before opening the app to multiple users.
+ */
+async function verifyClerkJwt(
+  token: string,
+  publishableKey: string
+): Promise<string | null> {
+  try {
+    // Derive the Clerk Frontend API URL from the publishable key
+    // pk_test_xxxxx → base64decode the part after "pk_test_" → clerk frontend API hostname
+    const keyPart   = publishableKey.replace(/^pk_(test|live)_/, '')
+    const decoded   = atob(keyPart.padEnd(keyPart.length + (4 - keyPart.length % 4) % 4, '='))
+    const clerkHost = decoded.replace(/\$$/, '')  // strip trailing $
+    const jwksUrl   = `https://${clerkHost}/.well-known/jwks.json`
+
+    // Fetch JWKS
+    const jwksRes = await fetch(jwksUrl, { cf: { cacheTtl: 3600 } } as RequestInit)
+    if (!jwksRes.ok) return null
+    const { keys } = await jwksRes.json() as { keys: JsonWebKey[] }
+
+    // Get key ID from JWT header
+    const headerJson = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')))
+    const kid: string = headerJson.kid
+
+    const jwk = keys.find((k: JsonWebKey & { kid?: string }) => k.kid === kid)
+    if (!jwk) return null
+
+    // Import the public key and verify the signature
+    const publicKey = await crypto.subtle.importKey(
+      'jwk', jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false, ['verify']
+    )
+
+    const [headerB64, payloadB64, sigB64] = token.split('.')
+    const sigBytes = Uint8Array.from(atob(sigB64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+    const dataBytes = new TextEncoder().encode(`${headerB64}.${payloadB64}`)
+
+    const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', publicKey, sigBytes, dataBytes)
+    if (!valid) return null
+
+    const payload = decodeJwtPayload(token)
+    return typeof payload?.sub === 'string' ? payload.sub : null
+  } catch {
+    return null
+  }
+}
+
+// ── Session ID resolution ─────────────────────────────────────────────────────
+
+/**
+ * Resolve the session/user ID from the request.
+ *
+ * Priority:
+ *  1. Authorization: Bearer <jwt>  — Clerk mode (web / multi-user)
+ *     • If CLERK_PUBLISHABLE_KEY is set → full JWT verification
+ *     • Otherwise → decode payload only (safe for solo local testing)
+ *  2. X-Session-Id header          — Electron / anonymous fallback
+ *  3. ?session_id= query param     — last resort
+ */
+async function resolveUserId(req: Request, url: URL, env: Env): Promise<string> {
+  const auth = req.headers.get('Authorization')
+  if (auth?.startsWith('Bearer ')) {
+    const token = auth.slice(7)
+
+    if (env.CLERK_PUBLISHABLE_KEY) {
+      // Full JWT verification — use in production with multiple users
+      const userId = await verifyClerkJwt(token, env.CLERK_PUBLISHABLE_KEY)
+      if (userId) return userId
+      // Reject unverified JWTs when verification is configured
+      return ''
+    } else {
+      // No verification key set — decode only (fine for local solo testing)
+      const payload = decodeJwtPayload(token)
+      if (typeof payload?.sub === 'string' && payload.sub) return payload.sub
+    }
+  }
+
+  // Fallback: X-Session-Id (Electron or anonymous web)
   return req.headers.get('X-Session-Id') ?? url.searchParams.get('session_id') ?? ''
 }
 
@@ -51,15 +158,15 @@ export default {
     if (request.method === 'OPTIONS') return cors()
 
     const url    = new URL(request.url)
-    const path   = url.pathname.replace(/\/$/, '')   // strip trailing slash
+    const path   = url.pathname.replace(/\/$/, '')
     const method = request.method
-    const sid    = getSession(request, url)
+    const sid    = await resolveUserId(request, url, env)
 
     // ── Memories ─────────────────────────────────────────────────────────────
 
     if (path === '/api/memories') {
       if (method === 'GET') {
-        if (!sid) return err('session_id required')
+        if (!sid) return err('session_id required', 401)
         const rows = await env.DB.prepare(
           'SELECT * FROM memories WHERE session_id = ? ORDER BY created_at DESC'
         ).bind(sid).all()
@@ -120,7 +227,6 @@ export default {
     // POST /api/memories/link  { session_id, from_id, to_id }
     if (path === '/api/memories/link' && method === 'POST') {
       const b = await request.json() as { from_id: string; to_id: string }
-      // Append to_id into linked_memory_ids JSON array
       const row = await env.DB.prepare(
         'SELECT linked_memory_ids FROM memories WHERE id=?'
       ).bind(b.from_id).first<{ linked_memory_ids: string }>()
@@ -137,7 +243,7 @@ export default {
 
     if (path === '/api/projects') {
       if (method === 'GET') {
-        if (!sid) return err('session_id required')
+        if (!sid) return err('session_id required', 401)
         const rows = await env.DB.prepare(
           'SELECT * FROM projects WHERE session_id = ? ORDER BY updated_at DESC'
         ).bind(sid).all()
@@ -189,7 +295,7 @@ export default {
 
     if (path === '/api/twin') {
       if (method === 'GET') {
-        if (!sid) return err('session_id required')
+        if (!sid) return err('session_id required', 401)
         const row = await env.DB.prepare(
           'SELECT * FROM twin_profile WHERE session_id=?'
         ).bind(sid).first()
@@ -226,7 +332,7 @@ export default {
 
     if (path === '/api/timeline') {
       if (method === 'GET') {
-        if (!sid) return err('session_id required')
+        if (!sid) return err('session_id required', 401)
         const rows = await env.DB.prepare(
           'SELECT * FROM timeline_entries WHERE session_id=? ORDER BY period DESC'
         ).bind(sid).all()
@@ -252,7 +358,7 @@ export default {
 
     if (path === '/api/graph') {
       if (method === 'GET') {
-        if (!sid) return err('session_id required')
+        if (!sid) return err('session_id required', 401)
         const nodes = await env.DB.prepare(
           'SELECT * FROM kg_nodes WHERE session_id=?'
         ).bind(sid).all()
@@ -301,7 +407,7 @@ export default {
 
     if (path === '/api/kv') {
       if (method === 'GET') {
-        if (!sid) return err('session_id required')
+        if (!sid) return err('session_id required', 401)
         const key = url.searchParams.get('key')
         if (!key) return err('key required')
         const row = await env.DB.prepare(

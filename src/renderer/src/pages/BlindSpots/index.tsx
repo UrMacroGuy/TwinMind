@@ -330,6 +330,34 @@ function ScanningEmptyState() {
   )
 }
 
+// ── Radar sweep decoration ────────────────────────────────────────────────
+
+function RadarSweep() {
+  return (
+    <div className="pointer-events-none absolute top-1 right-2 w-20 h-20 opacity-25 md:opacity-40">
+      {/* Static grid circles */}
+      {[1, 2, 3].map(i => (
+        <div
+          key={i}
+          className="absolute rounded-full"
+          style={{ inset: `${(3 - i) * 11}px`, border: '1px solid rgba(255,255,255,0.07)' }}
+        />
+      ))}
+      {/* Rotating conic sweep */}
+      <motion.div
+        className="absolute inset-0 rounded-full"
+        style={{ background: 'conic-gradient(from 0deg, transparent 75%, rgba(248,113,113,0.20) 100%)' }}
+        animate={{ rotate: 360 }}
+        transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
+      />
+      {/* Center dot */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="w-1 h-1 rounded-full bg-red-400/50" />
+      </div>
+    </div>
+  )
+}
+
 // ── Main page ──────────────────────────────────────────────────────────────
 
 export default function BlindSpots() {
@@ -387,7 +415,8 @@ export default function BlindSpots() {
       icon={<Eye size={20} className="text-red-400/80" />}
     >
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
+      <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto relative">
+        <RadarSweep />
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <motion.div

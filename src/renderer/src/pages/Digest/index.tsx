@@ -93,7 +93,7 @@ function MemoryRow({ mem }: { mem: DigestMemoryEntry }) {
 
 // ── DigestCard ────────────────────────────────────────────────────────────────
 
-function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: boolean }) {
+function DigestCard({ digest, isLatest, index = 0 }: { digest: WeeklyDigest; isLatest: boolean; index?: number }) {
   const [open, setOpen] = useState(isLatest)
   const [showAllMems, setShowAllMems] = useState(false)
   const typeEntries = Object.entries(digest.memoriesByType).sort((a, b) => b[1] - a[1])
@@ -104,8 +104,24 @@ function DigestCard({ digest, isLatest }: { digest: WeeklyDigest; isLatest: bool
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="rounded-xl border border-white/[0.055] bg-white/[0.018] overflow-hidden"
+      className="relative rounded-xl border border-white/[0.055] bg-white/[0.018] overflow-hidden"
     >
+      {/* Shimmer sweep — diagonal light that glides across every ~7s */}
+      <motion.div
+        className="pointer-events-none absolute inset-y-0 w-[70%]"
+        style={{
+          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.032) 50%, transparent 100%)',
+          skewX: -10,
+        }}
+        animate={{ x: ['-100%', '210%'] }}
+        transition={{
+          duration: 1.1,
+          repeat: Infinity,
+          repeatDelay: 5.8,
+          delay: index * 2.1,
+          ease: 'easeInOut',
+        }}
+      />
       {/* Header row */}
       <button
         onClick={() => setOpen(v => !v)}
@@ -370,7 +386,7 @@ export default function Digest() {
               Weekly Digest
             </h2>
             <p className="text-[11px] text-white/25 mt-0.5">
-              Your memories, themes, and AI-generated insight from the last 7 days.
+              Your memories, themes, and insights from the last 7 days.
             </p>
           </div>
           <motion.button
@@ -428,7 +444,7 @@ export default function Digest() {
         {!loading && digests.length > 0 && (
           <div className="space-y-3">
             {digests.map((d, i) => (
-              <DigestCard key={d.id} digest={d} isLatest={i === 0} />
+              <DigestCard key={d.id} digest={d} isLatest={i === 0} index={i} />
             ))}
           </div>
         )}

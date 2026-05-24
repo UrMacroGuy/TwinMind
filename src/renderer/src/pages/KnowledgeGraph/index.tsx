@@ -77,7 +77,7 @@ function ValuePropBanner({ onDismiss }: { onDismiss: () => void }) {
               A map of how your goals, habits, skills, beliefs, and projects actually connect in your life.
               Unlike a list of memories, the graph shows you <span className="text-white/60">what drives what</span> —
               which habits support which goals, which beliefs might be blocking you, and what your life orbits around.
-              Click <strong className="text-white/55">Auto-Analyze</strong> to extract your knowledge structure and get AI insights.
+              Click <strong className="text-white/55">Auto-Analyze</strong> to extract your knowledge structure and get insights.
             </p>
           </div>
         </div>
@@ -114,7 +114,7 @@ function AnalysisPanel({ analysis, onReanalyze, analyzing }: {
           <div className="w-5 h-5 rounded-md bg-sky-500/10 flex items-center justify-center">
             <Sparkles size={10} className="text-sky-400/80" />
           </div>
-          <span className="text-[12px] font-semibold text-white/65">AI Graph Analysis</span>
+          <span className="text-[12px] font-semibold text-white/65">Graph Analysis</span>
           <span className="text-[10px] text-white/20">
             {format(new Date(analysis.generatedAt), 'HH:mm')}
           </span>
@@ -365,7 +365,7 @@ function DetailPanel({
         <div className="px-4 pt-3.5 pb-3">
           <p className="text-[9px] font-semibold uppercase tracking-widest text-white/20 mb-2 flex items-center gap-1.5">
             <Sparkles size={8} className="text-sky-400/60" />
-            AI Insight
+            Insight
           </p>
           {explaining ? (
             <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ function DetailPanel({
               onClick={handleExplain}
               className="text-[10px] text-sky-400/50 hover:text-sky-400/80 transition-colors"
             >
-              Get AI insight →
+              Get insight →
             </button>
           )}
         </div>
@@ -495,7 +495,7 @@ function AnalyzingOverlay() {
         transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
         className="w-8 h-8 rounded-full border border-white/10 border-t-sky-400/60"
       />
-      <p className="text-[12px] text-white/45">NVIDIA AI is analyzing your knowledge graph…</p>
+      <p className="text-[12px] text-white/45">NVIDIA is analyzing your knowledge graph…</p>
       <p className="text-[10px] text-white/25">Extracting connections, conflicts, and patterns</p>
     </motion.div>
   )
@@ -706,7 +706,7 @@ export default function KnowledgeGraphPage() {
                     className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] text-sky-400/50 hover:text-sky-400/80 hover:bg-sky-950/20 border border-sky-900/15 hover:border-sky-900/30 transition-all disabled:opacity-40"
                   >
                     <Sparkles size={11} />
-                    {analyzing ? 'Analyzing…' : 'AI Analysis'}
+                    {analyzing ? 'Analyzing…' : 'Analyze'}
                   </motion.button>
                 )}
               </div>
@@ -811,9 +811,9 @@ export default function KnowledgeGraphPage() {
                 <EmptyState
                   icon={<Network size={32} />}
                   title="Knowledge graph is empty"
-                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your memories — then NVIDIA AI maps how they connect."
+                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your memories — then NVIDIA maps how they connect."
                   actions={[
-                    { label: 'Auto-Analyze with AI', description: 'Build the graph and get AI insights from your memories', onClick: handleAutoBuild },
+                    { label: 'Auto-Analyze', description: 'Build the graph and get insights from your memories', onClick: handleAutoBuild },
                     { label: 'Add a node manually', description: 'Manually add a goal, habit, or belief', onClick: () => setAddNodeOpen(true) }
                   ]}
                 />

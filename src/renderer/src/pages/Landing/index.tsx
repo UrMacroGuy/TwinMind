@@ -1,5 +1,9 @@
 import { useRef, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+
+// In web/Clerk mode the "Enter App" button becomes "Sign In"
+const env = (import.meta as unknown as { env: Record<string, string> }).env
+const CLERK_ENABLED = Boolean(env?.VITE_CLERK_PUBLISHABLE_KEY)
 import {
   motion,
   useScroll,
@@ -240,7 +244,7 @@ function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
 // ── Data ──────────────────────────────────────────────────────────────────────
 const FEATURES = [
   { icon: Brain,   color: '#a78bfa', glow: 'rgba(139,92,246,0.18)',   label: 'Pattern Learning',   desc: 'Analyzes every memory to find recurring themes, motivations, and behavioral loops you\'d never notice yourself.',     tag: 'Free', pro: false },
-  { icon: Zap,     color: '#22d3ee', glow: 'rgba(34,211,238,0.15)',   label: 'Future Self',         desc: 'Ask your future self anything. Get a response grounded in your real psychology, not generic AI advice.',               tag: 'Pro',  pro: true  },
+  { icon: Zap,     color: '#22d3ee', glow: 'rgba(34,211,238,0.15)',   label: 'Future Self',         desc: 'Ask your future self anything. Get a response grounded in your real psychology, not generic advice.',                  tag: 'Pro',  pro: true  },
   { icon: Eye,     color: '#f87171', glow: 'rgba(248,113,113,0.15)',  label: 'Blind Spots',         desc: 'Surfaces self-contradictions, repeated mistakes, and ignored signals you cannot see from the inside.',                tag: 'Pro',  pro: true  },
   { icon: Network, color: '#fbbf24', glow: 'rgba(251,191,36,0.15)',   label: 'Knowledge Graph',     desc: 'Visualize how your projects, goals, memories, and personality traits interconnect in real time.',                     tag: 'Pro',  pro: true  },
   { icon: Clock,   color: '#2dd4bf', glow: 'rgba(45,212,191,0.15)',   label: 'Memory Timeline',     desc: 'A searchable, filterable timeline of everything you\'ve recorded — with importance weighting built in.',               tag: 'Free', pro: false },
@@ -249,7 +253,7 @@ const FEATURES = [
 
 const STEPS = [
   { num: '01', title: 'Add memories',    desc: 'Log thoughts, decisions, goals — anything you\'d write in a journal. 30 seconds each.',          color: 'rgba(139,92,246,0.7)' },
-  { num: '02', title: 'Twin builds',     desc: 'NVIDIA AI analyzes your entries for recurring themes, motivations, and behavioral signals — your memories never leave your device.',    color: 'rgba(56,189,248,0.7)' },
+  { num: '02', title: 'Twin builds',     desc: 'NVIDIA analyzes your entries for recurring themes, motivations, and behavioral signals — your memories never leave your device.',       color: 'rgba(56,189,248,0.7)' },
   { num: '03', title: 'Insights emerge', desc: 'Your twin surfaces blind spots, predicts decisions, and simulates future scenarios from your own evidence.', color: 'rgba(45,212,191,0.7)' },
 ]
 
@@ -367,7 +371,7 @@ export default function Landing() {
             className="relative flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-medium text-white/82 overflow-hidden"
             style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.22) 0%, rgba(56,189,248,0.14) 100%)', border: '1px solid rgba(139,92,246,0.32)', boxShadow: '0 0 20px rgba(139,92,246,0.10)' }}
           >
-            Enter App <ChevronRight size={13} />
+            {CLERK_ENABLED ? 'Sign In' : 'Enter App'} <ChevronRight size={13} />
           </motion.button>
         </div>
       </motion.nav>
@@ -392,7 +396,7 @@ export default function Landing() {
               animate={{ opacity: [1, 0.35, 1], scale: [1, 1.3, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
             />
-            <span className="text-[11px] text-violet-300/80 font-medium tracking-wide">Now in Beta · NVIDIA AI · Private data</span>
+            <span className="text-[11px] text-violet-300/80 font-medium tracking-wide">Now in Beta · NVIDIA · Private data</span>
           </motion.div>
 
           {/* Headline */}
@@ -412,7 +416,7 @@ export default function Landing() {
             className="text-[18px] text-white/28 leading-relaxed max-w-[500px] mb-12"
           >
             TwinMind learns your patterns, surfaces your blind spots, and simulates your
-            future self — powered by NVIDIA AI, with your memories staying private.
+            future self — powered by NVIDIA, with your memories staying private.
           </motion.p>
 
           {/* CTAs */}
@@ -442,7 +446,7 @@ export default function Landing() {
                 transition={{ duration: 0.45 }}
               />
               <span className="relative z-10 flex items-center gap-2">
-                Start Free <ArrowRight size={16} />
+                {CLERK_ENABLED ? 'Sign In Free' : 'Start Free'} <ArrowRight size={16} />
               </span>
             </motion.button>
 
@@ -467,7 +471,7 @@ export default function Landing() {
             {[
               { icon: Lock,     text: 'Private data' },
               { icon: Shield,   text: 'No telemetry' },
-              { icon: Sparkles, text: 'AI-powered insights' },
+              { icon: Sparkles, text: 'Intelligent insights' },
             ].map(({ icon: Icon, text }, i) => (
               <motion.span
                 key={i}
@@ -639,7 +643,7 @@ export default function Landing() {
             </motion.div>
             <h2 className="text-[22px] font-bold text-white/82 mb-3 tracking-tight">Your memories stay on your device.</h2>
             <p className="text-[13px] text-white/28 max-w-[440px] mx-auto leading-relaxed">
-              Memories stored locally in SQLite. AI insights powered by NVIDIA — only anonymized inference requests are sent, never your raw data. Your twin belongs to you — forever.
+              Memories stored locally in SQLite. Insights powered by NVIDIA — only anonymized inference requests are sent, never your raw data. Your twin belongs to you — forever.
             </p>
             <div className="flex items-center justify-center gap-10 mt-8">
               {[
@@ -673,7 +677,9 @@ export default function Landing() {
             </motion.div>
             <h2 className="text-[28px] font-bold text-white/85 mb-3 tracking-tight">Ready to meet your twin?</h2>
             <p className="text-[14px] text-white/30 mb-9 max-w-[360px] mx-auto">
-              Start with 30 free memories. No account needed. Your data stays private.
+              {CLERK_ENABLED
+                ? 'Sign in with Google, GitHub or email. Your data stays private and syncs across devices.'
+                : 'Start with 30 free memories. No account needed. Your data stays private.'}
             </p>
             <div className="flex items-center justify-center gap-3">
               <motion.button
@@ -687,7 +693,7 @@ export default function Landing() {
                   className="absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none"
                   style={{ background: 'linear-gradient(105deg, transparent 25%, rgba(255,255,255,0.16) 50%, transparent 75%)' }}
                 />
-                <span className="relative z-10">Get Started Free</span>
+                <span className="relative z-10">{CLERK_ENABLED ? 'Get Started — Sign In' : 'Get Started Free'}</span>
               </motion.button>
               <motion.button
                 onClick={() => navigate('/pricing')}
@@ -710,8 +716,8 @@ export default function Landing() {
         viewport={{ once: true }}
         className="relative z-10 border-t border-white/[0.04] px-8 py-6 flex items-center justify-between text-[11px] text-white/16"
       >
-        <span>TwinMind v1.0.0 · AI-powered personal intelligence</span>
-        <span>Your memories stay local. AI powered by NVIDIA.</span>
+        <span>TwinMind v1.0.0 · Personal intelligence engine</span>
+        <span>Your memories stay local. Powered by NVIDIA.</span>
       </motion.footer>
     </div>
   )

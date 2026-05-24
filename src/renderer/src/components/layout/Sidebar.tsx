@@ -8,6 +8,7 @@ import {
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
+import { ClerkUserButton } from '@components/auth/AuthGate'
 import type { LucideIcon } from 'lucide-react'
 
 interface NavItem {
@@ -267,6 +268,37 @@ export default function Sidebar() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* User avatar + sign-out (Clerk mode only — null in Electron) */}
+      <div className="px-2.5 pb-2 no-drag flex-shrink-0">
+        <AnimatePresence>
+          {!collapsed ? (
+            <motion.div
+              key="user-expanded"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl border"
+              style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' }}
+            >
+              <ClerkUserButton />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] text-white/40 truncate">Your account</p>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="user-collapsed"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex justify-center py-1"
+            >
+              <ClerkUserButton />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Upgrade button — shown when not Pro */}
       {!isPro && (

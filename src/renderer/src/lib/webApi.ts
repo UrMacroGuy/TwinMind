@@ -248,7 +248,7 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
       },
       // Browser stubs — GraphAnalyzer requires Node.js https module (Electron only)
       analyze: async () => ({
-        summary: 'AI analysis requires the desktop app.',
+        summary: 'Graph analysis requires the desktop app.',
         insights: [],
         dominantTheme: '',
         orphanedGoals: [],

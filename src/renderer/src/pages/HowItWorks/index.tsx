@@ -18,7 +18,7 @@ const HOW_IT_WORKS = [
   },
   {
     step: 'Engine learns',
-    detail: 'TF-IDF embeddings, semantic clustering, pattern detection — powered by NVIDIA AI, your data stays private.',
+    detail: 'TF-IDF embeddings, semantic clustering, pattern detection — powered by NVIDIA, your data stays private.',
     icon: Brain,
     step_n: '02'
   },
@@ -36,7 +36,7 @@ const FEATURES = [
     color: 'text-violet-400',
     bg: 'bg-violet-950/40',
     glow: '140, 139, 250',
-    title: 'AI Twin Profile',
+    title: 'Twin Profile',
     description:
       'Builds your personality across 8 dimensions — discipline, curiosity, risk tolerance, creativity, and more. Each score is calculated from real patterns in your actual writing.',
     path: '/twin',
@@ -144,7 +144,7 @@ const MEMORY_TYPES: [string, string][] = [
   ['Project update', 'Progress note on something you are building'],
   ['Conversation',   'A key insight from talking with someone'],
   ['Upload',         'Imported document, note, or transcript'],
-  ['Chat',           'Saved AI conversation thread']
+  ['Chat',           'Saved twin conversation thread']
 ]
 
 // ─── Section wrapper with scroll-trigger ──────────────────────────────────────
@@ -248,7 +248,7 @@ export default function HowItWorks() {
             transition={{ delay: 0.22 }}
             className="text-[14px] text-white/35 leading-relaxed max-w-[500px] mb-8"
           >
-            TwinMind reads your memories — journals, goals, decisions, habits — and builds a living AI model of how you think, what drives you, and where your patterns are taking you.
+            TwinMind reads your memories — journals, goals, decisions, habits — and builds a living model of how you think, what drives you, and where your patterns are taking you.
           </motion.p>
 
           <motion.div

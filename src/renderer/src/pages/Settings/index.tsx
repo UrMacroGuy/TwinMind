@@ -747,7 +747,7 @@ export default function Settings() {
             {[
               { icon: Database, label: 'Local SQLite database',  sub: 'All memories and profiles stored locally on your device — never on external servers.' },
               { icon: Activity, label: 'No telemetry',           sub: 'No usage data, analytics, or behavioral tracking of any kind.' },
-              { icon: Shield,   label: 'NVIDIA AI inference',    sub: 'AI processing uses NVIDIA\'s API. Only inference requests are sent — your raw memories stay on your device.' }
+              { icon: Shield,   label: 'NVIDIA inference',    sub: 'Processing uses NVIDIA\'s API. Only inference requests are sent — your raw memories stay on your device.' }
             ].map(({ icon: Icon, label, sub }) => (
               <div key={label} className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-white/[0.04] bg-white/[0.01]">
                 <div className="p-1.5 rounded-lg bg-white/[0.03] flex-shrink-0 mt-0.5">
@@ -862,7 +862,7 @@ export default function Settings() {
 
             <div className="flex items-center gap-2 px-5 py-3 bg-white/[0.008] border-t border-white/[0.04]">
               <Shield size={10} className="text-white/15 flex-shrink-0" />
-              <span className="text-[10px] text-white/18">Memories stored locally · AI powered by NVIDIA</span>
+              <span className="text-[10px] text-white/18">Memories stored locally · Powered by NVIDIA</span>
             </div>
           </div>
         </motion.section>
@@ -935,7 +935,7 @@ export default function Settings() {
         >
           <p className="text-[10px] text-white/15">TwinMind v1.0.0</p>
           <div className="w-0.5 h-0.5 rounded-full bg-white/12" />
-          <p className="text-[10px] text-white/15">AI-powered</p>
+          <p className="text-[10px] text-white/15">NVIDIA powered</p>
           <div className="w-0.5 h-0.5 rounded-full bg-white/12" />
           <p className="text-[10px] text-white/15">Private data</p>
         </motion.div>

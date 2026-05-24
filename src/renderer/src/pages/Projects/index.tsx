@@ -91,9 +91,20 @@ function ProjectCard({ project, onUpdate, index }: { project: Project; onUpdate:
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-[13px] font-medium text-white/75 break-words">{project.name}</h3>
-              <span className={`px-1.5 py-0.5 text-[10px] rounded border flex-shrink-0 ${cfg.bg} ${cfg.text} ${cfg.border}`}>
-                {project.status}
-              </span>
+              {/* Status badge — ripple pulse for active projects */}
+              <div className="relative inline-flex flex-shrink-0">
+                {project.status === 'active' && (
+                  <motion.div
+                    className="absolute inset-0 rounded pointer-events-none"
+                    style={{ border: '1px solid rgba(52,211,153,0.5)' }}
+                    animate={{ scale: [1, 1.9], opacity: [0.55, 0] }}
+                    transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 1.4, ease: 'easeOut' }}
+                  />
+                )}
+                <span className={`px-1.5 py-0.5 text-[10px] rounded border ${cfg.bg} ${cfg.text} ${cfg.border}`}>
+                  {project.status}
+                </span>
+              </div>
             </div>
             {project.description && (
               <p className="text-[11px] text-white/30 leading-relaxed break-words">{project.description}</p>

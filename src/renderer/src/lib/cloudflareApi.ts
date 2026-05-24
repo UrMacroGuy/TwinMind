@@ -89,6 +89,8 @@ function psRemove(id: string): void {
 // ── Session ID ────────────────────────────────────────────────────────────────
 
 let _resolvedSessionId: string | null = null
+// Optional JWT getter supplied by AuthGate after Clerk sign-in
+let _jwtGetter: (() => Promise<string | null>) | null = null
 
 function resolveSessionId(userId?: string): string {
   if (userId) {
@@ -117,13 +119,19 @@ async function cfFetch(
   const sid = getSessionId()
   const url = new URL(path, baseUrl)
 
+  // Build auth headers — prefer JWT Bearer when available (Clerk mode)
+  const authHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Session-Id': sid,
+  }
+  if (_jwtGetter) {
+    const token = await _jwtGetter().catch(() => null)
+    if (token) authHeaders['Authorization'] = `Bearer ${token}`
+  }
+
   const res = await fetch(url.toString(), {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Session-Id': sid,
-      ...(options.headers ?? {})
-    }
+    headers: { ...authHeaders, ...(options.headers ?? {}) }
   })
 
   if (!res.ok) {
@@ -192,7 +200,12 @@ function buildMemory(input: CreateMemoryInput): Memory {
 
 // ── Build API ─────────────────────────────────────────────────────────────────
 
-export async function buildCloudflareApi(workerUrl: string, userId?: string): Promise<TwinMindAPI> {
+export async function buildCloudflareApi(
+  workerUrl: string,
+  userId?: string,
+  jwtGetter?: () => Promise<string | null>
+): Promise<TwinMindAPI> {
+  if (jwtGetter) _jwtGetter = jwtGetter
   const sid = resolveSessionId(userId)
   const cf = (path: string, opts?: RequestInit) => cfFetch(workerUrl, path, opts)
 
@@ -764,7 +777,7 @@ export async function buildCloudflareApi(workerUrl: string, userId?: string): Pr
         return result
       },
       analyze: async () => ({
-        summary: 'AI analysis requires the desktop app.',
+        summary: 'Graph analysis requires the desktop app.',
         insights: [], dominantTheme: '', orphanedGoals: [], generatedAt: Date.now()
       }),
       explainNode: async (label, type, connected) =>

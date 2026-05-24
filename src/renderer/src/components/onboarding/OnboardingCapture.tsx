@@ -118,23 +118,44 @@ export default function OnboardingCapture({ onComplete }: Props) {
             <span className="text-[15px] font-semibold text-white/60 tracking-tight">TwinMind</span>
           </motion.div>
 
-          {/* Step progress dots */}
-          <div className="flex items-center gap-2 mb-10">
-            {STEPS.map((_, i) => (
+          {/* Step progress dots + constellation trail */}
+          <div className="flex flex-col items-center gap-1.5 mb-10">
+            <div className="flex items-center gap-2">
+              {STEPS.map((_, i) => (
+                <motion.div
+                  key={i}
+                  animate={{
+                    width:           i === step ? 20 : 6,
+                    backgroundColor: i < step
+                      ? 'rgba(99,102,241,0.8)'
+                      : i === step
+                        ? 'rgba(165,180,252,0.9)'
+                        : 'rgba(255,255,255,0.12)',
+                  }}
+                  transition={{ duration: 0.3 }}
+                  className="h-1.5 rounded-full"
+                />
+              ))}
+            </div>
+            {/* Constellation connecting line */}
+            <div className="relative h-px" style={{ width: 48 }}>
+              <div className="absolute inset-0 rounded-full bg-white/[0.06]" />
               <motion.div
-                key={i}
-                animate={{
-                  width:           i === step ? 20 : 6,
-                  backgroundColor: i < step
-                    ? 'rgba(99,102,241,0.8)'
-                    : i === step
-                      ? 'rgba(165,180,252,0.9)'
-                      : 'rgba(255,255,255,0.12)',
-                }}
-                transition={{ duration: 0.3 }}
-                className="h-1.5 rounded-full"
+                className="absolute inset-y-0 left-0 rounded-full"
+                style={{ background: 'linear-gradient(90deg, rgba(99,102,241,0.7), rgba(165,180,252,0.45))' }}
+                animate={{ width: step === 0 ? '0%' : step === 1 ? '50%' : '100%' }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               />
-            ))}
+              {/* Travelling glow particle */}
+              {step > 0 && (
+                <motion.div
+                  className="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full"
+                  style={{ background: 'rgba(165,180,252,0.95)', boxShadow: '0 0 5px rgba(99,102,241,0.9)', marginLeft: -3 }}
+                  animate={{ left: step === 1 ? 21 : 45 }}
+                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                />
+              )}
+            </div>
           </div>
 
           {/* Prompt */}

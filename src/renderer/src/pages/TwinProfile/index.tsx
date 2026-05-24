@@ -123,7 +123,7 @@ export default function TwinProfile() {
         <EmptyState
           icon={<User size={36} />}
           title="Profile not built yet"
-          description="Add memories — journal entries, goals, decisions, reflections — and your AI twin will build a personality profile grounded in real evidence."
+          description="Add memories — journal entries, goals, decisions, reflections — and your twin will build a personality profile grounded in real evidence."
           actions={[{ label: 'Add your first memory', description: 'Journal entry, goal, or decision to get started' }]}
         />
       </div>
@@ -182,7 +182,7 @@ export default function TwinProfile() {
                       letterSpacing: '-0.03em'
                     }}
                   >
-                    AI Twin Profile
+                    Twin Profile
                   </h2>
                   <p className="text-[11.5px] text-white/30">
                     {profile.evidenceCount} memories indexed · Updated {updatedDate}

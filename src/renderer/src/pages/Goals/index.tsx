@@ -335,7 +335,27 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
           <div className="mt-3 ml-8">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[10px] text-white/30">Progress</span>
-              <span className="text-[11px] font-mono text-white/55 tabular-nums">{goal.progress}%</span>
+              {/* Orbiting ring around progress % — active goals only */}
+              <div className="relative inline-flex items-center justify-center">
+                {goal.status === 'active' && (
+                  <motion.div
+                    className="absolute rounded-full pointer-events-none"
+                    style={{
+                      width: 30, height: 30,
+                      border: '1px dashed rgba(56,189,248,0.20)',
+                      top: '50%', left: '50%',
+                      x: -15, y: -15,
+                    }}
+                    animate={{ rotate: 360 }}
+                    transition={{
+                      duration: goal.progress >= 50 ? 2 : 4,
+                      repeat: Infinity,
+                      ease: 'linear',
+                    }}
+                  />
+                )}
+                <span className="text-[11px] font-mono text-white/55 tabular-nums">{goal.progress}%</span>
+              </div>
             </div>
             <ProgressBar value={goal.progress} />
           </div>

@@ -16,19 +16,26 @@ import Digest from '@pages/Digest'
 import Settings from '@pages/Settings'
 import HowItWorks from '@pages/HowItWorks'
 import OnboardingCapture, { shouldShowOnboarding } from '@components/onboarding/OnboardingCapture'
+import { AuthGate } from '@components/auth/AuthGate'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
 import { useSettingsStore } from '@store/settingsStore'
 
-// Maps themeMode → --bg-base value
+// Whether Clerk OAuth is active (web / Cloudflare Pages mode)
+const env = (import.meta as unknown as { env: Record<string, string> }).env
+const CLERK_ENABLED = Boolean(env?.VITE_CLERK_PUBLISHABLE_KEY)
+
+// Maps themeMode → --bg-base CSS variable value
 const THEME_COLORS: Record<string, string> = {
   dark:   '#080808',
   darker: '#050505',
   oled:   '#000000',
 }
 
-export default function App() {
+// ── Inner app (needs window.api to already be set) ────────────────────────────
+
+function AppInner() {
   const setReady    = useAppStore(s => s.setReady)
   const ready       = useAppStore(s => s.ready)
   const loadProfile = useTwinStore(s => s.loadProfile)
@@ -37,7 +44,7 @@ export default function App() {
 
   const [showOnboarding, setShowOnboarding] = useState(false)
 
-  // Apply theme immediately on mount and whenever the user changes it
+  // Apply theme on mount and whenever user changes it
   useEffect(() => {
     const color = THEME_COLORS[themeMode] ?? '#080808'
     document.documentElement.style.setProperty('--bg-base', color)
@@ -56,17 +63,26 @@ export default function App() {
   }, [ready])
 
   return (
-    <HashRouter>
+    <>
       {/* Onboarding overlay — shown above everything until dismissed */}
       {showOnboarding && (
         <OnboardingCapture onComplete={() => setShowOnboarding(false)} />
       )}
 
       <Routes>
+        {/* Public routes — visible without auth */}
         <Route path="/"        element={<Landing />} />
         <Route path="/pricing" element={<Pricing />} />
 
-        <Route path="/" element={<Layout />}>
+        {/* Protected routes — wrapped in AuthGate when Clerk is active */}
+        <Route
+          path="/"
+          element={
+            CLERK_ENABLED
+              ? <AuthGate><Layout /></AuthGate>
+              : <Layout />
+          }
+        >
           <Route path="dashboard"  element={<Dashboard />} />
           <Route path="twin"       element={<TwinProfile />} />
           <Route path="memories"   element={<MemoryTimeline />} />
@@ -83,6 +99,16 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+    </>
+  )
+}
+
+// ── Root ──────────────────────────────────────────────────────────────────────
+
+export default function App() {
+  return (
+    <HashRouter>
+      <AppInner />
     </HashRouter>
   )
 }

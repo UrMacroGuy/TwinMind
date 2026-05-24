@@ -24,7 +24,7 @@ const FEATURE_ROWS = [
   { label: 'Knowledge Graph',    free: false,        pro: true,          lifetime: true,           icon: Network       },
   { label: 'Blind Spots',        free: false,        pro: true,          lifetime: true,           icon: Eye           },
   { label: 'Goal Tracker',       free: false,        pro: true,          lifetime: true,           icon: Target        },
-  { label: 'Weekly AI Digest',   free: false,        pro: true,          lifetime: true,           icon: Sparkles      },
+  { label: 'Weekly Digest',      free: false,        pro: true,          lifetime: true,           icon: Sparkles      },
   { label: 'Data Export',        free: true,         pro: true,          lifetime: true,           icon: Shield        },
   { label: 'Local & Private',    free: true,         pro: true,          lifetime: true,           icon: Lock          },
   { label: 'All Future Updates', free: false,        pro: false,         lifetime: true,           icon: TrendingUp    },
@@ -73,7 +73,7 @@ function BillingToggle({
             initial={{ opacity: 0, scale: 0.8, x: 6 }}
             animate={{ opacity: 1, scale: 1,   x: 0 }}
             exit={{    opacity: 0, scale: 0.8, x: 6 }}
-            className="absolute -right-20 text-[10px] font-semibold text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 px-2.5 py-1 rounded-full whitespace-nowrap"
+            className="hidden sm:block absolute -right-20 text-[10px] font-semibold text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 px-2.5 py-1 rounded-full whitespace-nowrap"
           >
             Save 58%
           </motion.span>
@@ -137,8 +137,8 @@ function PlanCard({
           { text: 'Knowledge graph' },
           { text: 'Blind spot detection' },
           { text: 'Goal tracker' },
-          { text: 'Weekly AI digest' },
-          { text: 'Advanced AI insights' },
+          { text: 'Weekly digest' },
+          { text: 'Advanced insights' },
         ]
       : [
           { text: 'Everything in Pro', highlight: true },
@@ -191,7 +191,7 @@ function PlanCard({
   const ctaText = isFree ? 'Start for free' : tier === 'pro' ? 'Upgrade to Pro' : 'Get Lifetime Access'
 
   return (
-    <motion.div layout className="relative rounded-2xl p-6 overflow-hidden flex flex-col" style={cardStyle}>
+    <motion.div layout className="relative rounded-2xl p-5 md:p-6 overflow-hidden flex flex-col" style={cardStyle}>
       {!isFree && (
         <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-40 pointer-events-none"
           style={{ background: orbColor }} />
@@ -354,7 +354,8 @@ export default function Pricing() {
         />
       </div>
 
-      <div className="relative z-20 flex items-center justify-between px-6 py-4 drag-region"
+      {/* Header — Back + Logo + Window controls */}
+      <div className="relative z-20 flex items-center justify-between px-4 md:px-6 py-4 drag-region"
         style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
         <motion.button onClick={() => navigate(-1)} whileHover={{ x: -2 }}
           className="flex items-center gap-1.5 text-[13px] text-white/35 hover:text-white/65 transition-colors no-drag">
@@ -371,72 +372,85 @@ export default function Pricing() {
           </div>
           <span className="text-[13px] font-semibold text-white/65">TwinMind</span>
         </div>
-        <div className="flex items-center gap-2 no-drag">
+        {/* Window controls — desktop only */}
+        <div className="hidden sm:flex items-center gap-2 no-drag">
           <WindowControls variant="light" />
         </div>
+        {/* Mobile: empty spacer to keep logo centred */}
+        <div className="sm:hidden w-[52px]" />
       </div>
 
-      <div className="relative z-10 flex-1 px-8 py-14 max-w-[1080px] mx-auto w-full">
+      <div className="relative z-10 flex-1 px-4 py-8 md:px-8 md:py-14 max-w-[1080px] mx-auto w-full">
 
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center mb-10">
+        {/* Title */}
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center mb-8 md:mb-10">
           <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-5"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-4 md:mb-5"
             style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
             <Sparkles size={10} className="text-violet-400" />
             <span className="text-[11px] text-violet-300/75 font-medium">Simple, honest pricing</span>
           </motion.div>
-          <h1 className="text-[38px] font-bold tracking-tight text-white/85 mb-3">Choose your plan</h1>
-          <p className="text-[15px] text-white/30 max-w-[400px] mx-auto">Start free. Upgrade when you need more power.</p>
+          <h1 className="text-[28px] md:text-[38px] font-bold tracking-tight text-white/85 mb-3">Choose your plan</h1>
+          <p className="text-[14px] md:text-[15px] text-white/30 max-w-[400px] mx-auto">Start free. Upgrade when you need more power.</p>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="flex items-center justify-center mb-8">
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full"
+        {/* Launch pricing banner */}
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="flex items-center justify-center mb-6 md:mb-8">
+          <div className="flex items-center gap-2 md:gap-2.5 px-3 md:px-4 py-2 rounded-full"
             style={{ background: 'linear-gradient(90deg, rgba(251,191,36,0.08), rgba(245,158,11,0.04))', border: '1px solid rgba(251,191,36,0.2)' }}>
-            <TrendingUp size={11} className="text-amber-400/70" />
-            <span className="text-[11px] text-amber-300/65 font-medium">
-              Launch pricing — rates increase after the first 1,000 users
+            <TrendingUp size={11} className="text-amber-400/70 flex-shrink-0" />
+            <span className="text-[10px] md:text-[11px] text-amber-300/65 font-medium">
+              <span className="hidden sm:inline">Launch pricing — rates increase after the first 1,000 users</span>
+              <span className="sm:hidden">Launch pricing — limited time</span>
             </span>
             <motion.div animate={{ opacity: [0.5, 1, 0.5] }} transition={{ duration: 1.8, repeat: Infinity }}
               className="w-1.5 h-1.5 rounded-full bg-amber-400/60 flex-shrink-0" />
           </div>
         </motion.div>
 
-        <div className="flex items-center justify-center gap-3 mb-10">
+        {/* Billing toggle */}
+        <div className="flex items-center justify-center gap-3 mb-8 md:mb-10">
           <span className="text-[12px] text-white/22">Pro billing:</span>
           <BillingToggle value={billing} onChange={setBilling} />
         </div>
 
+        {/* Plan cards — stacked on mobile, 3-col on desktop */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.22, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="grid grid-cols-3 gap-5 mb-16">
+          className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 mb-10 md:mb-16">
           <PlanCard tier="free"     billing={billing} isCurrentPlan={currentPlan.free}     onSelect={() => navigate('/dashboard')} />
           <PlanCard tier="pro"      billing={billing} isCurrentPlan={currentPlan.pro}      onSelect={handleProCTA} />
           <PlanCard tier="lifetime" billing={billing} isCurrentPlan={currentPlan.lifetime} onSelect={handleLifetimeCTA} />
         </motion.div>
 
+        {/* Feature comparison table — horizontally scrollable on mobile */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38 }}
-          className="rounded-2xl overflow-hidden mb-12"
+          className="rounded-2xl overflow-hidden mb-10 md:mb-12"
           style={{ border: '1px solid rgba(255,255,255,0.05)', background: 'rgba(255,255,255,0.015)' }}>
-          <div className="grid grid-cols-[1fr_90px_90px_100px] px-6 py-4 border-b border-white/[0.04]">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-white/20">Feature</span>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-white/20 text-center">Free</span>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-violet-400/60 text-center">Pro</span>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-400/60 text-center">Lifetime</span>
-          </div>
-          {FEATURE_ROWS.map(({ label, free, pro, lifetime, icon: Icon }, i) => (
-            <div key={label}
-              className={`grid grid-cols-[1fr_90px_90px_100px] px-6 py-3 items-center
-                ${i < FEATURE_ROWS.length - 1 ? 'border-b border-white/[0.03]' : ''}
-                hover:bg-white/[0.012] transition-colors`}>
-              <div className="flex items-center gap-2.5">
-                <Icon size={11} className="text-white/18 flex-shrink-0" />
-                <span className="text-[12px] text-white/42">{label}</span>
+          <div className="overflow-x-auto">
+            <div style={{ minWidth: 380 }}>
+              <div className="grid grid-cols-[1fr_70px_70px_80px] md:grid-cols-[1fr_90px_90px_100px] px-4 md:px-6 py-4 border-b border-white/[0.04]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-white/20">Feature</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-white/20 text-center">Free</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-violet-400/60 text-center">Pro</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-400/60 text-center">Lifetime</span>
               </div>
-              <div className="text-center"><FeatureValue val={free}     accent="white"  /></div>
-              <div className="text-center"><FeatureValue val={pro}      accent="violet" /></div>
-              <div className="text-center"><FeatureValue val={lifetime} accent="amber"  /></div>
+              {FEATURE_ROWS.map(({ label, free, pro, lifetime, icon: Icon }, i) => (
+                <div key={label}
+                  className={`grid grid-cols-[1fr_70px_70px_80px] md:grid-cols-[1fr_90px_90px_100px] px-4 md:px-6 py-3 items-center
+                    ${i < FEATURE_ROWS.length - 1 ? 'border-b border-white/[0.03]' : ''}
+                    hover:bg-white/[0.012] transition-colors`}>
+                  <div className="flex items-center gap-2 md:gap-2.5">
+                    <Icon size={11} className="text-white/18 flex-shrink-0" />
+                    <span className="text-[11px] md:text-[12px] text-white/42">{label}</span>
+                  </div>
+                  <div className="text-center"><FeatureValue val={free}     accent="white"  /></div>
+                  <div className="text-center"><FeatureValue val={pro}      accent="violet" /></div>
+                  <div className="text-center"><FeatureValue val={lifetime} accent="amber"  /></div>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </motion.div>
 
         <div id="purchase-section" />
@@ -581,7 +595,7 @@ export default function Pricing() {
           )}
         </AnimatePresence>
 
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.52 }} className="grid grid-cols-3 gap-4">
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.52 }} className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
           {[
             { icon: Shield,     title: '100% Private',  desc: 'All data lives on your device. Nothing is ever uploaded.' },
             { icon: Lock,       title: 'Offline-first', desc: 'Works without internet. Your twin never needs a server.' },
@@ -598,7 +612,7 @@ export default function Pricing() {
 
       </div>
 
-      <div className="relative z-10 border-t border-white/[0.04] px-8 py-5 text-center text-[11px] text-white/18">
+      <div className="relative z-10 border-t border-white/[0.04] px-4 md:px-8 py-5 text-center text-[11px] text-white/18">
         100% local &amp; private · Cancel Pro anytime · Lifetime is forever
       </div>
     </div>

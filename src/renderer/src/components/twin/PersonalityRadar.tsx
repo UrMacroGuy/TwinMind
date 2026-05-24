@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as d3 from 'd3'
+import { motion } from 'framer-motion'
 import type { PersonalityTraits } from '../../../../shared/types'
 import { TRAIT_LABELS } from '../../../../shared/constants'
 
@@ -109,11 +110,33 @@ export default function PersonalityRadar({ traits, size = 260 }: PersonalityRada
   }, [traits, size])
 
   return (
-    <svg
-      ref={svgRef}
-      width={size}
-      height={size}
-      className="overflow-visible"
-    />
+    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      {/* Ambient pulsing rings — always-on breathing animation */}
+      {[0, 1, 2].map(i => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width:  size * (0.82 + i * 0.10),
+            height: size * (0.82 + i * 0.10),
+            border: '1px solid rgba(255,255,255,0.04)',
+            top:    '50%',
+            left:   '50%',
+            x: -(size * (0.82 + i * 0.10)) / 2,
+            y: -(size * (0.82 + i * 0.10)) / 2,
+          }}
+          animate={{ scale: [1, 1.06, 1], opacity: [0.25, 0.55, 0.25] }}
+          transition={{ duration: 4 + i * 1.4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.9 }}
+        />
+      ))}
+      {/* Breathing SVG */}
+      <motion.div
+        animate={{ scale: [1, 1.025, 1] }}
+        transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ position: 'absolute', inset: 0 }}
+      >
+        <svg ref={svgRef} width={size} height={size} className="overflow-visible" />
+      </motion.div>
+    </div>
   )
 }

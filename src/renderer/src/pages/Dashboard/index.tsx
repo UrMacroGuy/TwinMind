@@ -37,6 +37,32 @@ function useCountUp(target: number, duration = 750, delay = 200) {
   return value
 }
 
+// ── EKG heartbeat decoration ────────────────────────────────────────────────
+
+function EkgPulse({ className = '' }: { className?: string }) {
+  return (
+    <svg width="58" height="18" viewBox="0 0 58 18" fill="none" className={className} aria-hidden>
+      <motion.path
+        d="M0 9 L8 9 L12 3 L16 15 L20 1 L24 17 L28 9 L58 9"
+        stroke="rgba(255,255,255,0.38)"
+        strokeWidth="1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        initial={{ pathLength: 0, opacity: 0 }}
+        animate={{ pathLength: [0, 1, 1, 1], opacity: [0, 0.9, 0.9, 0] }}
+        transition={{
+          duration: 2.2,
+          repeat: Infinity,
+          repeatDelay: 2.8,
+          ease: 'easeInOut',
+          times: [0, 0.45, 0.82, 1],
+        }}
+      />
+    </svg>
+  )
+}
+
 // ── Utilities ──────────────────────────────────────────────────────────────
 
 function getTopTrait(profile: TwinProfile): { label: string; trait: TraitScore } | null {
@@ -86,6 +112,9 @@ function DashboardHeader({ profile, memoryCount }: { profile: TwinProfile; memor
         <span>{memoryCount} {memoryCount === 1 ? 'memory' : 'memories'}</span>
         <span>Updated {relativeTime(profile.updatedAt)}</span>
       </div>
+
+      {/* EKG pulse — ambient heartbeat decoration */}
+      <EkgPulse className="absolute left-1/2 -translate-x-1/2 pointer-events-none opacity-55" />
 
       {/* Quick action hint */}
       <div className="flex items-center gap-1.5 flex-shrink-0" style={{ opacity: 0.38 }}>
@@ -991,7 +1020,9 @@ function MobileIdentityCard({ profile, memoryCount }: { profile: TwinProfile; me
   const topTrait   = getTopTrait(profile)
 
   return (
-    <div className="px-4 pt-5 pb-4 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+    <div className="px-4 pt-5 pb-4 border-b relative overflow-hidden" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+      {/* EKG pulse — visible on mobile */}
+      <EkgPulse className="absolute bottom-2 right-3 opacity-30" />
       <div className="flex items-center gap-4">
         {/* Compact confidence ring */}
         <ConfidenceRing value={confidence} size={60}>

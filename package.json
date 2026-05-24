@@ -23,6 +23,7 @@
   "dependencies": {
     "@clerk/clerk-react": "^5.61.6",
     "@clerk/react": "^6.7.1",
+    "@clerk/ui": "^1.13.1",
     "@electron-toolkit/preload": "^3.0.0",
     "@electron-toolkit/utils": "^3.0.0",
     "d3": "^7.9.0",
