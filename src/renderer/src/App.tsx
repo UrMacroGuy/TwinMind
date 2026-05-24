@@ -16,15 +16,13 @@ import Digest from '@pages/Digest'
 import Settings from '@pages/Settings'
 import HowItWorks from '@pages/HowItWorks'
 import OnboardingCapture, { shouldShowOnboarding } from '@components/onboarding/OnboardingCapture'
-import { AuthGate } from '@components/auth/AuthGate'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
 import { useSettingsStore } from '@store/settingsStore'
 
-// Whether Clerk OAuth is active (web / Cloudflare Pages mode)
-const env = (import.meta as unknown as { env: Record<string, string> }).env
-const CLERK_ENABLED = Boolean(env?.VITE_CLERK_PUBLISHABLE_KEY)
+// Auth disabled — re-enable when custom domain is ready
+const CLERK_ENABLED = false
 
 // Maps themeMode → --bg-base CSS variable value
 const THEME_COLORS: Record<string, string> = {

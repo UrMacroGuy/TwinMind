@@ -4,18 +4,11 @@ import App from './App'
 import './styles/globals.css'
 
 const env = (import.meta as unknown as { env: Record<string, string> }).env
-const CLERK_KEY     = env?.VITE_CLERK_PUBLISHABLE_KEY
 const CF_WORKER_URL = env?.VITE_CF_WORKER_URL
 
 async function bootstrap() {
-  /**
-   * API bootstrap strategy:
-   *  • Clerk key present  → AuthGate owns API init (fires AFTER sign-in so
-   *    window.api is always initialised with the real Clerk user ID)
-   *  • No Clerk key       → Electron / anonymous web — init immediately
-   */
-  if (!CLERK_KEY && typeof window !== 'undefined' && !(window as Window & { api?: unknown }).api) {
-    console.info('[TwinMind] No Clerk key — bootstrapping API directly')
+  // Auth disabled — bootstrap API directly (no Clerk)
+  if (typeof window !== 'undefined' && !(window as Window & { api?: unknown }).api) {
     try {
       if (CF_WORKER_URL) {
         const { buildCloudflareApi } = await import('./lib/cloudflareApi')
@@ -40,31 +33,12 @@ async function bootstrap() {
     }
   }
 
-  // ── Render ──────────────────────────────────────────────────────────────────
-
-  if (CLERK_KEY) {
-    // Web / Cloudflare Pages mode — wrap everything in ClerkProvider.
-    // AuthGate inside App.tsx will handle sign-in + API bootstrap.
-    const { ClerkProvider } = await import('@clerk/clerk-react')
-
-    ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-      <React.StrictMode>
-        <ClerkProvider
-          publishableKey={CLERK_KEY}
-          afterSignOutUrl="/"
-        >
-          <App />
-        </ClerkProvider>
-      </React.StrictMode>
-    )
-  } else {
-    // Electron / anonymous mode — no Clerk wrapper needed.
-    ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-      <React.StrictMode>
-        <App />
-      </React.StrictMode>
-    )
-  }
+  // Render without ClerkProvider — auth re-enabled when custom domain is ready
+  ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  )
 }
 
 bootstrap().catch(console.error)
