@@ -13,6 +13,5 @@ database_id  = "e25d88fa-4358-4c54-92ec-0a60615a694d"
 [dev]
 port = 8787
 
-# ── Cloudflare Pages (optional — for hosting the web app) ─────────────────────
-# [site]
-# bucket = "./dist-web"
+# ── Cloudflare Pages ──────────────────────────────────────────────────────────
+pages_build_output_dir = "dist-web"
