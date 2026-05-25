@@ -2,5 +2,41 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
 
-/sql-wasm.wasm
+# ── Favicon — 7 days ─────────────────────────────────────────────────────────
+/favicon.ico
+  Cache-Control: public, max-age=604800
+
+# ── JS bundles — 1 day ───────────────────────────────────────────────────────
+/assets/*.js
+  Cache-Control: public, max-age=86400
+
+# ── CSS — 1 day ──────────────────────────────────────────────────────────────
+/assets/*.css
+  Cache-Control: public, max-age=86400
+
+# ── WASM — 1 day (keep correct MIME type) ────────────────────────────────────
+/*.wasm
+  Cache-Control: public, max-age=86400
   Content-Type: application/wasm
+
+# ── Images — 1 day ───────────────────────────────────────────────────────────
+/assets/*.png
+  Cache-Control: public, max-age=86400
+
+/assets/*.jpg
+  Cache-Control: public, max-age=86400
+
+/assets/*.jpeg
+  Cache-Control: public, max-age=86400
+
+/assets/*.webp
+  Cache-Control: public, max-age=86400
+
+/assets/*.svg
+  Cache-Control: public, max-age=86400
+
+/assets/*.gif
+  Cache-Control: public, max-age=86400
+
+/assets/*.ico
+  Cache-Control: public, max-age=86400
