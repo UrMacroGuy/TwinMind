@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, User, Clock, Zap, MessageSquare, FolderOpen,
   Eye, Network, Settings, ChevronRight, BookOpen, Home,
-  Target, Newspaper, Bot
+  Target, Newspaper
 } from 'lucide-react'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
@@ -25,7 +25,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/digest',     icon: Newspaper,       label: 'Weekly Digest'                },
   { path: '/future',     icon: Zap,             label: 'Future Self',  shortcut: '⌘4' },
   { path: '/chat',       icon: MessageSquare,   label: 'Twin Chat',    shortcut: '⌘5' },
-  { path: '/twintalk',  icon: Bot,             label: 'Twin Talk'                    },
+  // { path: '/twintalk', icon: Bot, label: 'Twin Talk' },  // hidden — in development
   { path: '/projects',   icon: FolderOpen,      label: 'Projects',     shortcut: '⌘6' },
   { path: '/blindspots', icon: Eye,             label: 'Blind Spots',  shortcut: '⌘7' },
   { path: '/graph',      icon: Network,         label: 'Knowledge',    shortcut: '⌘8' },

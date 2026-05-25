@@ -64,25 +64,25 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     <AnimatePresence>
       {open && (
         <>
-          {/* Backdrop */}
+          {/* Backdrop — z-[65] sits above FeedbackWidget button (z-[60]) */}
           <motion.div
             key="bd"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-sm md:hidden"
             onClick={onClose}
           />
 
-          {/* Sheet */}
+          {/* Sheet — z-[75] above FeedbackWidget button, below FeedbackWidget modal */}
           <motion.div
             key="sheet"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-            className="fixed bottom-0 left-0 right-0 z-50 md:hidden rounded-t-[28px] overflow-hidden"
+            className="fixed bottom-0 left-0 right-0 z-[75] md:hidden rounded-t-[28px] overflow-hidden"
             style={{
               backgroundColor: 'rgba(9,9,9,0.98)',
               borderTop:  '1px solid rgba(255,255,255,0.09)',
