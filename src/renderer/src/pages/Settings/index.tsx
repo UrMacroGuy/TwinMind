@@ -21,7 +21,7 @@ import {
   type DateFormat,
   type InsightFrequency,
 } from '@store/settingsStore'
-import { useLicenseStore, PRICES, type BillingPeriod } from '@store/licenseStore'
+// import { useLicenseStore, PRICES, type BillingPeriod } from '@store/licenseStore'  // hidden — payment disabled
 import type { MemoryType } from '../../../../shared/types'
 import { MEMORY_TYPES } from '../../../../shared/constants'
 import { requestNotificationPermission } from '../../lib/notifications'
@@ -157,126 +157,17 @@ function SettingRow({ label, sub, children, pro }: {
 
 // ── Plan section ──────────────────────────────────────────────────────────────
 function PlanSection() {
-  const navigate = useNavigate()
-  const { tier, isPro, key, plan, activatedAt, deactivate } = useLicenseStore()
-  const toast = useToast()
-  const [billing] = useState<BillingPeriod>('yearly')
-
-  const activatedDate = activatedAt
-    ? new Date(activatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    : null
-
   return (
     <div
       className="rounded-xl overflow-hidden relative"
-      style={isPro
-        ? {
-            background: 'linear-gradient(135deg, rgba(139,92,246,0.1) 0%, rgba(56,189,248,0.05) 100%)',
-            border: '1px solid rgba(139,92,246,0.28)',
-          }
-        : { background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.05)' }
-      }
+      style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.05)' }}
     >
-      {isPro && (
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 to-transparent" />
-      )}
-      {!isPro && (
-        <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
-      )}
-
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div>
-            <div className="flex items-center gap-2.5 mb-1">
-              <span className={`text-[14px] font-semibold ${isPro ? 'text-violet-300/90' : 'text-white/65'}`}>
-                {isPro ? 'Pro Plan' : 'Free Plan'}
-              </span>
-              {isPro && (
-                <motion.div
-                  className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold"
-                  style={{ background: 'rgba(139,92,246,0.18)', border: '1px solid rgba(139,92,246,0.3)', color: 'rgba(196,181,253,0.9)' }}
-                  animate={{ opacity: [0.8, 1, 0.8] }}
-                  transition={{ duration: 2.5, repeat: Infinity }}
-                >
-                  <Sparkles size={8} />
-                  Active
-                </motion.div>
-              )}
-            </div>
-            {isPro ? (
-              <p className="text-[12px] text-white/30">
-                {plan === 'yearly' ? `$${PRICES.yearly}/yr` : `$${PRICES.monthly}/mo`} · Activated {activatedDate}
-              </p>
-            ) : (
-              <p className="text-[12px] text-white/30">
-                30 memories · 3 projects · basic features
-              </p>
-            )}
-          </div>
-
-          {!isPro ? (
-            <motion.button
-              onClick={() => navigate('/pricing')}
-              whileHover={{ scale: 1.03, y: -0.5 }}
-              whileTap={{ scale: 0.97 }}
-              className="group relative flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12px] font-semibold overflow-hidden flex-shrink-0"
-              style={{
-                background: 'linear-gradient(135deg, rgba(109,40,217,0.85) 0%, rgba(139,92,246,1) 100%)',
-                boxShadow: '0 0 18px rgba(139,92,246,0.22)',
-                color: '#fff',
-              }}
-            >
-              <motion.div
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none"
-                style={{ background: 'linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.12) 50%, transparent 70%)' }}
-              />
-              <Sparkles size={11} className="relative z-10" />
-              <span className="relative z-10">Upgrade to Pro</span>
-              <ChevronRight size={11} className="relative z-10" />
-            </motion.button>
-          ) : (
-            <motion.button
-              onClick={() => { deactivate(); toast.info('License deactivated') }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-              className="text-[11px] text-red-400/45 hover:text-red-400/75 border border-red-900/20 hover:border-red-900/40 px-3 py-1.5 rounded-lg transition-all flex-shrink-0"
-            >
-              Deactivate
-            </motion.button>
-          )}
+      <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
+      <div className="p-5 flex items-center justify-between">
+        <div>
+          <span className="text-[14px] font-semibold text-white/65">Full Access</span>
+          <p className="text-[12px] text-white/30 mt-0.5">All features enabled</p>
         </div>
-
-        {/* Pro feature highlights */}
-        {!isPro && (
-          <div className="grid grid-cols-2 gap-1.5 pt-3 border-t border-white/[0.04]">
-            {[
-              { icon: Zap,     label: 'Future Self' },
-              { icon: RefreshCw, label: 'Past Self' },
-              { icon: Eye,     label: 'Full Blind Spots' },
-              { icon: Database, label: 'Knowledge Graph' },
-            ].map(({ icon: Icon, label }) => (
-              <div key={label} className="flex items-center gap-2 text-[11px] text-white/22">
-                <div className="w-4 h-4 rounded flex items-center justify-center bg-violet-500/10">
-                  <Icon size={9} className="text-violet-400/50" />
-                </div>
-                {label}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* License key display */}
-        {isPro && key && (
-          <div className="pt-3 border-t border-white/[0.04]">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Key size={10} className="text-white/18" />
-              <span className="text-[10px] text-white/22">License key</span>
-            </div>
-            <p className="text-[11px] font-mono text-white/30 bg-white/[0.03] px-3 py-1.5 rounded-lg border border-white/[0.05]">
-              {key}
-            </p>
-          </div>
-        )}
       </div>
     </div>
   )

@@ -2,12 +2,11 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, User, Clock, Zap, MessageSquare, FolderOpen,
-  Eye, Network, Settings, ChevronRight, BookOpen, Sparkles, Home,
-  Target, Newspaper
+  Eye, Network, Settings, ChevronRight, BookOpen, Home,
+  Target, Newspaper, Bot
 } from 'lucide-react'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
-import { useLicenseStore } from '@store/licenseStore'
 import { ClerkUserButton } from '@components/auth/AuthGate'
 import type { LucideIcon } from 'lucide-react'
 
@@ -26,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/digest',     icon: Newspaper,       label: 'Weekly Digest'                },
   { path: '/future',     icon: Zap,             label: 'Future Self',  shortcut: '⌘4' },
   { path: '/chat',       icon: MessageSquare,   label: 'Twin Chat',    shortcut: '⌘5' },
+  { path: '/twintalk',  icon: Bot,             label: 'Twin Talk'                    },
   { path: '/projects',   icon: FolderOpen,      label: 'Projects',     shortcut: '⌘6' },
   { path: '/blindspots', icon: Eye,             label: 'Blind Spots',  shortcut: '⌘7' },
   { path: '/graph',      icon: Network,         label: 'Knowledge',    shortcut: '⌘8' },
@@ -37,14 +37,11 @@ const NAV_ITEMS: NavItem[] = [
 const NAV_ACCENT_INACTIVE = 'text-white/35'
 const NAV_ACCENT_ACTIVE   = 'text-white/85'
 
-const PRO_ROUTES = new Set(['/future', '/chat', '/graph', '/blindspots'])
-
 export default function Sidebar() {
   const collapsed  = useAppStore(s => s.sidebarCollapsed)
   const toggle     = useAppStore(s => s.toggleSidebar)
   const profile    = useTwinStore(s => s.profile)
   const blindSpots = useTwinStore(s => s.blindSpots)
-  const isPro      = useLicenseStore(s => s.isPro)
   const location   = useLocation()
   const navigate   = useNavigate()
 
@@ -80,11 +77,6 @@ export default function Sidebar() {
               <span className="text-[13px] font-semibold text-white/75 whitespace-nowrap" style={{ letterSpacing: '-0.02em' }}>
                 TwinMind
               </span>
-              {isPro && (
-                <span className="text-[9px] font-semibold text-white/55 bg-white/[0.06] border border-white/[0.10] px-1.5 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">
-                  Pro
-                </span>
-              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -95,7 +87,6 @@ export default function Sidebar() {
         {NAV_ITEMS.map(({ path, icon: Icon, label, shortcut }) => {
           const isActive  = location.pathname === path
           const badge     = path === '/blindspots' && blindSpots.length > 0 ? blindSpots.length : null
-          const needsPro  = PRO_ROUTES.has(path) && !isPro
 
           return (
             <NavLink key={path} to={path} className="block">
@@ -148,22 +139,6 @@ export default function Sidebar() {
                     )}
                   </AnimatePresence>
 
-                  {/* Pro lock dot (collapsed) */}
-                  {needsPro && collapsed && (
-                    <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-violet-500/70" />
-                  )}
-
-                  {/* Pro tag (expanded) */}
-                  {needsPro && !collapsed && (
-                    <motion.span
-                      initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="relative z-10 flex-shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded-full text-white/30 border border-white/[0.10]"
-                    >
-                      Pro
-                    </motion.span>
-                  )}
-
                   {/* Count badge (expanded) */}
                   {badge !== null && !collapsed && (
                     <motion.span
@@ -204,7 +179,6 @@ export default function Sidebar() {
                       style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.8)' }}
                     >
                       <span className="text-[12px] text-white/72">{label}</span>
-                      {needsPro && <span className="text-[9px] text-white/35 font-medium">Pro</span>}
                       {shortcut && (
                         <span className="text-[10px] text-white/22 font-mono">{shortcut}</span>
                       )}
@@ -296,52 +270,6 @@ export default function Sidebar() {
           )}
         </AnimatePresence>
       </div>
-
-      {/* Upgrade button — shown when not Pro */}
-      {!isPro && (
-        <div className="px-2.5 pb-3 no-drag flex-shrink-0">
-          <motion.button
-            onClick={() => navigate('/pricing')}
-            whileHover={{ scale: 1.015, y: -0.5 }}
-            whileTap={{ scale: 0.97 }}
-            className="relative w-full overflow-hidden rounded-[8px]"
-            style={{
-              background: '#0071e3',
-            }}
-          >
-            <AnimatePresence mode="wait">
-              {!collapsed ? (
-                <motion.div
-                  key="expanded"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="relative z-10 flex items-center justify-between px-3 py-2.5"
-                >
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={12} className="text-white/90" />
-                    <div>
-                      <p className="text-[11px] font-semibold text-white leading-none">Upgrade to Pro</p>
-                      <p className="text-[9px] text-white/60 mt-0.5">Unlock all features</p>
-                    </div>
-                  </div>
-                  <ChevronRight size={12} className="text-white/60" />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="collapsed"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="relative z-10 flex items-center justify-center py-2.5"
-                >
-                  <Sparkles size={14} className="text-white/90" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.button>
-        </div>
-      )}
 
       {/* Collapse toggle */}
       <motion.button

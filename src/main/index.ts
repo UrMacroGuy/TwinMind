@@ -24,6 +24,8 @@ import { registerProjectHandlers } from './ipc/projectHandlers'
 import { registerBlindspotHandlers } from './ipc/blindspotHandlers'
 import { registerGoalHandlers } from './ipc/goalHandlers'
 import { registerDigestHandlers } from './ipc/digestHandlers'
+import { registerTwinTalkHandlers } from './ipc/twinTalkHandlers'
+import { GeminiService } from '../backend/services/GeminiService'
 
 // Stored reference so IPC handlers always target the right window,
 // even on frameless builds where getFocusedWindow() can return null.
@@ -119,6 +121,57 @@ function clearApiKey(userData: string): void {
   } catch { /* ignore */ }
 }
 
+// ── Gemini key (Twin Talk) — stored in OS-level encrypted storage ─────────────
+
+function geminiKeyPath(userData: string): string {
+  return join(userData, 'gemini.enc')
+}
+function geminiKeyPathPlain(userData: string): string {
+  return join(userData, 'gemini.key')
+}
+
+function saveGeminiKey(userData: string, apiKey: string): boolean {
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      writeFileSync(geminiKeyPath(userData), safeStorage.encryptString(apiKey))
+    } else {
+      writeFileSync(geminiKeyPathPlain(userData), apiKey, 'utf8')
+    }
+    return true
+  } catch { return false }
+}
+
+function loadGeminiKey(userData: string): string | null {
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      const p = geminiKeyPath(userData)
+      if (!existsSync(p)) {
+        const plain = geminiKeyPathPlain(userData)
+        if (existsSync(plain)) {
+          const key = readFileSync(plain, 'utf8').trim()
+          if (key) { saveGeminiKey(userData, key); unlinkSync(plain) }
+          return key || null
+        }
+        return null
+      }
+      return safeStorage.decryptString(readFileSync(p))
+    } else {
+      const plain = geminiKeyPathPlain(userData)
+      if (!existsSync(plain)) return null
+      return readFileSync(plain, 'utf8').trim() || null
+    }
+  } catch { return null }
+}
+
+function clearGeminiKey(userData: string): void {
+  try {
+    const p = geminiKeyPath(userData)
+    if (existsSync(p)) unlinkSync(p)
+    const plain = geminiKeyPathPlain(userData)
+    if (existsSync(plain)) unlinkSync(plain)
+  } catch { /* ignore */ }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 app.whenReady().then(async () => {
@@ -161,6 +214,30 @@ app.whenReady().then(async () => {
   registerBlindspotHandlers(db)
   registerGoalHandlers(memRepo, db)
   registerDigestHandlers(db, memRepo, projectRepo, blindSpotDetector, aiAnalyzer)
+
+  // ── Twin Talk (Gemini) — key stored in OS-level encrypted safeStorage ───────
+  const geminiService = new GeminiService()
+  const initialKey = loadGeminiKey(userData)
+  if (initialKey) geminiService.configure(initialKey)
+  registerTwinTalkHandlers(geminiService)
+
+  ipcMain.handle('gemini:set-key', (_, apiKey: string) => {
+    const trimmed = (apiKey ?? '').trim()
+    if (!trimmed) return { success: false, active: false }
+    const saved = saveGeminiKey(userData, trimmed)
+    geminiService.configure(trimmed)
+    return { success: saved, active: geminiService.isConfigured() }
+  })
+
+  ipcMain.handle('gemini:has-key', () => {
+    return { active: geminiService.isConfigured() }
+  })
+
+  ipcMain.handle('gemini:clear-key', () => {
+    clearGeminiKey(userData)
+    geminiService.reset()
+    return { success: true }
+  })
 
   // ── NVIDIA key management (safeStorage — key NEVER returns to renderer) ──
   // Renderer can SET or CLEAR the key, and ask if one EXISTS.

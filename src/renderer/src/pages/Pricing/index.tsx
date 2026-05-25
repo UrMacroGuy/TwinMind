@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Check, X, ArrowLeft, Sparkles, Shield, Zap,
   Brain, Eye, Network, Clock, Layers, Key, Target,
-  ChevronRight, RefreshCw, Lock, MessageSquare, TrendingUp, Star
+  ChevronRight, RefreshCw, Lock, MessageSquare, TrendingUp, Star, Mail
 } from 'lucide-react'
 import { useLicenseStore, PRICES, type BillingPeriod } from '@store/licenseStore'
 import { useToast } from '@store/toastStore'
 import WindowControls from '@components/ui/WindowControls'
+import { detectCurrency, formatPrice, type CurrencyInfo } from '@renderer/lib/currency'
 
 // ── Feature comparison data ─────────────────────────────────────────────
 const FEATURE_ROWS = [
@@ -91,32 +92,41 @@ function PlanCard({
   billing,
   isCurrentPlan,
   onSelect,
+  currency,
 }: {
   tier:          CardTier
   billing:       'monthly' | 'yearly'
   isCurrentPlan: boolean
   onSelect:      () => void
+  currency:      CurrencyInfo
 }) {
   const isFree     = tier === 'free'
   const isLifetime = tier === 'lifetime'
+  const isINR      = currency.code === 'INR'
 
-  let priceDisplay = '$0'
+  let priceDisplay = `${currency.symbol}0`
   let periodLabel  = ''
   let priceNote    = 'Free forever, no credit card'
 
   if (tier === 'pro') {
     if (billing === 'monthly') {
-      priceDisplay = `₹${PRICES.monthly}`
+      priceDisplay = formatPrice(PRICES.monthly, currency)
       periodLabel  = '/mo'
-      priceNote    = 'Billed monthly, cancel anytime'
+      priceNote    = isINR
+        ? 'Billed monthly, cancel anytime'
+        : `Approx. · charged ₹${PRICES.monthly} INR/month`
     } else {
-      priceDisplay = `₹${PRICES.yearly}`
+      priceDisplay = formatPrice(PRICES.yearly, currency)
       periodLabel  = '/yr'
-      priceNote    = `₹${Math.round(PRICES.yearly / 12)}/month billed annually`
+      priceNote    = isINR
+        ? `₹${Math.round(PRICES.yearly / 12)}/month billed annually`
+        : `~${formatPrice(Math.round(PRICES.yearly / 12), currency)}/mo · charged ₹${PRICES.yearly} INR/yr`
     }
   } else if (isLifetime) {
-    priceDisplay = `₹${PRICES.lifetime}`
-    priceNote    = 'Pay once, own forever'
+    priceDisplay = formatPrice(PRICES.lifetime, currency)
+    priceNote    = isINR
+      ? 'Pay once, own forever'
+      : `Approx. · one-time charge of ₹${PRICES.lifetime} INR`
   }
 
   const features: Array<{ text: string; highlight?: boolean }> = isFree
@@ -297,6 +307,8 @@ export default function Pricing() {
   const [selectedBilling, setSelectedBilling] = useState<BillingPeriod>('yearly')
   const [licenseKey,      setLicenseKey]      = useState('')
 
+  const currency = useMemo(() => detectCurrency(), [])
+
   const currentPlan = {
     free:     !isPro,
     pro:      isPro && plan !== 'lifetime',
@@ -304,9 +316,9 @@ export default function Pricing() {
   }
 
   const activePlanLabel =
-    plan === 'monthly'  ? `Monthly — ₹${PRICES.monthly}/mo`           :
-    plan === 'yearly'   ? `Yearly — ₹${PRICES.yearly}/yr`             :
-    plan === 'lifetime' ? `Lifetime — ₹${PRICES.lifetime} (one-time)` :
+    plan === 'monthly'  ? `Monthly — ${formatPrice(PRICES.monthly, currency)}/mo`           :
+    plan === 'yearly'   ? `Yearly — ${formatPrice(PRICES.yearly, currency)}/yr`             :
+    plan === 'lifetime' ? `Lifetime — ${formatPrice(PRICES.lifetime, currency)} (one-time)` :
     '—'
 
   const handleProCTA = () => {
@@ -324,7 +336,7 @@ export default function Pricing() {
   const handleActivate = async () => {
     if (!licenseKey.trim()) return
     clearError()
-    const ok = await activate(licenseKey, selectedBilling)
+    const ok = await activate(licenseKey)
     if (ok) {
       toast.success('License activated! Welcome to TwinMind Pro.')
       setTimeout(() => navigate('/dashboard'), 1500)
@@ -332,10 +344,24 @@ export default function Pricing() {
   }
 
   const redeemLabel =
-    selectedBilling === 'lifetime' ? `Lifetime Access — ₹${PRICES.lifetime} one-time` :
-    selectedBilling === 'monthly'  ? `Pro Monthly — ₹${PRICES.monthly}/mo`            :
-                                     `Pro Yearly — ₹${PRICES.yearly}/yr`
+    selectedBilling === 'lifetime' ? `Lifetime Access — ${formatPrice(PRICES.lifetime, currency)} one-time` :
+    selectedBilling === 'monthly'  ? `Pro Monthly — ${formatPrice(PRICES.monthly, currency)}/mo`            :
+                                     `Pro Yearly — ${formatPrice(PRICES.yearly, currency)}/yr`
   const isAmber = selectedBilling === 'lifetime'
+
+  const emailHref = useMemo(() => {
+    const planName = selectedBilling === 'lifetime' ? 'Lifetime' : selectedBilling === 'monthly' ? 'Pro Monthly' : 'Pro Yearly'
+    const price    = selectedBilling === 'lifetime'
+      ? formatPrice(PRICES.lifetime, currency)
+      : selectedBilling === 'monthly'
+        ? formatPrice(PRICES.monthly, currency)
+        : formatPrice(PRICES.yearly, currency)
+    const subject = encodeURIComponent('TwinMind Pro License – Purchase Request')
+    const body    = encodeURIComponent(
+      `Hi,\n\nI'd like to purchase a TwinMind Pro license.\n\nPlan: ${planName} (${price})\n\nPlease send me payment details.\n\nThanks`
+    )
+    return `mailto:pratyushdave80@gmail.com?subject=${subject}&body=${body}`
+  }, [selectedBilling, currency])
 
   return (
     <div className="h-full overflow-y-auto bg-[#060606] text-white flex flex-col relative" style={{ minHeight: '100%' }}>
@@ -418,9 +444,9 @@ export default function Pricing() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.22, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 mb-10 md:mb-16">
-          <PlanCard tier="free"     billing={billing} isCurrentPlan={currentPlan.free}     onSelect={() => navigate('/dashboard')} />
-          <PlanCard tier="pro"      billing={billing} isCurrentPlan={currentPlan.pro}      onSelect={handleProCTA} />
-          <PlanCard tier="lifetime" billing={billing} isCurrentPlan={currentPlan.lifetime} onSelect={handleLifetimeCTA} />
+          <PlanCard tier="free"     billing={billing} isCurrentPlan={currentPlan.free}     onSelect={() => navigate('/dashboard')} currency={currency} />
+          <PlanCard tier="pro"      billing={billing} isCurrentPlan={currentPlan.pro}      onSelect={handleProCTA}                  currency={currency} />
+          <PlanCard tier="lifetime" billing={billing} isCurrentPlan={currentPlan.lifetime} onSelect={handleLifetimeCTA}             currency={currency} />
         </motion.div>
 
         {/* Feature comparison table — horizontally scrollable on mobile */}
@@ -529,9 +555,9 @@ export default function Pricing() {
                   <div className="flex gap-2 mb-5 flex-wrap">
                     {(['monthly', 'yearly', 'lifetime'] as BillingPeriod[]).map(p => {
                       const label =
-                        p === 'monthly'  ? `Monthly · ₹${PRICES.monthly}/mo` :
-                        p === 'yearly'   ? `Yearly · ₹${PRICES.yearly}/yr`   :
-                                           `Lifetime · ₹${PRICES.lifetime}`
+                        p === 'monthly'  ? `Monthly · ${formatPrice(PRICES.monthly, currency)}/mo` :
+                        p === 'yearly'   ? `Yearly · ${formatPrice(PRICES.yearly, currency)}/yr`   :
+                                           `Lifetime · ${formatPrice(PRICES.lifetime, currency)}`
                       const active = selectedBilling === p
                       const isLt   = p === 'lifetime'
                       return (
@@ -545,6 +571,26 @@ export default function Pricing() {
                           }>{label}</button>
                       )
                     })}
+                  </div>
+
+                  {/* Email to purchase */}
+                  <motion.a
+                    href={emailHref}
+                    whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}
+                    className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[12px] font-medium mb-3 transition-all"
+                    style={isAmber
+                      ? { border: '1px solid rgba(251,191,36,0.18)', background: 'rgba(251,191,36,0.04)', color: 'rgba(252,211,77,0.6)' }
+                      : { border: '1px solid rgba(139,92,246,0.18)', background: 'rgba(139,92,246,0.04)', color: 'rgba(196,181,253,0.6)' }
+                    }
+                  >
+                    <Mail size={12} />
+                    Email to purchase — pratyushdave80@gmail.com
+                  </motion.a>
+
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.05)' }} />
+                    <span className="text-[10px] text-white/18 flex-shrink-0">already have a key?</span>
+                    <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.05)' }} />
                   </div>
 
                   <div className="flex gap-3 mb-3">

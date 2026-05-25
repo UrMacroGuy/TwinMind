@@ -110,10 +110,26 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.DIGEST_GENERATE),
     list: () =>
       ipcRenderer.invoke(IPC_CHANNELS.DIGEST_LIST)
+  },
+
+  twinTalk: {
+    chat: (
+      message: string,
+      history: Array<{ role: 'user' | 'assistant'; content: string }>,
+      file?: { name: string; mimeType: string; base64: string }
+    ) => ipcRenderer.invoke(IPC_CHANNELS.TWINTALK_CHAT, message, history, file),
+    openFile: () => ipcRenderer.invoke(IPC_CHANNELS.TWINTALK_OPEN_FILE),
   }
 }
 
 contextBridge.exposeInMainWorld('api', api)
+
+// Gemini key management (Twin Talk) — same write-only pattern as NVIDIA.
+contextBridge.exposeInMainWorld('geminiKey', {
+  set:    (apiKey: string) => ipcRenderer.invoke('gemini:set-key', apiKey),
+  hasKey: ()               => ipcRenderer.invoke('gemini:has-key'),
+  clear:  ()               => ipcRenderer.invoke('gemini:clear-key'),
+})
 
 // NVIDIA key management — write-only from renderer perspective.
 // The key is stored in OS-level encrypted storage (safeStorage).

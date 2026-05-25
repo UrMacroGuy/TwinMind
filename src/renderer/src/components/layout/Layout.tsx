@@ -10,6 +10,7 @@ import CommandPalette from '@components/palette/CommandPalette'
 import ToastContainer from '@components/ui/ToastContainer'
 import ErrorBoundary from '@components/ui/ErrorBoundary'
 import UpdateBanner from '@components/ui/UpdateBanner'
+import FeedbackWidget from '@components/feedback/FeedbackWidget'
 import { useNotifications } from '@hooks/useNotifications'
 
 const SHORTCUT_ROUTES: Record<string, string> = {
@@ -80,6 +81,9 @@ export default function Layout() {
 
       {/* Update banner — mobile only (desktop gets updates via installer) */}
       <UpdateBanner />
+
+      {/* Feedback floating button + modal — visible on all screens */}
+      <FeedbackWidget />
 
       {/* Global overlays — ordered by z-index (lower = renders first) */}
       <TutorialOverlay />

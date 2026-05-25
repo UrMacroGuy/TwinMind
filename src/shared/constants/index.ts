@@ -90,7 +90,10 @@ export const IPC_CHANNELS = {
 
   TWIN_CHAT: 'twin:chat',
 
-  TWIN_REFRESH_INSIGHTS: 'twin:refresh-insights'
+  TWIN_REFRESH_INSIGHTS: 'twin:refresh-insights',
+
+  TWINTALK_CHAT:      'twintalk:chat',
+  TWINTALK_OPEN_FILE: 'twintalk:open-file',
 } as const
 
 export const CONFIDENCE_THRESHOLDS = {
@@ -115,3 +118,6 @@ export const NVIDIA_API_KEY_STORAGE_KEY = 'tm:nvidia_api_key'
 
 // IPC channel for sending NVIDIA config from renderer → main
 export const INFERENCE_CONFIGURE_NVIDIA = 'inference:configure-nvidia'
+
+// ── Google Gemini (Twin Talk) ─────────────────────────────────────────────────
+export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash'
