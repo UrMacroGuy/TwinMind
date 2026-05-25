@@ -50,14 +50,15 @@ function StarRating({ value, onChange }: { value: number; onChange: (n: number) 
 export default function FeedbackWidget() {
   const location = useLocation()
   const [open, setOpen]       = useState(false)
-  const [name, setName]       = useState('')
-  const [message, setMessage] = useState('')
-  const [rating, setRating]   = useState(0)
-  const [sending, setSending] = useState(false)
-  const [done, setDone]       = useState(false)
+  const [name, setName]             = useState('')
+  const [description, setDescription] = useState('')
+  const [message, setMessage]       = useState('')
+  const [rating, setRating]         = useState(0)
+  const [sending, setSending]       = useState(false)
+  const [done, setDone]             = useState(false)
 
   const reset = () => {
-    setName(''); setMessage(''); setRating(0); setDone(false); setSending(false)
+    setName(''); setDescription(''); setMessage(''); setRating(0); setDone(false); setSending(false)
   }
 
   const close = () => { setOpen(false); setTimeout(reset, 400) }
@@ -67,12 +68,13 @@ export default function FeedbackWidget() {
     setSending(true)
 
     const payload = {
-      name:      name.trim() || 'Anonymous',
-      message:   message.trim(),
-      rating:    rating || null,
-      page:      location.pathname,
-      timestamp: new Date().toISOString(),
-      userAgent: navigator.userAgent,
+      name:        name.trim() || 'Anonymous',
+      description: description.trim(),
+      message:     message.trim(),
+      rating:      rating || null,
+      page:        location.pathname,
+      timestamp:   new Date().toISOString(),
+      userAgent:   navigator.userAgent,
     }
 
     try {
@@ -207,6 +209,20 @@ export default function FeedbackWidget() {
                           value={name}
                           onChange={e => setName(e.target.value)}
                           placeholder="Your name"
+                          className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.07] text-[12px] text-white/70 placeholder-white/18 focus:outline-none focus:border-white/[0.16] transition-colors"
+                        />
+                      </div>
+
+                      {/* Description (short subject) */}
+                      <div>
+                        <p className="text-[10px] font-medium text-white/30 uppercase tracking-wider mb-1.5">
+                          Description <span className="normal-case text-white/18">(optional)</span>
+                        </p>
+                        <input
+                          type="text"
+                          value={description}
+                          onChange={e => setDescription(e.target.value)}
+                          placeholder="e.g. Bug on Goals page, Feature idea…"
                           className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.07] text-[12px] text-white/70 placeholder-white/18 focus:outline-none focus:border-white/[0.16] transition-colors"
                         />
                       </div>
