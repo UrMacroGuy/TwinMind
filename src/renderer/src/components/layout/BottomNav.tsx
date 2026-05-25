@@ -18,7 +18,6 @@ import {
 import { useState } from 'react'
 import Modal from '@components/ui/Modal'
 import MemoryForm from '@components/memory/MemoryForm'
-import { useLicenseStore } from '@store/licenseStore'
 
 // ── Nav items shown directly in the bar ──────────────────────────────────────
 const BOTTOM_NAV = [
@@ -35,15 +34,15 @@ const MORE_PATHS = new Set([
   '/goals', '/digest', '/projects', '/settings', '/guide',
 ])
 
-// Feature rows — each gets a coloured icon tile (iOS-style)
+// Feature rows — each gets a coloured icon tile (iOS-style). All free on mobile.
 const MORE_FEATURES = [
-  { path: '/chat',       icon: MessageSquare, label: 'Chat with Twin',  pro: true,  iconBg: 'rgba(139,92,246,0.18)',  iconColor: 'text-violet-400' },
-  { path: '/future',     icon: Zap,           label: 'Future Self',      pro: true,  iconBg: 'rgba(34,211,238,0.15)',  iconColor: 'text-cyan-400'   },
-  { path: '/blindspots', icon: Eye,           label: 'Blind Spots',      pro: true,  iconBg: 'rgba(248,113,113,0.15)', iconColor: 'text-red-400'    },
-  { path: '/graph',      icon: Network,       label: 'Knowledge Graph',  pro: true,  iconBg: 'rgba(251,191,36,0.15)', iconColor: 'text-amber-400'  },
-  { path: '/goals',      icon: Target,        label: 'Goals',            pro: false, iconBg: 'rgba(52,211,153,0.15)', iconColor: 'text-emerald-400'},
-  { path: '/digest',     icon: Sparkles,      label: 'Weekly Digest',    pro: true,  iconBg: 'rgba(99,102,241,0.18)', iconColor: 'text-indigo-400' },
-  { path: '/projects',   icon: Layers,        label: 'Projects',         pro: false, iconBg: 'rgba(251,146,60,0.15)', iconColor: 'text-orange-400' },
+  { path: '/chat',       icon: MessageSquare, label: 'Chat with Twin',  iconBg: 'rgba(139,92,246,0.18)',  iconColor: 'text-violet-400' },
+  { path: '/future',     icon: Zap,           label: 'Future Self',      iconBg: 'rgba(34,211,238,0.15)',  iconColor: 'text-cyan-400'   },
+  { path: '/blindspots', icon: Eye,           label: 'Blind Spots',      iconBg: 'rgba(248,113,113,0.15)', iconColor: 'text-red-400'    },
+  { path: '/graph',      icon: Network,       label: 'Knowledge Graph',  iconBg: 'rgba(251,191,36,0.15)', iconColor: 'text-amber-400'  },
+  { path: '/goals',      icon: Target,        label: 'Goals',            iconBg: 'rgba(52,211,153,0.15)', iconColor: 'text-emerald-400'},
+  { path: '/digest',     icon: Sparkles,      label: 'Weekly Digest',    iconBg: 'rgba(99,102,241,0.18)', iconColor: 'text-indigo-400' },
+  { path: '/projects',   icon: Layers,        label: 'Projects',         iconBg: 'rgba(251,146,60,0.15)', iconColor: 'text-orange-400' },
 ]
 
 // Secondary links at the bottom of the sheet
@@ -55,8 +54,7 @@ const MORE_APP = [
 // ── More Sheet ───────────────────────────────────────────────────────────────
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const navigate   = useNavigate()
-  const { isPro }  = useLicenseStore()
+  const navigate = useNavigate()
 
   const go = (path: string) => { onClose(); navigate(path) }
 
@@ -105,7 +103,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
               {/* Feature list — single column, iOS-style icon tiles */}
               <div className="space-y-1 mb-4">
-                {MORE_FEATURES.map(({ path, icon: Icon, label, pro, iconBg, iconColor }) => (
+                {MORE_FEATURES.map(({ path, icon: Icon, label, iconBg, iconColor }) => (
                   <motion.button
                     key={path}
                     onClick={() => go(path)}
@@ -123,13 +121,6 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <span className="text-[14px] text-white/68 font-medium flex-1 leading-tight">
                       {label}
                     </span>
-
-                    {/* Pro badge — only when not subscribed */}
-                    {pro && !isPro && (
-                      <span className="text-[8px] font-bold text-violet-400/90 bg-violet-500/10 border border-violet-500/20 px-1.5 py-0.5 rounded-full flex-shrink-0">
-                        PRO
-                      </span>
-                    )}
 
                     <ChevronRight size={14} className="text-white/18 flex-shrink-0" />
                   </motion.button>

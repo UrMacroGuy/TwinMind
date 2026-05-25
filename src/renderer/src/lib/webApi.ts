@@ -114,7 +114,7 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
         memRepo.link(fromId, toId)
         persistBrowserDb()
       },
-      getIndexerStatus: async () => ({ indexed: 0, total: 0, running: false })
+      getIndexerStatus: async () => ({ queued: 0, processed: 0, running: false, lastRun: Date.now() })
     },
 
     twin: {
