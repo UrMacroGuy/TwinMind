@@ -257,7 +257,7 @@ function Hero({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.
 const QUESTIONS = [
   {
     q: 'Why do you keep repeating the same mistake?',
-    hint: 'The pattern has a name. You just haven't seen it written down yet.',
+    hint: "The pattern has a name. You just haven't seen it written down yet.",
   },
   {
     q: 'What are you avoiding that you already know matters?',
