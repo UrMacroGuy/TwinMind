@@ -213,7 +213,7 @@ export default function TwinChat() {
       feature="twin_chat"
       title="Reflect with Your Model"
       description="Unlock the ability to have a reflective conversation with your psychological model — it responds based on your actual writing, personality, and patterns."
-      icon={<MessageSquare size={20} className="text-violet-400/80" />}
+      icon={<MessageSquare size={20} className="text-amber-400/80" />}
     >
       <TwinChatInner />
     </ProGate>

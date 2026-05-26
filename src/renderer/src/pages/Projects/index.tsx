@@ -10,16 +10,16 @@ const STATUS_CONFIG: Record<ProjectStatus, { text: string; bg: string; border: s
   active:    { text: 'text-emerald-400/80',  bg: 'bg-emerald-950/40',  border: 'border-emerald-900/35' },
   paused:    { text: 'text-amber-400/80',    bg: 'bg-amber-950/40',    border: 'border-amber-900/35' },
   abandoned: { text: 'text-red-400/70',      bg: 'bg-red-950/40',      border: 'border-red-900/35' },
-  completed: { text: 'text-blue-400/80',     bg: 'bg-blue-950/40',     border: 'border-blue-900/35' }
+  completed: { text: 'text-emerald-300/70',  bg: 'bg-emerald-950/25',  border: 'border-emerald-800/20' }
 }
 
 const PHASE_COLORS: Record<string, string> = {
-  ideation: '#8b5cf6',
-  planning: '#3b82f6',
+  ideation: '#d97706',
+  planning: '#0891b2',
   building: '#10b981',
   ui:       '#f59e0b',
   testing:  '#ef4444',
-  shipped:  '#06b6d4'
+  shipped:  '#a3e635'
 }
 
 const PHASES: ProjectPhase[] = ['ideation', 'planning', 'building', 'ui', 'testing', 'shipped']
@@ -279,30 +279,51 @@ export default function Projects() {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-4 md:p-6 space-y-5 max-w-5xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between"
-        >
-          <div>
-            <h2 className="text-[15px] font-semibold text-white/80">Projects</h2>
-            <p className="text-[11px] text-white/25 mt-0.5">
-              {projects.length} project{projects.length !== 1 ? 's' : ''} tracked
-            </p>
+
+      {/* Cinematic header */}
+      <div className="relative overflow-hidden px-6 pt-5 pb-5 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <div className="pointer-events-none absolute -top-8 -left-8 w-52 h-32 rounded-full opacity-20"
+          style={{ background: 'radial-gradient(ellipse, rgba(217,119,6,0.45) 0%, transparent 70%)' }}
+        />
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+          style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(217,119,6,0.35) 30%, rgba(217,119,6,0.12) 65%, transparent 100%)' }}
+        />
+        <div className="relative flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+              style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.22)' }}
+            >
+              <FolderOpen size={15} className="text-amber-400/80" />
+            </div>
+            <div>
+              <h2
+                className="text-[15px] font-semibold leading-none"
+                style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.52) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+              >
+                Projects
+              </h2>
+              <p className="text-[10.5px] text-white/25 mt-0.5">
+                {projects.length} project{projects.length !== 1 ? 's' : ''} tracked
+              </p>
+            </div>
           </div>
           <motion.button
             onClick={() => setAddOpen(true)}
             whileHover={{ scale: 1.03, y: -1 }}
             whileTap={{ scale: 0.97 }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/[0.07] border border-white/[0.10] text-[12px] text-white/62 hover:bg-white/[0.11] hover:text-white/80 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12px] transition-all relative overflow-hidden"
+            style={{ background: 'rgba(217,119,6,0.10)', border: '1px solid rgba(217,119,6,0.22)', color: 'rgba(251,191,36,0.80)' }}
           >
+            <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+              style={{ background: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.15), transparent)' }}
+            />
             <Plus size={12} />
             New Project
           </motion.button>
-        </motion.div>
+        </div>
+      </div>
 
+      <div className="p-4 md:p-6 space-y-5 max-w-5xl mx-auto">
         {/* Analysis bar */}
         <AnimatePresence>
           {analysis && analysis.totalProjects >= 2 && (
@@ -342,7 +363,7 @@ export default function Projects() {
               whileTap={{ scale: 0.94 }}
               className={`relative px-2.5 py-1 text-[11px] rounded-lg border transition-all duration-150 ${
                 filterStatus === s
-                  ? 'text-white/72 border-white/[0.15] bg-white/[0.08]'
+                  ? 'text-amber-300/80 border-amber-700/30 bg-amber-950/25'
                   : 'text-white/28 border-white/[0.05] hover:text-white/50 hover:border-white/[0.09]'
               }`}
             >
@@ -371,9 +392,12 @@ export default function Projects() {
               onClick={() => setAddOpen(true)}
               whileHover={{ scale: 1.04, y: -1 }}
               whileTap={{ scale: 0.97 }}
-              className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white/[0.10] border border-white/[0.16] text-[12px] text-white/72 font-medium hover:bg-white/[0.14] hover:text-white/90 hover:border-white/[0.22] transition-all relative overflow-hidden group"
+              className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-[12px] font-medium transition-all relative overflow-hidden"
+              style={{ background: 'rgba(217,119,6,0.10)', border: '1px solid rgba(217,119,6,0.22)', color: 'rgba(251,191,36,0.80)' }}
             >
-              <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.10] to-transparent" />
+              <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+                style={{ background: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.15), transparent)' }}
+              />
               <Plus size={12} /> New Project
             </motion.button>
           </motion.div>

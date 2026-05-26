@@ -33,9 +33,9 @@ const HOW_IT_WORKS = [
 const FEATURES = [
   {
     icon: Brain,
-    color: 'text-violet-400',
-    bg: 'bg-violet-950/40',
-    glow: '140, 139, 250',
+    color: 'text-amber-400',
+    bg: 'bg-amber-950/40',
+    glow: '217, 119, 6',
     title: 'Self Model',
     description:
       'Builds your personality across 8 dimensions — discipline, curiosity, risk tolerance, creativity, and more. Each score is calculated from real patterns in your actual writing.',
@@ -88,9 +88,9 @@ const FEATURES = [
   },
   {
     icon: FolderOpen,
-    color: 'text-blue-400',
-    bg: 'bg-blue-950/40',
-    glow: '96, 165, 250',
+    color: 'text-teal-400',
+    bg: 'bg-teal-950/40',
+    glow: '45, 212, 191',
     title: 'Projects',
     description:
       'Track active projects alongside your memories. The engine detects health, completion patterns, and whether your focus matches your stated goals.',

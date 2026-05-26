@@ -86,7 +86,7 @@ function MarkdownText({ text }: { text: string }) {
     } else if (line.match(/^- \[x\] /i)) {
       nodes.push(
         <div key={i} className="flex items-start gap-2 py-0.5">
-          <div className="w-3.5 h-3.5 mt-0.5 rounded-sm flex-shrink-0 flex items-center justify-center" style={{ background: '#0071e3' }}>
+          <div className="w-3.5 h-3.5 mt-0.5 rounded-sm flex-shrink-0 flex items-center justify-center" style={{ background: '#b45309' }}>
             <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
               <path d="M1 3L3 5L7 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -174,12 +174,12 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
           className="w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center mb-0.5"
           style={msg.isError
             ? { background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)' }
-            : { background: 'rgba(0,113,227,0.18)', border: '1px solid rgba(0,113,227,0.30)' }
+            : { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }
           }
         >
           {msg.isError
             ? <AlertTriangle size={12} className="text-amber-400/75" />
-            : <Bot size={13} style={{ color: 'rgba(96,165,250,0.85)' }} />
+            : <Bot size={13} className="text-white/50" />
           }
         </div>
       )}
@@ -187,9 +187,9 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
       <div
         className={`max-w-[74%] px-4 py-3 rounded-2xl ${isUser ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'}`}
         style={isUser ? {
-          background: 'rgba(0,93,187,0.85)',
-          border: '1px solid rgba(0,113,227,0.30)',
-          boxShadow: '0 0 14px rgba(0,113,227,0.14)',
+          background: 'rgba(161,78,0,0.80)',
+          border: '1px solid rgba(217,119,6,0.35)',
+          boxShadow: '0 0 14px rgba(217,119,6,0.10)',
         } : msg.isError ? {
           background: 'rgba(120,53,15,0.20)',
           border: '1px solid rgba(245,158,11,0.18)',
@@ -233,9 +233,9 @@ function ThinkingBubble() {
     >
       <div
         className="w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center"
-        style={{ background: 'rgba(0,113,227,0.18)', border: '1px solid rgba(0,113,227,0.30)' }}
+        style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}
       >
-        <Bot size={13} style={{ color: 'rgba(96,165,250,0.85)' }} />
+        <Bot size={13} className="text-white/50" />
       </div>
       <div
         className="px-4 py-3 rounded-2xl rounded-bl-md flex items-center gap-1.5"
@@ -292,15 +292,15 @@ function KeySetup({ onKeySet }: { onKeySet: () => void }) {
         <div className="relative w-14 h-14 mx-auto mb-6">
           <motion.div
             className="absolute inset-0 rounded-2xl"
-            style={{ background: 'radial-gradient(circle, rgba(0,113,227,0.25) 0%, transparent 70%)' }}
+            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.25) 0%, transparent 70%)' }}
             animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0.9, 0.5] }}
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
           />
           <div
             className="absolute inset-0 rounded-2xl flex items-center justify-center"
-            style={{ background: 'rgba(0,113,227,0.12)', border: '1px solid rgba(0,113,227,0.28)' }}
+            style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.28)' }}
           >
-            <Key size={22} style={{ color: 'rgba(96,165,250,0.85)' }} />
+            <Key size={22} className="text-amber-400/85" />
           </div>
         </div>
 
@@ -344,7 +344,7 @@ function KeySetup({ onKeySet }: { onKeySet: () => void }) {
             whileHover={key.trim() && !saving ? { scale: 1.02 } : {}}
             whileTap={key.trim() && !saving ? { scale: 0.97 } : {}}
             className="w-full py-2.5 rounded-xl text-[13px] font-semibold text-white/90 transition-all disabled:opacity-35"
-            style={{ background: '#0071e3', boxShadow: '0 0 18px rgba(0,113,227,0.25)' }}
+            style={{ background: '#b45309', boxShadow: '0 0 18px rgba(217,119,6,0.25)' }}
           >
             {saving ? 'Saving…' : 'Connect'}
           </motion.button>
@@ -507,9 +507,9 @@ export default function TwinTalk() {
         <div className="flex items-center gap-3">
           <div
             className="relative w-8 h-8 rounded-[10px] flex items-center justify-center flex-shrink-0"
-            style={{ background: 'rgba(0,113,227,0.15)', border: '1px solid rgba(0,113,227,0.28)' }}
+            style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.25)' }}
           >
-            <Bot size={15} style={{ color: 'rgba(96,165,250,0.9)' }} />
+            <Bot size={15} className="text-amber-400/85" />
             <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-black flex items-center justify-center">
               <motion.div
                 className="w-1.5 h-1.5 rounded-full"
@@ -594,16 +594,16 @@ export default function TwinTalk() {
             <div className="relative mb-6">
               <motion.div
                 className="w-20 h-20 rounded-full"
-                style={{ background: 'radial-gradient(circle, rgba(0,113,227,0.18) 0%, transparent 70%)' }}
+                style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.18) 0%, transparent 70%)' }}
                 animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
                 transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
               />
               <div className="absolute inset-0 flex items-center justify-center">
                 <div
                   className="w-12 h-12 rounded-2xl flex items-center justify-center"
-                  style={{ background: 'rgba(0,113,227,0.12)', border: '1px solid rgba(0,113,227,0.28)' }}
+                  style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.25)' }}
                 >
-                  <Bot size={20} style={{ color: 'rgba(96,165,250,0.80)' }} />
+                  <Bot size={20} className="text-amber-400/80" />
                 </div>
               </div>
             </div>
@@ -683,10 +683,10 @@ export default function TwinTalk() {
               className="overflow-hidden"
             >
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl w-fit"
-                style={{ background: 'rgba(0,113,227,0.10)', border: '1px solid rgba(0,113,227,0.22)' }}
+                style={{ background: 'rgba(217,119,6,0.10)', border: '1px solid rgba(217,119,6,0.22)' }}
               >
-                <Paperclip size={10} style={{ color: 'rgba(96,165,250,0.7)' }} />
-                <span className="text-[11px]" style={{ color: 'rgba(96,165,250,0.85)' }}>{attached.name}</span>
+                <Paperclip size={10} className="text-amber-400/70" />
+                <span className="text-[11px] text-amber-300/85">{attached.name}</span>
                 <button onClick={removeAttachment} className="text-white/25 hover:text-white/55 transition-colors ml-0.5">
                   <X size={10} />
                 </button>
@@ -700,8 +700,8 @@ export default function TwinTalk() {
           className="flex items-end gap-2 rounded-[14px] px-3 py-2.5 transition-all duration-200"
           style={{
             background: 'rgba(255,255,255,0.032)',
-            border: `1px solid ${input.length > 0 || attached ? 'rgba(0,113,227,0.30)' : 'rgba(255,255,255,0.065)'}`,
-            boxShadow: input.length > 0 || attached ? '0 0 0 1px rgba(0,113,227,0.10), 0 0 20px rgba(0,113,227,0.06)' : 'none',
+            border: `1px solid ${input.length > 0 || attached ? 'rgba(217,119,6,0.35)' : 'rgba(255,255,255,0.065)'}`,
+            boxShadow: input.length > 0 || attached ? '0 0 0 1px rgba(217,119,6,0.08), 0 0 20px rgba(217,119,6,0.06)' : 'none',
           }}
         >
           {/* Attach button */}
@@ -740,8 +740,8 @@ export default function TwinTalk() {
             whileTap={input.trim() || attached ? { scale: 0.93 } : {}}
             className="flex-shrink-0 w-7 h-7 rounded-[9px] flex items-center justify-center transition-all duration-200 mb-0.5"
             style={(input.trim() || attached) && !thinking ? {
-              background: '#0071e3',
-              boxShadow: '0 0 14px rgba(0,113,227,0.25)',
+              background: '#b45309',
+              boxShadow: '0 0 14px rgba(217,119,6,0.25)',
             } : {
               background: 'rgba(255,255,255,0.05)',
             }}
