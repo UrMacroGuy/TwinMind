@@ -592,7 +592,8 @@ export async function buildCloudflareApi(
         if (!sqlJsReady || !twinAgent || !twinRepo || !memRepo) {
           return 'Your model is warming up. Please add some reflections first and try again.'
         }
-        return twinAgent.chatWithTwin(message, history, twinRepo.get(), memRepo.findAll())
+        const userContext = localStorage.getItem('orivane_psych_profile_v1') ?? ''
+        return twinAgent.chatWithTwin(message, history, twinRepo.get(), memRepo.findAll(), userContext)
       }
     },
 

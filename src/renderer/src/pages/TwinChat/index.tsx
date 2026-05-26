@@ -33,13 +33,13 @@ function MemoryThresholdGate({ count }: { count: number }) {
         <div className="relative w-28 h-28 mx-auto mb-8">
           <motion.div
             className="absolute inset-0 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(56,189,248,0.2) 0%, transparent 70%)' }}
+            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.18) 0%, transparent 70%)' }}
             animate={{ scale: [1, 1.18, 1], opacity: [0.5, 0.9, 0.5] }}
             transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.div
             className="absolute rounded-full"
-            style={{ inset: '-6px', border: '1px dashed rgba(56,189,248,0.2)' }}
+            style={{ inset: '-6px', border: '1px dashed rgba(217,119,6,0.20)' }}
             animate={{ rotate: 360 }}
             transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
           />
@@ -47,11 +47,11 @@ function MemoryThresholdGate({ count }: { count: number }) {
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center"
               style={{
-                background: 'linear-gradient(135deg, rgba(56,189,248,0.15) 0%, rgba(139,92,246,0.12) 100%)',
-                border: '1px solid rgba(56,189,248,0.25)',
+                background: 'linear-gradient(135deg, rgba(217,119,6,0.16) 0%, rgba(245,158,11,0.10) 100%)',
+                border: '1px solid rgba(217,119,6,0.25)',
               }}
             >
-              <Brain size={20} className="text-sky-400/80" />
+              <Brain size={20} className="text-amber-400/80" />
             </div>
           </div>
         </div>
@@ -73,7 +73,7 @@ function MemoryThresholdGate({ count }: { count: number }) {
           <div className="h-[3px] bg-white/[0.05] rounded-full overflow-hidden">
             <motion.div
               className="h-full rounded-full"
-              style={{ background: 'linear-gradient(90deg, rgba(56,189,248,0.7), rgba(139,92,246,0.8))' }}
+              style={{ background: 'linear-gradient(90deg, rgba(180,83,9,0.8), rgba(217,119,6,0.95))' }}
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
@@ -106,19 +106,19 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
         <div
           className="w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center mb-0.5"
           style={{
-            background: 'linear-gradient(135deg, rgba(139,92,246,0.25) 0%, rgba(56,189,248,0.15) 100%)',
-            border: '1px solid rgba(139,92,246,0.25)',
+            background: 'linear-gradient(135deg, rgba(217,119,6,0.20) 0%, rgba(245,158,11,0.12) 100%)',
+            border: '1px solid rgba(217,119,6,0.30)',
           }}
         >
           <motion.div
-            animate={{ opacity: [0.5, 1, 0.5] }}
+            animate={{ opacity: [0.6, 1, 0.6] }}
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
           >
             <span
               className="text-[10px] font-bold"
-              style={{ background: 'linear-gradient(135deg, #c4b5fd 0%, #7dd3fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+              style={{ background: 'linear-gradient(135deg, #FCD34D 0%, #D97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
             >
-              T
+              O
             </span>
           </motion.div>
         </div>
@@ -163,15 +163,15 @@ function ThinkingBubble() {
       <div
         className="w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center"
         style={{
-          background: 'linear-gradient(135deg, rgba(139,92,246,0.25) 0%, rgba(56,189,248,0.15) 100%)',
-          border: '1px solid rgba(139,92,246,0.25)',
+          background: 'linear-gradient(135deg, rgba(217,119,6,0.20) 0%, rgba(245,158,11,0.12) 100%)',
+          border: '1px solid rgba(217,119,6,0.28)',
         }}
       >
         <span
           className="text-[10px] font-bold"
-          style={{ background: 'linear-gradient(135deg, #c4b5fd 0%, #7dd3fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          style={{ background: 'linear-gradient(135deg, #FCD34D 0%, #D97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
         >
-          T
+          O
         </span>
       </div>
       <div
@@ -221,7 +221,9 @@ export default function TwinChat() {
 }
 
 function TwinChatInner() {
-  const memories = useMemoryStore(s => s.memories)
+  const allMemories = useMemoryStore(s => s.memories)
+  // Exclude onboarding-seeded entries from counts and context (they were never user reflections)
+  const memories = allMemories.filter(m => (m as any).source !== 'onboarding')
   const profile  = useTwinStore(s => s.profile)
 
   const [messages,   setMessages]  = useState<ChatMessage[]>([])
@@ -329,11 +331,11 @@ function TwinChatInner() {
           <div
             className="relative w-8 h-8 rounded-[10px] flex items-center justify-center flex-shrink-0"
             style={{
-              background: 'linear-gradient(145deg, rgba(37,99,235,0.28) 0%, rgba(59,130,246,0.18) 100%)',
-              border: '1px solid rgba(59,130,246,0.28)',
+              background: 'linear-gradient(145deg, rgba(217,119,6,0.22) 0%, rgba(245,158,11,0.14) 100%)',
+              border: '1px solid rgba(217,119,6,0.32)',
             }}
           >
-            <span className="relative z-10 text-[11px] font-bold" style={{ color: 'rgba(147,197,253,0.92)' }}>T</span>
+            <span className="relative z-10 text-[11px] font-bold" style={{ background: 'linear-gradient(135deg, #FCD34D 0%, #D97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>O</span>
             {/* Live indicator */}
             <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-black flex items-center justify-center">
               <motion.div
@@ -414,7 +416,7 @@ function TwinChatInner() {
             <div className="relative mb-8">
               <motion.div
                 className="w-20 h-20 rounded-full"
-                style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.18) 0%, transparent 70%)' }}
+                style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.14) 0%, transparent 70%)' }}
                 animate={{ scale: [1, 1.2, 1], opacity: [0.6, 1, 0.6] }}
                 transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
               />
@@ -422,11 +424,11 @@ function TwinChatInner() {
                 <div
                   className="w-12 h-12 rounded-2xl flex items-center justify-center"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(139,92,246,0.2) 0%, rgba(56,189,248,0.12) 100%)',
-                    border: '1px solid rgba(139,92,246,0.25)',
+                    background: 'linear-gradient(135deg, rgba(217,119,6,0.16) 0%, rgba(245,158,11,0.10) 100%)',
+                    border: '1px solid rgba(217,119,6,0.22)',
                   }}
                 >
-                  <MessageSquare size={18} className="text-violet-400/70" />
+                  <MessageSquare size={18} className="text-amber-400/70" />
                 </div>
               </div>
             </div>
@@ -501,8 +503,8 @@ function TwinChatInner() {
           className="flex items-end gap-3 rounded-[14px] px-4 py-3 transition-all duration-200"
           style={{
             background: 'rgba(255,255,255,0.032)',
-            border: `1px solid ${input.length > 0 ? 'rgba(59,130,246,0.30)' : 'rgba(255,255,255,0.065)'}`,
-            boxShadow: input.length > 0 ? '0 0 0 1px rgba(37,99,235,0.10), 0 0 20px rgba(37,99,235,0.06)' : 'none',
+            border: `1px solid ${input.length > 0 ? 'rgba(217,119,6,0.35)' : 'rgba(255,255,255,0.065)'}`,
+            boxShadow: input.length > 0 ? '0 0 20px rgba(217,119,6,0.06)' : 'none',
           }}
         >
           <textarea
@@ -529,8 +531,8 @@ function TwinChatInner() {
             whileTap={input.trim() && !thinking ? { scale: 0.93 } : {}}
             className="flex-shrink-0 w-7 h-7 rounded-[9px] flex items-center justify-center transition-all duration-200"
             style={input.trim() && !thinking ? {
-              background: 'rgba(37,99,235,0.90)',
-              boxShadow: '0 0 14px rgba(37,99,235,0.25)',
+              background: 'linear-gradient(135deg, rgba(180,83,9,0.9), rgba(217,119,6,1))',
+              boxShadow: '0 0 14px rgba(217,119,6,0.30)',
             } : {
               background: 'rgba(255,255,255,0.05)',
             }}

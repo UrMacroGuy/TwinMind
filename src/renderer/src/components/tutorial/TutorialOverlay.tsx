@@ -160,8 +160,9 @@ export default function TutorialOverlay() {
     loadMemories({ limit: 5 })
   }, [])
 
-  // Only show tutorial after user has added 3+ reflections
-  const shouldShow = active && memories.length >= 3
+  // Only show tutorial after user has added 3+ real reflections (excluding onboarding seeds)
+  const realMemories = memories.filter(m => (m as any).source !== 'onboarding')
+  const shouldShow = active && realMemories.length >= 3
 
   const handleNext = () => {
     if (isFinal) {

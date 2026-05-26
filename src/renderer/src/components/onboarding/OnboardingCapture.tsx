@@ -1,17 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowRight, Sparkles, Brain, CheckCircle2 } from 'lucide-react'
+import { ArrowRight, Brain, CheckCircle2 } from 'lucide-react'
 import type { MemoryType } from '../../../../shared/types'
+import {
+  buildPsychProfile,
+  savePsychProfile,
+  type OnboardingAnswers,
+} from '../../lib/psychProfile'
 
 const ONBOARDING_KEY = 'tm:onboarding_done'
 const AMBER = 'rgba(217,119,6,1)'
-const AMBER_DIM = 'rgba(217,119,6,0.18)'
 
 // ── Question definitions ────────────────────────────────────────────────────
 
 interface Question {
-  id:          string
-  type:        MemoryType
+  id:          keyof OnboardingAnswers
   question:    string
   subtext:     string
   placeholder: string
@@ -21,15 +24,13 @@ interface Question {
 const QUESTIONS: Question[] = [
   {
     id:          'pattern',
-    type:        'journal',
     question:    'What pattern keeps repeating in your life — no matter how many times you try to break it?',
-    subtext:     'Not a bad habit. A deeper loop. The kind you recognize only in hindsight.',
+    subtext:     'Not a bad habit. A deeper loop. The kind you recognise only in hindsight.',
     placeholder: 'I keep ending up in situations where…',
     tags:        ['procrastination', 'people-pleasing', 'overthinking', 'self-doubt', 'avoidance', 'perfectionism'],
   },
   {
     id:          'goal',
-    type:        'goal',
     question:    'What goal do you keep returning to in your mind — but haven\'t fully committed to?',
     subtext:     'Something you\'ve thought about more than once. Maybe more than a hundred times.',
     placeholder: 'The thing I keep orbiting without landing on is…',
@@ -37,7 +38,6 @@ const QUESTIONS: Question[] = [
   },
   {
     id:          'identity',
-    type:        'reflection',
     question:    'What kind of person are you actively trying to become?',
     subtext:     'Not who you are right now. Who you feel yourself becoming — or struggling to become.',
     placeholder: 'I\'m trying to become someone who…',
@@ -45,7 +45,6 @@ const QUESTIONS: Question[] = [
   },
   {
     id:          'misunderstood',
-    type:        'reflection',
     question:    'What do people consistently misunderstand about you?',
     subtext:     'The thing you\'ve tried to explain and they still don\'t quite get.',
     placeholder: 'People think I\'m ___ but actually I\'m…',
@@ -53,7 +52,6 @@ const QUESTIONS: Question[] = [
   },
   {
     id:          'conflict',
-    type:        'journal',
     question:    'What\'s your biggest internal conflict right now?',
     subtext:     'Two parts of you pulling in opposite directions. Both have a point.',
     placeholder: 'Part of me wants ___, but another part of me…',
@@ -61,7 +59,6 @@ const QUESTIONS: Question[] = [
   },
   {
     id:          'habit',
-    type:        'reflection',
     question:    'What habit — when you actually keep it up — makes everything feel better?',
     subtext:     'The thing that works. The one you keep dropping.',
     placeholder: 'When I actually do ___, everything else seems to…',
@@ -69,17 +66,17 @@ const QUESTIONS: Question[] = [
   },
 ]
 
-// ── Building screen messages ────────────────────────────────────────────────
+// ── Building steps ──────────────────────────────────────────────────────────
 
 const BUILD_STEPS = [
   'Analyzing your patterns…',
   'Mapping your cognitive profile…',
   'Identifying recurring themes…',
-  'Surfacing your psychological model…',
+  'Building your psychological model…',
   'Calibrating your intelligence layer…',
 ]
 
-// ── Types ───────────────────────────────────────────────────────────────────
+// ── Phase type ──────────────────────────────────────────────────────────────
 
 type Phase = 'welcome' | 'question' | 'building'
 
@@ -89,23 +86,17 @@ interface Props {
 
 // ── Ambient orb ─────────────────────────────────────────────────────────────
 
-function AmbientOrb({ color = AMBER_DIM }: { color?: string }) {
+function AmbientOrb({ color = 'rgba(217,119,6,0.12)' }: { color?: string }) {
   return (
-    <div
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      aria-hidden
-    >
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       <motion.div
         className="absolute rounded-full"
         style={{
-          width:      700,
-          height:     700,
-          left:       '50%',
-          top:        '50%',
-          marginLeft: -350,
-          marginTop:  -350,
+          width: 700, height: 700,
+          left: '50%', top: '50%',
+          marginLeft: -350, marginTop: -350,
           background: `radial-gradient(circle, ${color} 0%, transparent 65%)`,
-          filter:     'blur(80px)',
+          filter: 'blur(80px)',
         }}
         animate={{ scale: [1, 1.07, 1], opacity: [0.5, 0.75, 0.5] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
@@ -144,7 +135,6 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
         </span>
       </motion.div>
 
-      {/* Headline */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -155,24 +145,21 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
           style={{ color: 'rgba(255,255,255,0.9)' }}
         >
           Before we begin,<br />
-          <span
-            style={{
-              background: 'linear-gradient(135deg, rgba(251,191,36,0.95), rgba(217,119,6,0.9))',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
+          <span style={{
+            background: 'linear-gradient(135deg, rgba(251,191,36,0.95), rgba(217,119,6,0.9))',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+          }}>
             tell us about you.
           </span>
         </h1>
         <p className="text-[15px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.35)' }}>
           Six questions. No right answers. Everything stays on your device.
           <br />
-          Your psychological model begins the moment you start.
+          Your answers shape how Orivane understands and talks to you.
         </p>
       </motion.div>
 
-      {/* CTA */}
       <motion.button
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -183,20 +170,18 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
         className="mt-10 relative flex items-center gap-2 px-7 py-3.5 rounded-2xl text-[14px] font-semibold overflow-hidden group"
         style={{
           background: 'linear-gradient(135deg, rgba(180,83,9,0.9), rgba(217,119,6,1))',
-          color:      'rgba(255,255,255,0.95)',
-          boxShadow:  '0 0 28px rgba(217,119,6,0.35), 0 2px 8px rgba(0,0,0,0.4)',
+          color: 'rgba(255,255,255,0.95)',
+          boxShadow: '0 0 28px rgba(217,119,6,0.35), 0 2px 8px rgba(0,0,0,0.4)',
         }}
       >
-        {/* shimmer */}
         <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-400 pointer-events-none"
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
           style={{ background: 'linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%)' }}
         />
         <span className="relative z-10">Begin</span>
         <ArrowRight size={14} className="relative z-10" />
       </motion.button>
 
-      {/* Privacy note */}
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -220,9 +205,9 @@ function TagChip({ label, onClick }: { label: string; onClick: () => void }) {
       whileTap={{ scale: 0.96 }}
       className="px-3 py-1.5 rounded-full text-[11px] transition-all duration-150"
       style={{
-        background:   'rgba(255,255,255,0.04)',
-        border:       '1px solid rgba(255,255,255,0.08)',
-        color:        'rgba(255,255,255,0.45)',
+        background: 'rgba(255,255,255,0.04)',
+        border: '1px solid rgba(255,255,255,0.08)',
+        color: 'rgba(255,255,255,0.45)',
       }}
     >
       {label}
@@ -233,39 +218,39 @@ function TagChip({ label, onClick }: { label: string; onClick: () => void }) {
 // ── Question screen ──────────────────────────────────────────────────────────
 
 function QuestionScreen({
-  question,
-  qIndex,
-  total,
-  onNext,
-  onSkipAll,
+  question, qIndex, total, onNext, onSkipAll,
 }: {
-  question:   Question
-  qIndex:     number
-  total:      number
-  onNext:     (text: string) => void
-  onSkipAll:  () => void
+  question:  Question
+  qIndex:    number
+  total:     number
+  onNext:    (text: string) => Promise<void>
+  onSkipAll: () => void
 }) {
-  const [input, setInput]   = useState('')
-  const [saving, setSaving] = useState(false)
-  const inputRef            = useRef<HTMLTextAreaElement>(null)
-  const progress            = (qIndex / total) * 100
+  const [input,   setInput]   = useState('')
+  const [saving,  setSaving]  = useState(false)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
+    setInput('')
     const t = setTimeout(() => inputRef.current?.focus(), 320)
     return () => clearTimeout(t)
   }, [qIndex])
 
+  const canSubmit = input.trim().length >= 2
+
   const handleSubmit = async () => {
     const text = input.trim()
-    if ((!text && qIndex < total - 1) || saving) return
+    if (!canSubmit || saving) return
     setSaving(true)
-    await onNext(text || '—')
+    await onNext(text)
     setSaving(false)
   }
 
   const handleTag = (tag: string) => {
     setInput(prev => {
       const trimmed = prev.trim()
+      // Don't re-append the same tag
+      if (trimmed.toLowerCase().includes(tag.toLowerCase())) return prev
       return trimmed ? `${trimmed} ${tag}` : tag
     })
     inputRef.current?.focus()
@@ -278,7 +263,7 @@ function QuestionScreen({
     }
   }
 
-  const canSubmit = input.trim().length > 0
+  const progress = (qIndex / total) * 100
 
   return (
     <motion.div
@@ -289,22 +274,20 @@ function QuestionScreen({
       transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
       className="w-full max-w-[540px] mx-auto px-6 flex flex-col"
     >
-      {/* Progress bar */}
+      {/* Progress */}
       <div className="mb-10">
         <div className="flex items-center justify-between mb-2.5">
-          {/* step pills */}
           <div className="flex items-center gap-1.5">
             {Array.from({ length: total }).map((_, i) => (
               <motion.div
                 key={i}
                 className="h-[3px] rounded-full"
                 animate={{
-                  width:           i === qIndex ? 22 : 6,
-                  backgroundColor: i < qIndex
-                    ? AMBER
-                    : i === qIndex
-                      ? 'rgba(251,191,36,0.85)'
-                      : 'rgba(255,255,255,0.10)',
+                  width: i === qIndex ? 22 : 6,
+                  backgroundColor:
+                    i < qIndex ? AMBER
+                    : i === qIndex ? 'rgba(251,191,36,0.85)'
+                    : 'rgba(255,255,255,0.10)',
                 }}
                 transition={{ duration: 0.3 }}
               />
@@ -314,7 +297,6 @@ function QuestionScreen({
             {qIndex + 1} of {total}
           </span>
         </div>
-        {/* thin progress line */}
         <div className="h-px w-full rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
           <motion.div
             className="h-full rounded-full"
@@ -325,8 +307,8 @@ function QuestionScreen({
         </div>
       </div>
 
-      {/* Question */}
-      <motion.div className="mb-8">
+      {/* Question text */}
+      <div className="mb-8">
         <h2
           className="text-[26px] md:text-[30px] font-semibold leading-[1.2] tracking-tight mb-3"
           style={{ color: 'rgba(255,255,255,0.88)' }}
@@ -336,9 +318,9 @@ function QuestionScreen({
         <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.32)' }}>
           {question.subtext}
         </p>
-      </motion.div>
+      </div>
 
-      {/* Input */}
+      {/* Textarea */}
       <div
         className="relative rounded-2xl transition-all duration-200"
         style={{
@@ -355,33 +337,27 @@ function QuestionScreen({
           placeholder={question.placeholder}
           rows={4}
           className="w-full resize-none bg-transparent px-5 pt-4 pb-14 text-[15px] outline-none leading-relaxed"
-          style={{
-            color:             'rgba(255,255,255,0.82)',
-            caretColor:        AMBER,
-          }}
+          style={{ color: 'rgba(255,255,255,0.82)', caretColor: AMBER }}
         />
         <style>{`textarea::placeholder { color: rgba(255,255,255,0.18); }`}</style>
 
-        {/* Bottom toolbar */}
+        {/* Toolbar */}
         <div className="absolute bottom-3 left-4 right-3 flex items-center justify-between">
-          <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.14)' }}>
-            ↵ to continue
-          </span>
-
+          <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.14)' }}>↵ to continue</span>
           <motion.button
             onClick={handleSubmit}
-            disabled={saving}
+            disabled={!canSubmit || saving}
             whileHover={canSubmit ? { scale: 1.04, y: -0.5 } : {}}
             whileTap={canSubmit ? { scale: 0.96 } : {}}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12px] font-medium transition-all duration-200 overflow-hidden relative group"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12px] font-medium transition-all duration-200 overflow-hidden"
             style={canSubmit ? {
               background: 'linear-gradient(135deg, rgba(180,83,9,0.9), rgba(217,119,6,1))',
-              color:      'rgba(255,255,255,0.95)',
-              boxShadow:  '0 0 12px rgba(217,119,6,0.3)',
+              color: 'rgba(255,255,255,0.95)',
+              boxShadow: '0 0 12px rgba(217,119,6,0.3)',
             } : {
               background: 'rgba(255,255,255,0.05)',
-              color:      'rgba(255,255,255,0.25)',
-              cursor:     'default',
+              color: 'rgba(255,255,255,0.25)',
+              cursor: 'default',
             }}
           >
             {saving ? (
@@ -423,11 +399,11 @@ function QuestionScreen({
   )
 }
 
-// ── Building / analysis screen ───────────────────────────────────────────────
+// ── Building screen ──────────────────────────────────────────────────────────
 
 function BuildingScreen({ onDone }: { onDone: () => void }) {
-  const [stepIdx, setStepIdx]     = useState(0)
-  const [complete, setComplete]   = useState(false)
+  const [stepIdx,   setStepIdx]   = useState(0)
+  const [complete,  setComplete]  = useState(false)
 
   useEffect(() => {
     const advance = (i: number) => {
@@ -437,7 +413,7 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
         return
       }
       setStepIdx(i)
-      setTimeout(() => advance(i + 1), 800)
+      setTimeout(() => advance(i + 1), 820)
     }
     const t = setTimeout(() => advance(0), 300)
     return () => clearTimeout(t)
@@ -461,24 +437,23 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
           transition={{ duration: 0.4 }}
         >
           <div
-            className="w-14 h-14 rounded-full flex items-center justify-center"
+            className="w-14 h-14 rounded-full flex items-center justify-center transition-all duration-400"
             style={{
               background: complete
                 ? 'linear-gradient(135deg, rgba(180,83,9,0.9), rgba(217,119,6,1))'
                 : 'rgba(217,119,6,0.12)',
-              border:     `1px solid ${complete ? 'rgba(217,119,6,0.6)' : 'rgba(217,119,6,0.2)'}`,
-              boxShadow:  complete ? '0 0 30px rgba(217,119,6,0.4)' : '0 0 15px rgba(217,119,6,0.1)',
-              transition: 'all 0.4s ease',
+              border: `1px solid ${complete ? 'rgba(217,119,6,0.6)' : 'rgba(217,119,6,0.2)'}`,
+              boxShadow: complete ? '0 0 30px rgba(217,119,6,0.4)' : '0 0 15px rgba(217,119,6,0.1)',
             }}
           >
             {complete
               ? <CheckCircle2 size={22} className="text-white" />
-              : <Sparkles size={18} className="text-amber-400" />
+              : <Brain size={18} className="text-amber-400" />
             }
           </div>
         </motion.div>
 
-        {/* Orbit ring 1 */}
+        {/* Orbit 1 */}
         <motion.div
           className="absolute inset-0 rounded-full"
           style={{ border: '1px solid rgba(217,119,6,0.15)' }}
@@ -486,12 +461,16 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
           transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
         >
           <div
-            className="absolute w-2.5 h-2.5 rounded-full -top-1.25 left-1/2 -translate-x-1/2"
-            style={{ background: 'rgba(251,191,36,0.7)', boxShadow: '0 0 6px rgba(217,119,6,0.6)' }}
+            className="absolute w-2.5 h-2.5 rounded-full left-1/2 -translate-x-1/2"
+            style={{
+              top: -5,
+              background: 'rgba(251,191,36,0.7)',
+              boxShadow: '0 0 6px rgba(217,119,6,0.6)',
+            }}
           />
         </motion.div>
 
-        {/* Orbit ring 2 */}
+        {/* Orbit 2 */}
         <motion.div
           className="absolute inset-[14px] rounded-full"
           style={{ border: '1px solid rgba(217,119,6,0.08)' }}
@@ -499,13 +478,13 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
           transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
         >
           <div
-            className="absolute w-1.5 h-1.5 rounded-full -top-0.75 left-1/2 -translate-x-1/2"
-            style={{ background: 'rgba(217,119,6,0.5)' }}
+            className="absolute w-1.5 h-1.5 rounded-full left-1/2 -translate-x-1/2"
+            style={{ top: -3, background: 'rgba(217,119,6,0.5)' }}
           />
         </motion.div>
       </div>
 
-      {/* Animated messages */}
+      {/* Message */}
       <AnimatePresence mode="wait">
         <motion.div
           key={complete ? 'done' : stepIdx}
@@ -515,20 +494,16 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
           transition={{ duration: 0.25 }}
           className="mb-2"
         >
-          <p
-            className="text-[18px] font-semibold tracking-tight"
-            style={{ color: 'rgba(255,255,255,0.85)' }}
-          >
+          <p className="text-[18px] font-semibold tracking-tight" style={{ color: 'rgba(255,255,255,0.85)' }}>
             {complete ? 'Your model is ready.' : BUILD_STEPS[stepIdx]}
           </p>
         </motion.div>
       </AnimatePresence>
 
       <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
-        {complete ? 'Redirecting to your dashboard…' : 'Building your psychological profile'}
+        {complete ? 'Taking you to your dashboard…' : 'Building your psychological profile'}
       </p>
 
-      {/* Progress dots */}
       {!complete && (
         <div className="flex items-center gap-1.5 mt-8">
           {BUILD_STEPS.map((_, i) => (
@@ -536,11 +511,10 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
               key={i}
               className="w-1.5 h-1.5 rounded-full"
               animate={{
-                backgroundColor: i < stepIdx
-                  ? AMBER
-                  : i === stepIdx
-                    ? 'rgba(251,191,36,0.7)'
-                    : 'rgba(255,255,255,0.1)',
+                backgroundColor:
+                  i < stepIdx ? AMBER
+                  : i === stepIdx ? 'rgba(251,191,36,0.7)'
+                  : 'rgba(255,255,255,0.10)',
                 scale: i === stepIdx ? 1.3 : 1,
               }}
               transition={{ duration: 0.3 }}
@@ -555,36 +529,33 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
 // ── Main component ───────────────────────────────────────────────────────────
 
 export default function OnboardingCapture({ onComplete }: Props) {
-  const [phase,     setPhase]     = useState<Phase>('welcome')
-  const [qIndex,    setQIndex]    = useState(0)
-  const [exiting,   setExiting]   = useState(false)
+  const [phase,   setPhase]   = useState<Phase>('welcome')
+  const [qIndex,  setQIndex]  = useState(0)
+  const [answers, setAnswers] = useState<Partial<OnboardingAnswers>>({})
+  const [exiting, setExiting] = useState(false)
 
   const handleStart = () => setPhase('question')
 
   const handleNext = async (text: string) => {
     const q = QUESTIONS[qIndex]
-    // Save to memory
-    try {
-      await window.api.memory.create({
-        content:  text,
-        type:     q.type,
-        source:   'onboarding',
-        tags:     ['onboarding', q.id],
-        metadata: { questionId: q.id, onboardingStep: qIndex + 1 },
-      })
-    } catch (e) {
-      console.warn('[Onboarding] Failed to save memory:', e)
-    }
+    const updated = { ...answers, [q.id]: text }
+    setAnswers(updated)
 
     if (qIndex < QUESTIONS.length - 1) {
       setQIndex(i => i + 1)
     } else {
-      // All done — go to building phase
+      // All done — silently build + save profile, then show building screen
+      const profile = buildPsychProfile(updated)
+      savePsychProfile(profile)
       setPhase('building')
     }
   }
 
   const handleSkipAll = () => {
+    // If user skips, save whatever we have so far (might be empty)
+    if (Object.keys(answers).length > 0) {
+      savePsychProfile(buildPsychProfile(answers))
+    }
     localStorage.setItem(ONBOARDING_KEY, '1')
     setExiting(true)
     setTimeout(onComplete, 500)
@@ -608,23 +579,18 @@ export default function OnboardingCapture({ onComplete }: Props) {
           className="fixed inset-0 z-[999] flex flex-col items-center justify-center"
           style={{ background: '#060609' }}
         >
-          {/* Ambient glow — shifts color per phase */}
           <AmbientOrb
             color={
-              phase === 'building'
-                ? 'rgba(217,119,6,0.22)'
-                : phase === 'question'
-                  ? 'rgba(217,119,6,0.13)'
-                  : 'rgba(217,119,6,0.10)'
+              phase === 'building' ? 'rgba(217,119,6,0.22)'
+              : phase === 'question' ? 'rgba(217,119,6,0.13)'
+              : 'rgba(217,119,6,0.10)'
             }
           />
 
-          {/* Content */}
           <AnimatePresence mode="wait">
             {phase === 'welcome' && (
               <WelcomeScreen key="welcome" onStart={handleStart} />
             )}
-
             {phase === 'question' && (
               <QuestionScreen
                 key={`question-${qIndex}`}
@@ -635,7 +601,6 @@ export default function OnboardingCapture({ onComplete }: Props) {
                 onSkipAll={handleSkipAll}
               />
             )}
-
             {phase === 'building' && (
               <BuildingScreen key="building" onDone={handleBuildDone} />
             )}
@@ -646,7 +611,7 @@ export default function OnboardingCapture({ onComplete }: Props) {
   )
 }
 
-// ── Utility export ───────────────────────────────────────────────────────────
+// ── Utility export ────────────────────────────────────────────────────────────
 
 /** Returns true if this user needs onboarding (never done it + no memories yet) */
 export async function shouldShowOnboarding(): Promise<boolean> {

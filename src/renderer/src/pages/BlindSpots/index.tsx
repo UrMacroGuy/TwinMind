@@ -5,7 +5,6 @@ import {
   TrendingDown, ChevronDown, Activity, Scan, CheckCircle2, RotateCcw,
   Quote
 } from 'lucide-react'
-import EmptyState from '@components/ui/EmptyState'
 import ProGate from '@components/ui/ProGate'
 import { useTwinStore } from '@store/twinStore'
 import { deduplicateBlindSpots } from '../../lib/dedup'

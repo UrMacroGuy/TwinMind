@@ -1012,7 +1012,9 @@ function MobileIdentityCard({ profile, memoryCount }: { profile: TwinProfile; me
 
 export default function Dashboard() {
   const { profile, insights, blindSpots, patterns, isLoading, loadInsights, loadBlindSpots, loadPatterns } = useTwinStore()
-  const { memories, isLoading: memoriesLoading, loadMemories } = useMemoryStore()
+  const { memories: allMemories, isLoading: memoriesLoading, loadMemories } = useMemoryStore()
+  // Exclude internal onboarding-seeded entries from user-facing counts and displays
+  const memories = allMemories.filter(m => (m as any).source !== 'onboarding')
 
   useEffect(() => {
     loadMemories({ limit: 100 })

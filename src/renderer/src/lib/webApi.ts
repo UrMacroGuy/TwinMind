@@ -136,9 +136,10 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
       },
       getThinkingStyle: async () => null, // not implemented in browser
       chat: async (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) => {
-        const profile  = twinRepo.get()
-        const memories = memRepo.findAll()
-        return twinAgent.chatWithTwin(message, history, profile, memories)
+        const profile     = twinRepo.get()
+        const memories    = memRepo.findAll()
+        const userContext = localStorage.getItem('orivane_psych_profile_v1') ?? ''
+        return twinAgent.chatWithTwin(message, history, profile, memories, userContext)
       }
     },
 

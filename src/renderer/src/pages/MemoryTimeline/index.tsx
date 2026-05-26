@@ -309,7 +309,8 @@ export default function MemoryTimeline() {
   }, [searchQuery])
 
   const displayed = useMemo(() => {
-    const base = searchResults ?? memories
+    // Exclude internal onboarding entries from the user-facing memories list
+    const base = (searchResults ?? memories).filter(m => (m as any).source !== 'onboarding')
     let filtered = base
     if (activeType !== 'all') filtered = filtered.filter(m => m.type === activeType)
     if (sortBy === 'importance') filtered = [...filtered].sort((a, b) => b.importance - a.importance)
