@@ -274,8 +274,8 @@ export default function Settings() {
       recompute().catch(() => {})
       setTimeout(() => { setImportDone(false); setImportCount(0) }, 4000)
     } catch {
-      setImportError('Invalid file — use a TwinMind .json export.')
-      toast.error('Import failed — not a valid TwinMind export')
+      setImportError('Invalid file — use an Orivane .json export.')
+      toast.error('Import failed — not a valid Orivane export')
     } finally {
       setImporting(false)
     }
@@ -298,7 +298,7 @@ export default function Settings() {
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         >
           <h2 className="text-[17px] font-semibold text-white/80 tracking-tight mb-1">Settings</h2>
-          <p className="text-[12px] text-white/25">Configure how TwinMind learns and behaves.</p>
+          <p className="text-[12px] text-white/25">Configure how Orivane learns and behaves.</p>
         </motion.div>
 
         {/* ── Plan ────────────────────────────────────────────────────────── */}
@@ -549,7 +549,7 @@ export default function Settings() {
               />
             </div>
 
-            <SettingRow label="Launch page" sub="Which page opens when you start TwinMind.">
+            <SettingRow label="Launch page" sub="Which page opens when you start Orivane.">
               <SegmentControl<DefaultPage>
                 id="launch-page"
                 value={s.defaultPage}
@@ -693,7 +693,7 @@ export default function Settings() {
                     ? importError
                     : importDone
                     ? `${importCount} ${importCount === 1 ? 'memory' : 'memories'} imported successfully`
-                    : 'Restore from a TwinMind .json export — works across devices.'}
+                    : 'Restore from an Orivane .json export — works across devices.'}
                 </p>
               </div>
 
@@ -766,7 +766,7 @@ export default function Settings() {
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.04]">
               <div>
                 <p className="text-[13px] text-white/58 font-medium">Restart onboarding</p>
-                <p className="text-[11px] text-white/22 mt-0.5">Walk through the TwinMind intro tour again.</p>
+                <p className="text-[11px] text-white/22 mt-0.5">Walk through the Orivane intro tour again.</p>
               </div>
               <motion.button
                 onClick={() => { restartTutorial(); toast.info('Tour restarted') }}
@@ -823,7 +823,7 @@ export default function Settings() {
           transition={{ delay: 0.5 }}
           className="flex items-center justify-center gap-2 pb-8"
         >
-          <p className="text-[10px] text-white/15">TwinMind v1.0.0</p>
+          <p className="text-[10px] text-white/15">Orivane v1.0.0</p>
           <div className="w-0.5 h-0.5 rounded-full bg-white/12" />
           <p className="text-[10px] text-white/15">NVIDIA powered</p>
           <div className="w-0.5 h-0.5 rounded-full bg-white/12" />

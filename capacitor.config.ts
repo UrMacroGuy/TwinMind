@@ -1,8 +1,8 @@
 ﻿import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.twinmind.app',
-  appName: 'TwinMind',
+  appId: 'com.orivane.app',
+  appName: 'Orivane',
   webDir: 'dist-mobile',
   server: {
     androidScheme: 'https',

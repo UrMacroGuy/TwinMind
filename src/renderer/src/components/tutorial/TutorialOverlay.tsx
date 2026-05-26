@@ -28,8 +28,8 @@ const STEPS: Step[] = [
     icon:      Brain,
     iconColor: 'text-violet-400',
     iconBg:    'bg-violet-950/50',
-    title:     'Welcome to TwinMind',
-    body:      'Your digital twin that learns from your memories, decisions, and reflections. Memories stored locally — insights powered by NVIDIA.',
+    title:     'Welcome to Orivane',
+    body:      'Your personal intelligence model that learns from your memories, decisions, and reflections. Memories stored locally — insights powered by NVIDIA.',
   },
   {
     icon:       Plus,

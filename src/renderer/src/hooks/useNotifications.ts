@@ -45,7 +45,7 @@ export function useNotifications(): void {
         changed = true
         sendNotification(
           `🎯 ${milestone} memories reached!`,
-          `You've added ${milestone} memories to TwinMind — your twin is getting sharper.`,
+          `You've added ${milestone} memories to Orivane — your model is getting sharper.`,
           `milestone-${milestone}`
         )
         break // one notification per render cycle

@@ -900,7 +900,7 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
           </motion.h2>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.22 }}
             className="text-[13px] text-white/35 leading-relaxed mb-8 text-center max-w-md mx-auto">
-            TwinMind learns from what you write. Add memories and your digital twin emerges — no data invented.
+            Orivane learns from what you write. Add memories and your intelligence model emerges — no data invented.
           </motion.p>
 
           {/* Milestone grid */}

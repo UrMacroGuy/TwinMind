@@ -115,7 +115,7 @@ export default function OnboardingCapture({ onComplete }: Props) {
             <div className="w-7 h-7 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center">
               <Sparkles size={14} className="text-indigo-400" />
             </div>
-            <span className="text-[15px] font-semibold text-white/60 tracking-tight">TwinMind</span>
+            <span className="text-[15px] font-semibold text-white/60 tracking-tight">Orivane</span>
           </motion.div>
 
           {/* Step progress dots + constellation trail */}

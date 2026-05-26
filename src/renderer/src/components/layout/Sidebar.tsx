@@ -75,7 +75,7 @@ export default function Sidebar() {
               className="overflow-hidden flex-shrink-0 flex items-center gap-2"
             >
               <span className="text-[13px] font-semibold text-white/75 whitespace-nowrap" style={{ letterSpacing: '-0.02em' }}>
-                TwinMind
+                Orivane
               </span>
             </motion.div>
           )}

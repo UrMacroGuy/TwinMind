@@ -33,7 +33,7 @@ function SignInPage() {
         >
           <Brain className="w-5 h-5 text-indigo-400" />
         </div>
-        <span className="text-xl font-semibold text-white/85 tracking-tight">TwinMind</span>
+        <span className="text-xl font-semibold text-white/85 tracking-tight">Orivane</span>
       </div>
 
       <p className="text-white/40 text-sm mb-8 text-center max-w-xs leading-relaxed">

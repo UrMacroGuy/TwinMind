@@ -338,7 +338,7 @@ export default function Pricing() {
     clearError()
     const ok = await activate(licenseKey)
     if (ok) {
-      toast.success('License activated! Welcome to TwinMind Pro.')
+      toast.success('License activated! Welcome to Orivane Pro.')
       setTimeout(() => navigate('/dashboard'), 1500)
     }
   }
@@ -356,9 +356,9 @@ export default function Pricing() {
       : selectedBilling === 'monthly'
         ? formatPrice(PRICES.monthly, currency)
         : formatPrice(PRICES.yearly, currency)
-    const subject = encodeURIComponent('TwinMind Pro License – Purchase Request')
+    const subject = encodeURIComponent('Orivane Pro License – Purchase Request')
     const body    = encodeURIComponent(
-      `Hi,\n\nI'd like to purchase a TwinMind Pro license.\n\nPlan: ${planName} (${price})\n\nPlease send me payment details.\n\nThanks`
+      `Hi,\n\nI'd like to purchase a Orivane Pro license.\n\nPlan: ${planName} (${price})\n\nPlease send me payment details.\n\nThanks`
     )
     return `mailto:pratyushdave80@gmail.com?subject=${subject}&body=${body}`
   }, [selectedBilling, currency])
@@ -396,7 +396,7 @@ export default function Pricing() {
               T
             </span>
           </div>
-          <span className="text-[13px] font-semibold text-white/65">TwinMind</span>
+          <span className="text-[13px] font-semibold text-white/65">Orivane</span>
         </div>
         {/* Window controls — desktop only */}
         <div className="hidden sm:flex items-center gap-2 no-drag">

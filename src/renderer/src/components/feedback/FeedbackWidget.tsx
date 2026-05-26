@@ -214,7 +214,7 @@ export default function FeedbackWidget() {
                       {/* Star rating */}
                       <div className="space-y-2">
                         <label className="text-[11px] font-medium text-white/40 uppercase tracking-wider">
-                          How would you rate TwinMind?
+                          How would you rate Orivane?
                         </label>
                         <div className="flex items-center gap-1.5">
                           {[1, 2, 3, 4, 5].map(n => (

@@ -105,12 +105,12 @@ export default function CommandPalette() {
       action: () => go('/graph')
     },
     {
-      id: 'guide', label: 'How It Works', description: 'Learn about the TwinMind engine',
+      id: 'guide', label: 'How It Works', description: 'Learn about the Orivane engine',
       icon: BookOpen, group: 'navigate',
       action: () => go('/guide')
     },
     {
-      id: 'settings', label: 'Settings', description: 'Configure TwinMind and manage data',
+      id: 'settings', label: 'Settings', description: 'Configure Orivane and manage data',
       icon: Settings, group: 'navigate', shortcut: '⌘9',
       action: () => go('/settings')
     },

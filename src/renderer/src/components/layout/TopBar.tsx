@@ -49,7 +49,7 @@ export default function TopBar() {
   const timerRef = useRef<ReturnType<typeof setTimeout>>()
   const cancelledRef = useRef(false)
 
-  const title       = PAGE_TITLES[location.pathname] ?? 'TwinMind'
+  const title       = PAGE_TITLES[location.pathname] ?? 'Orivane'
   const accentColor = PAGE_ACCENT_COLOR[location.pathname] ?? 'rgba(255,255,255,0.55)'
 
   // Adaptive polling: fast when active, slow when idle

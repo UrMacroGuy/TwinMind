@@ -1,7 +1,7 @@
 {
-  "name": "twinmind",
+  "name": "orivane",
   "version": "1.0.0",
-  "description": "TwinMind - Your Evolving Digital Twin",
+  "description": "Orivane - Personal Intelligence Engine",
   "main": "out/main/index.js",
   "scripts": {
     "start": "electron-vite dev",
@@ -66,8 +66,8 @@
     "vite": "^5.4.21"
   },
   "build": {
-    "appId": "com.twinmind.desktop",
-    "productName": "TwinMind",
+    "appId": "com.orivane.desktop",
+    "productName": "Orivane",
     "directories": {
       "output": "dist"
     },
@@ -112,7 +112,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "TwinMind",
+      "shortcutName": "Orivane",
       "deleteAppDataOnUninstall": false
     },
     "portable": {

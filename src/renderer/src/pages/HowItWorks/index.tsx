@@ -220,7 +220,7 @@ export default function HowItWorks() {
             >
               <BookOpen size={10} className="text-white/30" />
             </motion.div>
-            <span className="text-[10px] text-white/28 tracking-wide">How TwinMind works</span>
+            <span className="text-[10px] text-white/28 tracking-wide">How Orivane works</span>
           </motion.div>
 
           <h1 className="text-[38px] font-bold leading-[1.12] mb-5">
@@ -248,7 +248,7 @@ export default function HowItWorks() {
             transition={{ delay: 0.22 }}
             className="text-[14px] text-white/35 leading-relaxed max-w-[500px] mb-8"
           >
-            TwinMind reads your memories — journals, goals, decisions, habits — and builds a living model of how you think, what drives you, and where your patterns are taking you.
+            Orivane reads your memories — journals, goals, decisions, habits — and builds a living model of how you think, what drives you, and where your patterns are taking you.
           </motion.p>
 
           <motion.div
@@ -397,7 +397,7 @@ export default function HowItWorks() {
           <SectionLabel>Memory types</SectionLabel>
           <SectionTitle>What to write</SectionTitle>
           <SectionDescription>
-            TwinMind supports 10 memory types. Each teaches the engine something different about how you think and what drives you.
+            Orivane supports 10 memory types. Each teaches the engine something different about how you think and what drives you.
           </SectionDescription>
 
           <div className="mt-7 rounded-xl border border-white/[0.055] bg-white/[0.015] overflow-hidden relative">
@@ -442,7 +442,7 @@ export default function HowItWorks() {
               <div>
                 <h3 className="text-[14px] font-semibold text-white/55 mb-2">Evidence-first, always</h3>
                 <p className="text-[12px] text-white/26 leading-relaxed max-w-[480px]">
-                  TwinMind never invents insights. Every confidence score is calculated from real evidence. Every pattern is detected from real memories. Every blind spot has quoted sentences backing it up. If there isn't enough data, the system says so — it doesn't guess.
+                  Orivane never invents insights. Every confidence score is calculated from real evidence. Every pattern is detected from real memories. Every blind spot has quoted sentences backing it up. If there isn't enough data, the system says so — it doesn't guess.
                 </p>
               </div>
             </div>

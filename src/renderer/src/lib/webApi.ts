@@ -163,7 +163,11 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
         const projects = projectRepo.findAll()
         return blindSpotDetector.detectBlindSpotsWithAI(memories, projects, aiAnalyzer)
       },
-      getPatterns: async () => [], // patterns not implemented in browser inference engine
+      getPatterns: async () => {
+        const memories = memRepo.findAll()
+        const projects = projectRepo.findAll()
+        return blindSpotDetector.extractBehaviorPatterns(memories, projects)
+      },
       configureNvidia: async (config: { apiKey: string; enabled: boolean }) => {
         aiAnalyzer.configure(config.apiKey)
         twinAgent.setNvidiaConfig(config)
