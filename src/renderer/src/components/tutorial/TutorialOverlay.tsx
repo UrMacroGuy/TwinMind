@@ -6,6 +6,7 @@ import {
   ArrowRight, ArrowLeft
 } from 'lucide-react'
 import { useTutorialStore } from '@store/tutorialStore'
+import { useMemoryStore } from '@store/memoryStore'
 import { useToast } from '@store/toastStore'
 import type { LucideIcon } from 'lucide-react'
 
@@ -147,11 +148,20 @@ function ProgressPills({ current, total }: { current: number; total: number }) {
 
 export default function TutorialOverlay() {
   const { active, step, totalSteps, next, back, skip, finish } = useTutorialStore()
+  const { memories, loadMemories } = useMemoryStore()
   const navigate = useNavigate()
   const toast    = useToast()
   const current  = STEPS[step]
   const isFirst  = step === 0
   const isFinal  = !!current?.isFinal
+
+  // Load memories so we can gate the tutorial on reflection count
+  useEffect(() => {
+    loadMemories({ limit: 5 })
+  }, [])
+
+  // Only show tutorial after user has added 3+ reflections
+  const shouldShow = active && memories.length >= 3
 
   const handleNext = () => {
     if (isFinal) {
@@ -165,7 +175,7 @@ export default function TutorialOverlay() {
 
   return (
     <AnimatePresence>
-      {active && (
+      {shouldShow && (
         <>
           {/* Dark overlay */}
           <motion.div
