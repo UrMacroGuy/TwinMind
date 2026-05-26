@@ -224,7 +224,7 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Model depth widget */}
+      {/* Psychological model depth widget */}
       <AnimatePresence>
         {profile && profile.evidenceCount > 0 && (
           <motion.div
@@ -235,9 +235,13 @@ export default function Sidebar() {
             className="px-2.5 pb-2 no-drag flex-shrink-0"
           >
             <div
-              className="rounded-xl p-2.5 overflow-hidden relative"
-              style={{ background: 'rgba(217,119,6,0.06)', border: '1px solid rgba(217,119,6,0.14)' }}
+              className="rounded-xl overflow-hidden relative"
+              style={{ background: 'rgba(217,119,6,0.05)', border: '1px solid rgba(217,119,6,0.13)' }}
             >
+              {/* top shimmer */}
+              <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+                style={{ background: 'linear-gradient(90deg, transparent, rgba(217,119,6,0.25), transparent)' }}
+              />
               <AnimatePresence mode="wait">
                 {!collapsed ? (
                   <motion.div
@@ -246,30 +250,58 @@ export default function Sidebar() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.18 }}
-                    className="space-y-1.5"
+                    className="p-2.5 space-y-2"
                   >
+                    {/* Header row */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <BarChart2 size={9} style={{ color: AMBER }} />
-                        <span className="text-[9px] font-semibold uppercase tracking-wider" style={{ color: 'rgba(217,119,6,0.65)' }}>
-                          Model Depth
+                        <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: 'rgba(217,119,6,0.70)' }}>
+                          Self Model
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono tabular-nums" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                      <span
+                        className="text-[10px] font-mono tabular-nums font-semibold"
+                        style={{ color: modelDepth > 60 ? 'rgba(52,211,153,0.75)' : modelDepth > 30 ? AMBER : 'rgba(255,255,255,0.40)' }}
+                      >
                         {modelDepth}%
                       </span>
                     </div>
-                    <div className="h-[2px] rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
+
+                    {/* Progress bar */}
+                    <div className="h-[3px] rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
                       <motion.div
                         className="h-full rounded-full"
-                        style={{ background: `linear-gradient(90deg, ${AMBER}80 0%, ${AMBER} 100%)` }}
+                        style={{
+                          background: modelDepth > 60
+                            ? 'linear-gradient(90deg, rgba(16,185,129,0.6) 0%, rgba(52,211,153,0.9) 100%)'
+                            : `linear-gradient(90deg, ${AMBER}70 0%, ${AMBER} 100%)`
+                        }}
                         initial={{ width: 0 }}
                         animate={{ width: `${modelDepth}%` }}
-                        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+                        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
                       />
                     </div>
-                    <p className="text-[9.5px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                      {profile.evidenceCount} reflection{profile.evidenceCount !== 1 ? 's' : ''} analyzed
+
+                    {/* Stats row */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px]" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                        {profile.evidenceCount} reflection{profile.evidenceCount !== 1 ? 's' : ''}
+                      </span>
+                      <span
+                        className="text-[8.5px] font-semibold px-1.5 py-0.5 rounded-full"
+                        style={{
+                          color: modelDepth > 60 ? 'rgba(52,211,153,0.8)' : modelDepth > 30 ? 'rgba(217,119,6,0.8)' : 'rgba(255,255,255,0.30)',
+                          background: modelDepth > 60 ? 'rgba(16,185,129,0.08)' : modelDepth > 30 ? 'rgba(217,119,6,0.08)' : 'rgba(255,255,255,0.04)',
+                        }}
+                      >
+                        {modelDepth > 60 ? 'Strong' : modelDepth > 30 ? 'Growing' : 'Early stage'}
+                      </span>
+                    </div>
+
+                    {/* Description */}
+                    <p className="text-[8.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.18)' }}>
+                      Your psychological model — built from your own words.
                     </p>
                   </motion.div>
                 ) : (
@@ -279,9 +311,10 @@ export default function Sidebar() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.18 }}
-                    className="flex justify-center"
+                    className="flex flex-col items-center gap-1 py-2"
                   >
-                    <span className="text-[9px] font-mono tabular-nums" style={{ color: AMBER }}>{modelDepth}%</span>
+                    <BarChart2 size={11} style={{ color: AMBER }} />
+                    <span className="text-[9px] font-mono tabular-nums font-semibold" style={{ color: AMBER }}>{modelDepth}%</span>
                   </motion.div>
                 )}
               </AnimatePresence>

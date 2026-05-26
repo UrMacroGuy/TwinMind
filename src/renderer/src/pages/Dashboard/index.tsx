@@ -62,11 +62,11 @@ function relativeTime(ts: number) {
 // ── Insight accent colors (amber for strength, rest stay distinct) ──────────
 
 const INSIGHT_ACCENTS: Record<string, { border: string; badge: string; dot: string; glow: string; dotGlow: string }> = {
-  strength:   { border: 'border-l-amber-500/60',   badge: 'text-amber-300',   dot: 'bg-amber-400',   glow: '217,119,6',   dotGlow: 'rgba(251,191,36,0.85)' },
-  pattern:    { border: 'border-l-sky-500/60',     badge: 'text-sky-300',     dot: 'bg-sky-400',     glow: '56,189,248',  dotGlow: 'rgba(125,211,252,0.8)'  },
-  risk:       { border: 'border-l-red-500/60',     badge: 'text-red-300',     dot: 'bg-red-400',     glow: '239,68,68',   dotGlow: 'rgba(248,113,113,0.8)'  },
-  growth:     { border: 'border-l-emerald-500/60', badge: 'text-emerald-300', dot: 'bg-emerald-400', glow: '16,185,129',  dotGlow: 'rgba(52,211,153,0.8)'   },
-  prediction: { border: 'border-l-cyan-500/60',    badge: 'text-cyan-300',    dot: 'bg-cyan-400',    glow: '6,182,212',   dotGlow: 'rgba(34,211,238,0.8)'   },
+  strength:   { border: 'border-l-amber-500/60',   badge: 'text-amber-300',   dot: 'bg-amber-400',   glow: '217,119,6',   dotGlow: 'rgba(251,191,36,0.55)' },
+  pattern:    { border: 'border-l-sky-500/60',     badge: 'text-sky-300',     dot: 'bg-sky-400',     glow: '56,189,248',  dotGlow: 'rgba(125,211,252,0.5)'  },
+  risk:       { border: 'border-l-red-500/60',     badge: 'text-red-300',     dot: 'bg-red-400',     glow: '239,68,68',   dotGlow: 'rgba(248,113,113,0.5)'  },
+  growth:     { border: 'border-l-emerald-500/60', badge: 'text-emerald-300', dot: 'bg-emerald-400', glow: '16,185,129',  dotGlow: 'rgba(52,211,153,0.5)'   },
+  prediction: { border: 'border-l-cyan-500/60',    badge: 'text-cyan-300',    dot: 'bg-cyan-400',    glow: '6,182,212',   dotGlow: 'rgba(34,211,238,0.5)'   },
 }
 
 // ── Milestone configs (amber replaces violet for first milestone) ───────────
@@ -108,16 +108,27 @@ const MOOD_CLUSTERS: Array<{ label: string; color: string; keywords: string[] }>
 ]
 
 function deriveMoodFromContent(memories: Memory[]): { label: string; color: string } {
-  const recent = [...memories].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5)
-  if (recent.length === 0) return { label: '—', color: 'text-white/40' }
-  const combined = recent.map(m => (m.content ?? '').toLowerCase()).join(' ')
+  // Sort by most recent, take last 7, weight the most recent 3 entries 3×
+  const sorted = [...memories].sort((a, b) => b.createdAt - a.createdAt).slice(0, 7)
+  if (sorted.length === 0) return { label: '—', color: 'text-white/40' }
+
+  // Build weighted text: most recent entry gets 3× representation
+  const weighted = sorted.map((m, i) => {
+    const text = (m.content ?? '').toLowerCase()
+    return i < 3 ? text + ' ' + text + ' ' + text : text
+  }).join(' ')
+
   const scores = MOOD_CLUSTERS.map(c => ({
     ...c,
-    score: c.keywords.filter(kw => combined.includes(kw)).length
+    score: c.keywords.filter(kw => weighted.includes(kw)).length
   })).sort((a, b) => b.score - a.score)
+
   const top = scores[0]
   if (top.score === 0) {
-    const avg = recent.reduce((s, m) => s + (m.emotionScore ?? 0), 0) / recent.length
+    // Fall back to recency-weighted emotion score
+    const weightedEmo = sorted.reduce((s, m, i) => s + (m.emotionScore ?? 0) * (i < 3 ? 2 : 1), 0)
+    const weightSum   = sorted.reduce((s, _, i) => s + (i < 3 ? 2 : 1), 0)
+    const avg = weightedEmo / weightSum
     if (avg >  0.2) return { label: 'Positive', color: 'text-emerald-400' }
     if (avg < -0.2) return { label: 'Low',      color: 'text-red-400'     }
     return { label: 'Neutral', color: 'text-white/55' }
@@ -191,14 +202,17 @@ function heatCell(count: number, emo: number) {
 }
 
 function ActivityHeatmap({ memories }: { memories: Memory[] }) {
-  const cells = buildHeatmapCells(memories, 28)
-  const rows  = [cells.slice(0,7), cells.slice(7,14), cells.slice(14,21), cells.slice(21,28)]
-  const DAY   = ['M','T','W','T','F','S','S']
+  const DAYS  = 30
+  const cells = buildHeatmapCells(memories, DAYS)
+  // 30 days: 4 rows of 7 + 1 row of 2 → pad to 5 rows of 6 for cleaner layout
+  // Actually use 5 rows × 6 columns = 30 cells
+  const rows  = [cells.slice(0,6), cells.slice(6,12), cells.slice(12,18), cells.slice(18,24), cells.slice(24,30)]
+  const DAY   = ['D1','D2','D3','D4','D5','D6']
 
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] uppercase tracking-wider font-semibold text-white/28">28-day activity</p>
+        <p className="text-[10px] uppercase tracking-wider font-semibold text-white/28">30-day activity</p>
         <div className="flex items-center gap-1.5">
           <span className="text-[9px] text-white/20">low</span>
           {['bg-white/[0.05]','bg-white/[0.16]','bg-amber-400/35','bg-amber-400/70'].map((c, i) => (
@@ -227,10 +241,9 @@ function ActivityHeatmap({ memories }: { memories: Memory[] }) {
             })}
           </div>
         ))}
-        <div className="flex gap-1 mt-1">
-          {DAY.map((d, i) => (
-            <div key={i} className="flex-1 text-center text-[8px] text-white/20">{d}</div>
-          ))}
+        <div className="flex items-center justify-between mt-1.5 px-0.5">
+          <span className="text-[8px] text-white/18">30 days ago</span>
+          <span className="text-[8px] text-white/18">today</span>
         </div>
       </div>
     </div>
@@ -342,7 +355,7 @@ function FeaturedInsight({ insight, index = 0 }: { insight: Insight; index?: num
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-start gap-2.5 flex-1 min-w-0">
           <div className={`w-1.5 h-1.5 rounded-full ${accent.dot} mt-[4px] flex-shrink-0`}
-            style={{ boxShadow: `0 0 6px ${accent.dotGlow}` }}
+            style={{ boxShadow: `0 0 4px ${accent.dotGlow}` }}
           />
           <div className="min-w-0 flex-1">
             <span className={`text-[9.5px] font-semibold uppercase tracking-wider ${accent.badge} block mb-1 opacity-70`}>{insight.type}</span>

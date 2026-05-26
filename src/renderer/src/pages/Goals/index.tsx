@@ -23,7 +23,7 @@ const FREE_MANUAL_GOAL_LIMIT = 1
 const STATUS_CFG = {
   active: {
     label: 'Active', icon: Clock,
-    color: 'text-sky-400', bg: 'bg-sky-950/35', border: 'border-sky-500/[0.12]', dot: 'bg-sky-400'
+    color: 'text-amber-400', bg: 'bg-amber-950/30', border: 'border-amber-500/[0.14]', dot: 'bg-amber-400'
   },
   achieved: {
     label: 'Achieved', icon: CheckCircle2,
@@ -39,7 +39,7 @@ const STATUS_CFG = {
   },
   paused: {
     label: 'Paused', icon: Clock,
-    color: 'text-amber-400', bg: 'bg-amber-950/25', border: 'border-amber-500/[0.10]', dot: 'bg-amber-400'
+    color: 'text-white/50', bg: 'bg-white/[0.04]', border: 'border-white/[0.07]', dot: 'bg-white/40'
   }
 }
 
@@ -157,12 +157,19 @@ function InferredSection({ title, goals, color, onLogUpdate, delay = 0 }: {
 
 function ProgressBar({ value }: { value: number }) {
   return (
-    <div className="w-full h-1 bg-white/[0.06] rounded-full overflow-hidden">
+    <div className="w-full h-[3px] bg-white/[0.06] rounded-full overflow-hidden">
       <motion.div
-        className="h-full rounded-full bg-sky-400/70"
+        className="h-full rounded-full"
+        style={{
+          background: value >= 80
+            ? 'linear-gradient(90deg, rgba(52,211,153,0.6), rgba(110,231,183,0.9))'
+            : value >= 40
+            ? 'linear-gradient(90deg, rgba(217,119,6,0.6), rgba(251,191,36,0.9))'
+            : 'linear-gradient(90deg, rgba(217,119,6,0.4), rgba(251,191,36,0.7))'
+        }}
         initial={{ width: 0 }}
         animate={{ width: `${value}%` }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
       />
     </div>
   )
@@ -193,7 +200,7 @@ function AddUpdateModal({ goal, open, onClose, onSaved }: {
           <input
             type="range" min={0} max={100} value={progress}
             onChange={e => setProgress(Number(e.target.value))}
-            className="w-full accent-sky-400 cursor-pointer"
+            className="w-full accent-amber-500 cursor-pointer"
           />
           <div className="flex justify-between text-[9px] text-white/20 mt-1">
             <span>0%</span><span>50%</span><span>100%</span>
@@ -211,7 +218,8 @@ function AddUpdateModal({ goal, open, onClose, onSaved }: {
           <motion.button
             onClick={save} disabled={saving || !note.trim()}
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-            className="px-4 py-2 text-[12px] rounded-lg bg-sky-600/80 border border-sky-500/30 text-white/90 hover:bg-sky-600 disabled:opacity-40 transition-all"
+            className="px-4 py-2 text-[12px] rounded-lg border text-white/85 disabled:opacity-40 transition-all"
+            style={{ background: 'rgba(180,83,9,0.7)', border: '1px solid rgba(217,119,6,0.3)' }}
           >
             {saving ? 'Saving…' : 'Save update'}
           </motion.button>
@@ -271,7 +279,8 @@ function CreateGoalModal({ open, onClose, onCreated }: {
           <motion.button
             onClick={save} disabled={saving || !title.trim()}
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-            className="px-4 py-2 text-[12px] rounded-lg bg-sky-600/80 border border-sky-500/30 text-white/90 hover:bg-sky-600 disabled:opacity-40 transition-all"
+            className="px-4 py-2 text-[12px] rounded-lg border text-white/85 disabled:opacity-40 transition-all"
+            style={{ background: 'rgba(180,83,9,0.7)', border: '1px solid rgba(217,119,6,0.3)' }}
           >
             {saving ? 'Creating…' : 'Create goal'}
           </motion.button>
@@ -342,7 +351,7 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
                     className="absolute rounded-full pointer-events-none"
                     style={{
                       width: 30, height: 30,
-                      border: '1px dashed rgba(56,189,248,0.20)',
+                      border: '1px dashed rgba(217,119,6,0.22)',
                       top: '50%', left: '50%',
                       x: -15, y: -15,
                     }}
@@ -380,7 +389,7 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
             <motion.button
               onClick={() => setAddUpdateOpen(true)}
               whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-              className="flex items-center gap-1.5 text-[10px] text-sky-400/60 hover:text-sky-400/90 transition-colors px-2 py-1 rounded-lg bg-sky-950/20 border border-sky-500/15"
+              className="flex items-center gap-1.5 text-[10px] text-amber-400/65 hover:text-amber-400/95 transition-colors px-2 py-1 rounded-lg bg-amber-950/20 border border-amber-500/15"
             >
               <MessageSquarePlus size={9} /> Log update
             </motion.button>
@@ -520,53 +529,76 @@ export default function Goals() {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-6 space-y-5 max-w-3xl mx-auto">
 
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="flex items-center justify-between"
-        >
+      {/* ── Cinematic header ── */}
+      <div className="relative overflow-hidden px-6 pt-6 pb-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <div className="pointer-events-none absolute -top-8 -left-8 w-48 h-32 rounded-full opacity-20"
+          style={{ background: 'radial-gradient(ellipse, rgba(217,119,6,0.35) 0%, transparent 70%)' }}
+        />
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+          style={{ background: 'linear-gradient(90deg, rgba(217,119,6,0.3) 0%, transparent 50%)' }}
+        />
+        <div className="flex items-center justify-between relative">
           <div>
-            <h2 className="text-[15px] font-semibold text-white/82 flex items-center gap-2">
-              <Target size={14} className="text-white/30" />
-              Goal Tracker
-            </h2>
-            <p className="text-[11px] text-white/25 mt-0.5">
-              Inferred goals from your memories + goals you set and track manually.
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="p-1.5 rounded-lg bg-amber-950/40">
+                <Target size={13} className="text-amber-400/80" />
+              </div>
+              <h2
+                className="text-[18px] font-bold"
+                style={{
+                  background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.55) 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  letterSpacing: '-0.03em',
+                }}
+              >
+                Goals
+              </h2>
+            </div>
+            <p className="text-[11.5px] text-white/30 leading-relaxed">
+              Auto-detected from your writing · manually tracked targets
             </p>
           </div>
           <motion.button
             onClick={loadAll} disabled={loading}
             whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-1.5 text-[11px] text-white/28 hover:text-white/55 transition-colors px-3 py-1.5 rounded-lg border border-white/[0.06] hover:border-white/[0.10] disabled:opacity-40"
+            className="flex items-center gap-1.5 text-[11px] text-white/30 hover:text-white/55 transition-colors px-3 py-1.5 rounded-lg border border-white/[0.07] hover:border-white/[0.12] disabled:opacity-40"
           >
             <TrendingUp size={10} /> Refresh
           </motion.button>
-        </motion.div>
+        </div>
 
-        {/* Tab switcher */}
-        <div className="flex gap-0.5 p-0.5 rounded-xl bg-white/[0.03] border border-white/[0.06] w-fit">
+        {/* Tab switcher inside header */}
+        <div className="flex gap-1 mt-4">
           {[
-            { key: 'inferred', label: 'Inferred from memories', icon: Sparkles },
-            { key: 'my',       label: 'My goals',               icon: Target }
+            { key: 'inferred', label: 'Auto-detected', icon: Sparkles },
+            { key: 'my',       label: 'My Goals',      icon: Target }
           ].map(({ key, label, icon: Icon }) => (
-            <motion.button
+            <button
               key={key}
               onClick={() => setTab(key as 'inferred' | 'my')}
-              whileTap={{ scale: 0.97 }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-150 ${
                 tab === key
-                  ? 'bg-white/[0.08] text-white/82 shadow-sm'
-                  : 'text-white/35 hover:text-white/55'
+                  ? 'text-amber-300/90'
+                  : 'text-white/30 hover:text-white/55'
               }`}
+              style={tab === key ? {
+                background: 'rgba(217,119,6,0.10)',
+                border: '1px solid rgba(217,119,6,0.18)'
+              } : {
+                background: 'rgba(255,255,255,0.02)',
+                border: '1px solid rgba(255,255,255,0.06)'
+              }}
             >
               <Icon size={10} />
               {label}
-            </motion.button>
+            </button>
           ))}
         </div>
+      </div>
+
+      <div className="p-6 space-y-5 max-w-3xl mx-auto">
 
         {/* Loading */}
         {loading && (
@@ -591,9 +623,9 @@ export default function Goals() {
               {context && (
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { value: context.activeGoals?.length ?? 0,   label: 'Active',     color: 'text-sky-400/80'     },
-                    { value: context.achievedGoals?.length ?? 0, label: 'Achieved',   color: 'text-emerald-400/80' },
-                    { value: `${completionPct}%`,                label: 'Close rate', color: 'text-white/55'       }
+                    { value: context.activeGoals?.length ?? 0,   label: 'Active',     color: 'text-amber-400/85'   },
+                    { value: context.achievedGoals?.length ?? 0, label: 'Achieved',   color: 'text-emerald-400/85' },
+                    { value: `${completionPct}%`,                label: 'Close rate', color: 'text-white/60'       }
                   ].map(({ value, label, color }) => (
                     <div key={label} className="rounded-xl border border-white/[0.05] bg-white/[0.015] px-4 py-3.5">
                       <div className={`text-[22px] font-mono font-semibold ${color} tabular-nums leading-none`}>{value}</div>
@@ -681,7 +713,7 @@ export default function Goals() {
                     <motion.button
                       onClick={() => setCreateOpen(true)}
                       whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-                      className="mt-5 flex items-center gap-1.5 text-[11px] text-sky-400/70 hover:text-sky-400 transition-colors px-4 py-2 rounded-lg border border-sky-500/20 bg-sky-950/15"
+                      className="mt-5 flex items-center gap-1.5 text-[11px] text-amber-400/70 hover:text-amber-400 transition-colors px-4 py-2 rounded-lg border border-amber-500/20 bg-amber-950/15"
                     >
                       <Plus size={11} /> Set your first goal
                     </motion.button>

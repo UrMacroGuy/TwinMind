@@ -159,8 +159,8 @@ function MemoryStatsBar({ memories }: { memories: Memory[] }) {
   const moodColor   = avgEmo >  0.2 ? 'text-emerald-400/80' : avgEmo < -0.15 ? 'text-red-400/70' : 'text-white/45'
 
   const chips = [
-    { icon: <BookOpen size={10} />,  label: 'total',      value: String(memories.length), color: 'text-white/60'        },
-    { icon: <TrendingUp size={10} />, label: 'this week', value: String(thisWeek),         color: 'text-sky-400/75'     },
+    { icon: <BookOpen size={10} />,  label: 'total',      value: String(memories.length), color: 'text-white/62'        },
+    { icon: <TrendingUp size={10} />, label: 'this week', value: String(thisWeek),         color: 'text-amber-400/80'   },
     { icon: <Flame size={10} />,     label: 'mood',       value: moodLabel,                color: moodColor             },
     { icon: <Zap size={10} />,       label: 'avg signal', value: `${Math.round(avgImp * 100)}%`, color: 'text-amber-400/75' },
   ]
@@ -389,12 +389,12 @@ export default function MemoryTimeline() {
                 whileTap={{ scale: 0.97 }}
                 className={`w-full text-left px-2.5 py-1.5 rounded-md text-[11.5px] transition-all duration-150 relative group ${
                   activeType === t
-                    ? 'text-white/72'
-                    : 'text-white/28 hover:text-white/52'
+                    ? 'text-amber-300/85'
+                    : 'text-white/30 hover:text-white/55'
                 }`}
               >
                 {activeType === t && (
-                  <div className="absolute inset-0 bg-white/[0.06] rounded-md" />
+                  <div className="absolute inset-0 rounded-md" style={{ background: 'rgba(217,119,6,0.09)', border: '1px solid rgba(217,119,6,0.15)' }} />
                 )}
                 <span className="relative z-10">{t === 'all' ? 'All memories' : t.replace('_', ' ')}</span>
               </motion.button>
@@ -407,11 +407,11 @@ export default function MemoryTimeline() {
                   onClick={() => setSortBy(s)}
                   whileTap={{ scale: 0.97 }}
                   className={`w-full text-left px-2.5 py-1.5 rounded-md text-[11.5px] transition-all relative ${
-                    sortBy === s ? 'text-white/72' : 'text-white/28 hover:text-white/52'
+                    sortBy === s ? 'text-amber-300/85' : 'text-white/30 hover:text-white/55'
                   }`}
                 >
                   {sortBy === s && (
-                    <div className="absolute inset-0 bg-white/[0.06] rounded-md" />
+                    <div className="absolute inset-0 rounded-md" style={{ background: 'rgba(217,119,6,0.09)', border: '1px solid rgba(217,119,6,0.15)' }} />
                   )}
                   <span className="relative z-10">By {s}</span>
                 </motion.button>

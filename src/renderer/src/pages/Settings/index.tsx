@@ -706,31 +706,31 @@ export default function Settings() {
             const Icon = sec.icon
             const active = activeSection === sec.id
             return (
-              <motion.button
+              <button
                 key={sec.id}
                 onClick={() => setActiveSection(sec.id)}
-                whileHover={{ x: 1 }}
                 className={`w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-all duration-150 relative ${
                   active
-                    ? 'bg-amber-500/[0.10] text-white/80'
-                    : 'text-white/30 hover:text-white/55 hover:bg-white/[0.03]'
+                    ? 'text-white/80'
+                    : 'text-white/30 hover:text-white/55'
                 }`}
               >
-                {active && (
-                  <motion.div
-                    layoutId="settings-active"
-                    className="absolute inset-0 rounded-xl"
-                    style={{ background: 'rgba(217,119,6,0.08)', border: '1px solid rgba(217,119,6,0.12)' }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                  />
-                )}
-                <Icon size={13} className={`flex-shrink-0 relative z-10 ${active ? 'text-amber-400/80' : ''}`} />
+                {/* Active background — simple fade, no layoutId to avoid Framer Motion conflicts */}
+                <div
+                  className="absolute inset-0 rounded-xl transition-opacity duration-150 pointer-events-none"
+                  style={{
+                    background: 'rgba(217,119,6,0.08)',
+                    border: '1px solid rgba(217,119,6,0.12)',
+                    opacity: active ? 1 : 0,
+                  }}
+                />
+                <Icon size={13} className={`flex-shrink-0 relative z-10 transition-colors duration-150 ${active ? 'text-amber-400/80' : ''}`} />
                 <div className="min-w-0 relative z-10">
                   <p className="text-[12px] font-medium leading-none truncate">{sec.label}</p>
                   {!active && <p className="text-[10px] text-white/20 mt-0.5 leading-none truncate">{sec.sub}</p>}
                 </div>
                 {active && <ChevronRight size={10} className="ml-auto flex-shrink-0 text-amber-400/50 relative z-10" />}
-              </motion.button>
+              </button>
             )
           })}
         </nav>
