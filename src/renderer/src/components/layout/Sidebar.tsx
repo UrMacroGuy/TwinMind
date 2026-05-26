@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, User, ScrollText, Zap, MessageCircle, FolderOpen,
   Eye, Network, Settings, ChevronRight, BookOpen,
-  Target, Sparkles, BarChart2,
+  Target, Sparkles, BarChart2, Users,
 } from 'lucide-react'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
@@ -29,6 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/blindspots', icon: Eye,             label: 'Blind Spots', shortcut: '⌘7' },
   { path: '/graph',      icon: Network,         label: 'Mind Map',    shortcut: '⌘8' },
   { path: '/guide',      icon: BookOpen,        label: 'Guide'                        },
+  { path: '/contact',    icon: Users,           label: 'Community'                    },
   { path: '/settings',   icon: Settings,        label: 'Settings',    shortcut: '⌘9' },
 ]
 

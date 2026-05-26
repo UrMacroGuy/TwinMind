@@ -16,6 +16,7 @@ import Goals from '@pages/Goals'
 import Digest from '@pages/Digest'
 import Settings from '@pages/Settings'
 import HowItWorks from '@pages/HowItWorks'
+import Contact from '@pages/Contact'
 import OnboardingCapture, { shouldShowOnboarding } from '@components/onboarding/OnboardingCapture'
 import FeedbackWidget from '@components/ui/FeedbackWidget'
 import { useAppStore } from '@store/appStore'
@@ -87,6 +88,7 @@ function AppInner() {
           <Route path="digest"     element={<Digest />} />
           <Route path="twintalk"   element={<TwinTalk />} />
           <Route path="guide"      element={<HowItWorks />} />
+          <Route path="contact"    element={<Contact />} />
           <Route path="settings"   element={<Settings />} />
         </Route>
 

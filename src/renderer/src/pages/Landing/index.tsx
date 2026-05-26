@@ -688,6 +688,154 @@ function FinalCTA({ onCTA }: { onCTA: () => void }) {
   )
 }
 
+// ─── Pro Waitlist ─────────────────────────────────────────────────────────────
+function ProWaitlistSection() {
+  const [email,     setEmail]     = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const [error,     setError]     = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = email.trim().toLowerCase()
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError('Please enter a valid email address.')
+      return
+    }
+    // Store locally — no backend yet
+    try {
+      const existing: string[] = JSON.parse(localStorage.getItem('orivane_waitlist') ?? '[]')
+      if (!existing.includes(trimmed)) {
+        localStorage.setItem('orivane_waitlist', JSON.stringify([...existing, trimmed]))
+      }
+    } catch { /* ignore */ }
+    setSubmitted(true)
+    setError('')
+  }
+
+  return (
+    <section className="relative py-24 px-6">
+      <Reveal>
+        <div
+          className="max-w-2xl mx-auto rounded-3xl p-10 md:p-14 text-center relative overflow-hidden"
+          style={{
+            background: 'linear-gradient(135deg, rgba(217,119,6,0.06) 0%, rgba(6,6,10,0) 70%)',
+            border: '1px solid rgba(217,119,6,0.14)',
+          }}
+        >
+          {/* Corner glow */}
+          <div
+            className="pointer-events-none absolute -top-16 -left-16 w-56 h-56 rounded-full"
+            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.10) 0%, transparent 70%)' }}
+          />
+          <div
+            className="pointer-events-none absolute -bottom-16 -right-16 w-56 h-56 rounded-full"
+            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.07) 0%, transparent 70%)' }}
+          />
+
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-6"
+            style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.22)' }}>
+            <motion.div
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ background: '#D97706' }}
+              animate={{ opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 1.8, repeat: Infinity }}
+            />
+            <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: '#D97706' }}>
+              Pro · Early Access
+            </span>
+          </div>
+
+          <h2
+            className="text-[28px] md:text-[38px] font-bold leading-[1.1] tracking-[-0.03em] mb-4"
+            style={{
+              background: 'linear-gradient(170deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.52) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            Be first when Pro unlocks.
+          </h2>
+          <p className="text-[15px] leading-relaxed mb-8" style={{ color: 'rgba(255,255,255,0.35)' }}>
+            Pro features — deeper simulations, advanced blind spot analysis, team models — are coming.
+            Join the waitlist and you will be first to know.
+          </p>
+
+          <AnimatePresence mode="wait">
+            {submitted ? (
+              <motion.div
+                key="done"
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="flex flex-col items-center gap-3"
+              >
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center"
+                  style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.25)' }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(52,211,153,0.9)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
+                <p className="text-[16px] font-semibold" style={{ color: 'rgba(255,255,255,0.82)' }}>You're on the list.</p>
+                <p className="text-[13px]" style={{ color: 'rgba(255,255,255,0.32)' }}>
+                  We'll reach out when Pro access opens. No spam, ever.
+                </p>
+              </motion.div>
+            ) : (
+              <motion.form
+                key="form"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                onSubmit={handleSubmit}
+                className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
+              >
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => { setEmail(e.target.value); setError('') }}
+                  placeholder="your@email.com"
+                  className="flex-1 px-4 py-3 rounded-xl text-[14px] outline-none transition-all duration-200"
+                  style={{
+                    background:   'rgba(255,255,255,0.04)',
+                    border:       `1px solid ${error ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.09)'}`,
+                    color:        'rgba(255,255,255,0.82)',
+                    caretColor:   '#D97706',
+                  }}
+                />
+                <motion.button
+                  type="submit"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="px-6 py-3 rounded-xl text-[14px] font-semibold whitespace-nowrap"
+                  style={{
+                    background:  'linear-gradient(135deg, #D97706, #B45309)',
+                    color:       'white',
+                    boxShadow:   '0 0 24px rgba(217,119,6,0.3)',
+                  }}
+                >
+                  Join Waitlist
+                </motion.button>
+              </motion.form>
+            )}
+          </AnimatePresence>
+
+          {error && (
+            <p className="mt-3 text-[12px]" style={{ color: 'rgba(248,113,113,0.8)' }}>{error}</p>
+          )}
+
+          {!submitted && (
+            <p className="mt-4 text-[11px]" style={{ color: 'rgba(255,255,255,0.16)' }}>
+              No credit card · No commitment · Just an email
+            </p>
+          )}
+        </div>
+      </Reveal>
+    </section>
+  )
+}
+
 // ─── Social / Community ───────────────────────────────────────────────────────
 interface SocialLink {
   label: string
@@ -908,6 +1056,7 @@ export default function Landing() {
         <PrivacySection />
         <TestimonialsSection />
         <FinalCTA onCTA={handleCTA} />
+        <ProWaitlistSection />
         <CommunitySection />
       </main>
 
