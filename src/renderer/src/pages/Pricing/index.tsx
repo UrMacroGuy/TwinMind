@@ -15,17 +15,17 @@ import { detectCurrency, formatPrice, type CurrencyInfo } from '@renderer/lib/cu
 const FEATURE_ROWS = [
   { label: 'Memories',           free: '30 total',   pro: 'Unlimited',   lifetime: 'Unlimited',   icon: Clock         },
   { label: 'Projects',           free: '3 projects', pro: 'Unlimited',   lifetime: 'Unlimited',   icon: Layers        },
-  { label: 'Twin Profile',       free: true,         pro: true,          lifetime: true,           icon: Brain         },
-  { label: 'Memory Timeline',    free: true,         pro: true,          lifetime: true,           icon: Clock         },
+  { label: 'Self Model',         free: true,         pro: true,          lifetime: true,           icon: Brain         },
+  { label: 'Reflections',        free: true,         pro: true,          lifetime: true,           icon: Clock         },
   { label: 'Dashboard',          free: true,         pro: true,          lifetime: true,           icon: Sparkles      },
   { label: 'Basic Insights',     free: '2 insights', pro: 'Unlimited',   lifetime: 'Unlimited',   icon: Brain         },
-  { label: 'Chat with Twin',     free: false,        pro: true,          lifetime: true,           icon: MessageSquare },
+  { label: 'Reflect (AI Chat)',  free: false,        pro: true,          lifetime: true,           icon: MessageSquare },
   { label: 'Future Self Sim',    free: false,        pro: true,          lifetime: true,           icon: Zap           },
   { label: 'Past Self Sim',      free: false,        pro: true,          lifetime: true,           icon: RefreshCw     },
-  { label: 'Knowledge Graph',    free: false,        pro: true,          lifetime: true,           icon: Network       },
+  { label: 'Mind Map',           free: false,        pro: true,          lifetime: true,           icon: Network       },
   { label: 'Blind Spots',        free: false,        pro: true,          lifetime: true,           icon: Eye           },
   { label: 'Goal Tracker',       free: false,        pro: true,          lifetime: true,           icon: Target        },
-  { label: 'Weekly Digest',      free: false,        pro: true,          lifetime: true,           icon: Sparkles      },
+  { label: 'Insights Digest',    free: false,        pro: true,          lifetime: true,           icon: Sparkles      },
   { label: 'Data Export',        free: true,         pro: true,          lifetime: true,           icon: Shield        },
   { label: 'Local & Private',    free: true,         pro: true,          lifetime: true,           icon: Lock          },
   { label: 'All Future Updates', free: false,        pro: false,         lifetime: true,           icon: TrendingUp    },
@@ -131,23 +131,23 @@ function PlanCard({
 
   const features: Array<{ text: string; highlight?: boolean }> = isFree
     ? [
-        { text: '30 memories' },
+        { text: '30 reflections' },
         { text: '3 projects' },
-        { text: 'Twin profile & insights' },
-        { text: 'Memory timeline' },
+        { text: 'Self model & insights' },
+        { text: 'Reflections timeline' },
         { text: 'Data export' },
         { text: '100% local & private' },
       ]
     : tier === 'pro'
       ? [
           { text: 'Everything in Free', highlight: true },
-          { text: 'Unlimited memories & projects' },
-          { text: 'Chat with your Twin' },
+          { text: 'Unlimited reflections & projects' },
+          { text: 'Reflect (AI conversation)' },
           { text: 'Future & Past Self simulator' },
-          { text: 'Knowledge graph' },
+          { text: 'Mind map' },
           { text: 'Blind spot detection' },
           { text: 'Goal tracker' },
-          { text: 'Weekly digest' },
+          { text: 'Insights digest' },
           { text: 'Advanced insights' },
         ]
       : [
@@ -644,7 +644,7 @@ export default function Pricing() {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.52 }} className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
           {[
             { icon: Shield,     title: '100% Private',  desc: 'All data lives on your device. Nothing is ever uploaded.' },
-            { icon: Lock,       title: 'Offline-first', desc: 'Works without internet. Your twin never needs a server.' },
+            { icon: Lock,       title: 'Offline-first', desc: 'Works without internet. Your model never needs a server.' },
             { icon: TrendingUp, title: 'Early Pricing', desc: 'Lock in the launch rate. Price rises after 1,000 users.' },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="rounded-xl p-4 text-center"

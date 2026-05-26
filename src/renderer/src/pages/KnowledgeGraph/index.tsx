@@ -72,7 +72,7 @@ function ValuePropBanner({ onDismiss }: { onDismiss: () => void }) {
             <Network size={13} className="text-sky-400/80" />
           </div>
           <div>
-            <p className="text-[12px] font-semibold text-white/75 mb-1">What is the Knowledge Graph?</p>
+            <p className="text-[12px] font-semibold text-white/75 mb-1">What is the Mind Map?</p>
             <p className="text-[11px] text-white/40 leading-relaxed max-w-lg">
               A map of how your goals, habits, skills, beliefs, and projects actually connect in your life.
               Unlike a list of memories, the graph shows you <span className="text-white/60">what drives what</span> —
@@ -495,7 +495,7 @@ function AnalyzingOverlay() {
         transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
         className="w-8 h-8 rounded-full border border-white/10 border-t-sky-400/60"
       />
-      <p className="text-[12px] text-white/45">NVIDIA is analyzing your knowledge graph…</p>
+      <p className="text-[12px] text-white/45">NVIDIA is analyzing your mind map…</p>
       <p className="text-[10px] text-white/25">Extracting connections, conflicts, and patterns</p>
     </motion.div>
   )
@@ -633,8 +633,8 @@ export default function KnowledgeGraphPage() {
   return (
     <ProGate
       feature="knowledge_graph"
-      title="Knowledge Graph"
-      description="Visualize how your projects, goals, memories, habits, and beliefs interconnect in a living, explorable graph."
+      title="Mind Map"
+      description="Visualize how your projects, goals, reflections, habits, and beliefs interconnect in a living, explorable map."
       icon={<Network size={20} className="text-amber-400/80" />}
     >
       <div className="flex flex-col h-full overflow-hidden">
@@ -810,10 +810,10 @@ export default function KnowledgeGraphPage() {
               <div className="flex items-center justify-center h-full">
                 <EmptyState
                   icon={<Network size={32} />}
-                  title="Knowledge graph is empty"
-                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your memories — then NVIDIA maps how they connect."
+                  title="Mind map is empty"
+                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your reflections — then NVIDIA maps how they connect."
                   actions={[
-                    { label: 'Auto-Analyze', description: 'Build the graph and get insights from your memories', onClick: handleAutoBuild },
+                    { label: 'Auto-Analyze', description: 'Build the map and get insights from your reflections', onClick: handleAutoBuild },
                     { label: 'Add a node manually', description: 'Manually add a goal, habit, or belief', onClick: () => setAddNodeOpen(true) }
                   ]}
                 />

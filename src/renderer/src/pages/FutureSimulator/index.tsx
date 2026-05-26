@@ -214,7 +214,7 @@ function DebateOutput({ result }: { result: DebateResult }) {
     >
       {/* Confidence header */}
       <div className="flex items-center justify-between px-1">
-        <p className="text-[13px] font-medium text-white/65">Twin Debate</p>
+        <p className="text-[13px] font-medium text-white/65">Model Debate</p>
         <span className="text-[11px] font-mono text-white/30">
           {Math.round(result.confidence * 100)}% confidence
         </span>
@@ -294,7 +294,7 @@ function FutureSimulatorTab() {
       const res = await window.api.inference.simulateFuture(scenario.trim())
       setResult(res)
     } catch {
-      setError('Simulation failed. Add more memories to improve results.')
+      setError('Simulation failed. Add more reflections to improve results.')
     } finally {
       setLoading(false)
     }
@@ -356,7 +356,7 @@ function DebateModeTab() {
       const res = await window.api.inference.debate(topic.trim())
       setResult(res)
     } catch {
-      setError('Debate failed. Build more twin data for better results.')
+      setError('Debate failed. Add more reflections for better results.')
     } finally {
       setLoading(false)
     }

@@ -35,16 +35,16 @@ const STEPS: Step[] = [
     icon:       Plus,
     iconColor:  'text-white/70',
     iconBg:     'bg-white/[0.07]',
-    title:      'Add your first memory',
-    body:       'Click "+ Add Memory" in the top bar (highlighted above). Write a journal entry, goal, decision, or reflection — anything you want your Twin to learn from.',
+    title:      'Add your first reflection',
+    body:       'Click "+ Add Reflection" in the top bar (highlighted above). Write a journal entry, goal, decision, or reflection — anything you want Orivane to learn from.',
     showBeacon: true,
   },
   {
     icon:      Clock,
     iconColor: 'text-emerald-400',
     iconBg:    'bg-emerald-950/50',
-    title:     'The Memory Timeline',
-    body:      'Every memory you log powers your twin. Journals teach emotion. Goals reveal intent. Decisions expose how you think under pressure. Each type is treated differently.',
+    title:     'Your Reflections',
+    body:      'Every reflection you log deepens your psychological model. Journals teach emotion. Goals reveal intent. Decisions expose how you think under pressure. Each type is analyzed differently.',
   },
   {
     icon:      Zap,
@@ -57,22 +57,22 @@ const STEPS: Step[] = [
     icon:      Network,
     iconColor: 'text-amber-400',
     iconBg:    'bg-amber-950/50',
-    title:     'Knowledge Graph',
-    body:      'Your memories are automatically connected into a living graph of goals, beliefs, habits, and projects. Auto-build it from your memories with one click.',
+    title:     'Mind Map',
+    body:      'Your reflections are automatically connected into a living map of goals, beliefs, habits, and projects. Auto-build it from your reflections with one click.',
   },
   {
     icon:      Eye,
     iconColor: 'text-red-400',
     iconBg:    'bg-red-950/50',
     title:     'Blind Spot Detection',
-    body:      'After 10 memories, the engine surfaces patterns you might not see in yourself — repeated mistakes, ignored warnings, bias cycles. Every blind spot is backed by exact quotes from your writing.',
+    body:      'After 10 reflections, the engine surfaces patterns you might not see in yourself — repeated mistakes, ignored warnings, bias cycles. Every blind spot is backed by exact quotes from your writing.',
   },
   {
     icon:     Sparkles,
     iconColor: 'text-amber-300',
     iconBg:    'bg-amber-950/50',
     title:    "You're all set!",
-    body:     'Start writing and your Twin will take shape. After 5 memories, your personality profile appears. After 10, blind spots. After 15, the future simulator activates.',
+    body:     'Start writing and your psychological model will take shape. After 5 reflections, your personality profile appears. After 10, blind spots. After 15, the future simulator activates.',
     isFinal:  true,
     ctaLabel: 'Start writing',
     ctaPath:  '/memories',
@@ -157,7 +157,7 @@ export default function TutorialOverlay() {
     if (isFinal) {
       finish()
       if (current.ctaPath) navigate(current.ctaPath)
-      toast.success('Your Twin is ready. Start writing!')
+      toast.success('Your model is ready. Start reflecting!')
     } else {
       next()
     }

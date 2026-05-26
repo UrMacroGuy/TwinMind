@@ -57,10 +57,10 @@ function MemoryThresholdGate({ count }: { count: number }) {
         </div>
 
         <h3 className="text-[18px] font-semibold text-white/80 mb-3 tracking-tight">
-          Your twin needs more memories
+          Your model needs more reflections
         </h3>
         <p className="text-[13px] text-white/32 leading-relaxed mb-6">
-          Add {needed} more {needed === 1 ? 'memory' : 'memories'} so your twin has enough to give you
+          Add {needed} more {needed === 1 ? 'reflection' : 'reflections'} so your model has enough to give you
           meaningful, realistic answers — not generic ones.
         </p>
 
@@ -211,8 +211,8 @@ export default function TwinChat() {
   return (
     <ProGate
       feature="twin_chat"
-      title="Chat with Your Twin"
-      description="Unlock the ability to have a real conversation with your twin — it responds as you, drawing from your memories and personality."
+      title="Reflect with Your Model"
+      description="Unlock the ability to have a reflective conversation with your psychological model — it responds based on your actual writing, personality, and patterns."
       icon={<MessageSquare size={20} className="text-violet-400/80" />}
     >
       <TwinChatInner />
@@ -344,7 +344,7 @@ function TwinChatInner() {
             </div>
           </div>
           <div>
-            <p className="text-[12.5px] font-semibold text-white/72 leading-none" style={{ letterSpacing: '-0.02em' }}>Your Twin</p>
+            <p className="text-[12.5px] font-semibold text-white/72 leading-none" style={{ letterSpacing: '-0.02em' }}>Self Model</p>
             <p className="text-[10.5px] text-white/25 mt-0.5">
               {profile ? `${profile.evidenceCount} memories · ${Math.round(profile.confidence * 100)}% confidence` : 'Loading...'}
             </p>
@@ -433,7 +433,7 @@ function TwinChatInner() {
 
             <p className="text-[15px] font-semibold text-white/55 mb-1.5 tracking-tight">Talk to yourself</p>
             <p className="text-[12px] text-white/22 text-center max-w-[260px] mb-8 leading-relaxed">
-              Your twin responds <em>as you</em> — drawing from your {memories.length} memories and personality profile.
+              Reflect deeply — drawing from your {memories.length} reflections and psychological profile.
             </p>
 
             {/* Starter prompts */}
@@ -510,7 +510,7 @@ function TwinChatInner() {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask your twin anything…"
+            placeholder="Reflect on anything…"
             disabled={thinking}
             rows={1}
             className="flex-1 bg-transparent text-[13px] text-white/78 placeholder-white/18 resize-none outline-none leading-relaxed min-h-[22px] max-h-[120px] disabled:opacity-50"

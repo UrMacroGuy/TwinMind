@@ -588,8 +588,8 @@ const FEATURES = [
   { icon: Brain,    color: '#a78bfa', glow: 'rgba(139,92,246,0.16)', label: 'Pattern Learning',    desc: 'Discovers recurring themes, motivations, and behavioral loops across your entire memory history.',       pro: false },
   { icon: Zap,      color: '#22d3ee', glow: 'rgba(34,211,238,0.14)', label: 'Future Self',          desc: 'Ask your future self anything. Responses grounded in your real psychology, not generic advice.',          pro: true  },
   { icon: Eye,      color: '#f87171', glow: 'rgba(248,113,113,0.14)', label: 'Blind Spot Detection', desc: 'Surfaces self-contradictions, repeated mistakes, and ignored signals from inside your own writing.',       pro: true  },
-  { icon: Network,  color: '#fbbf24', glow: 'rgba(251,191,36,0.14)',  label: 'Knowledge Graph',     desc: 'Visualize how projects, goals, memories, and personality traits interconnect and influence each other.',   pro: true  },
-  { icon: Clock,    color: '#2dd4bf', glow: 'rgba(45,212,191,0.14)', label: 'Memory Timeline',     desc: 'A searchable, filterable timeline of everything you\'ve recorded — with importance weighting built in.',   pro: false },
+  { icon: Network,  color: '#fbbf24', glow: 'rgba(251,191,36,0.14)',  label: 'Mind Map',            desc: 'Visualize how projects, goals, reflections, and personality traits interconnect and influence each other.', pro: true  },
+  { icon: Clock,    color: '#2dd4bf', glow: 'rgba(45,212,191,0.14)', label: 'Reflections',         desc: 'A searchable, filterable timeline of everything you\'ve recorded — with importance weighting built in.',   pro: false },
   { icon: Layers,   color: '#fb923c', glow: 'rgba(251,146,60,0.14)', label: 'Projects',            desc: 'Track long-running projects with goals, notes, and automatic intelligence-powered progress insights.',    pro: false },
 ]
 
@@ -1192,9 +1192,9 @@ export default function Landing() {
                   { label: 'Dashboard',   active: false },
                   { label: 'Memories',    active: false },
                   { label: 'Blind Spots', active: true  },
-                  { label: 'Twin',        active: false },
+                  { label: 'Self Model',  active: false },
                   { label: 'Projects',    active: false },
-                  { label: 'Graph',       active: false },
+                  { label: 'Mind Map',    active: false },
                 ].map(({ label, active }) => (
                   <div
                     key={label}
@@ -1346,7 +1346,7 @@ export default function Landing() {
                 'Deep Knowledge Graph',
                 'Obsidian Sync',
                 'Voice Journals',
-                'Predictive Twin',
+                'Predictive Modelling',
                 'Advanced Insights',
               ].map((feat) => (
                 <div

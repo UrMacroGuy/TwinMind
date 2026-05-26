@@ -590,7 +590,7 @@ export async function buildCloudflareApi(
       getThinkingStyle: async () => null,
       chat: async (message, history) => {
         if (!sqlJsReady || !twinAgent || !twinRepo || !memRepo) {
-          return 'Your twin is warming up. Please add some memories first and try again.'
+          return 'Your model is warming up. Please add some reflections first and try again.'
         }
         return twinAgent.chatWithTwin(message, history, twinRepo.get(), memRepo.findAll())
       }

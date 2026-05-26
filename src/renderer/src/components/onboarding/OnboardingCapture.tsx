@@ -8,7 +8,7 @@ const ONBOARDING_KEY = 'tm:onboarding_done'
 const STEPS: { prompt: string; subtext: string; type: MemoryType; placeholder: string }[] = [
   {
     prompt: 'What\'s on your mind right now?',
-    subtext: 'A thought, feeling, problem — anything. Your twin starts here.',
+    subtext: 'A thought, feeling, problem — anything. Your psychological model starts here.',
     type: 'journal',
     placeholder: 'Just start typing…',
   },

@@ -73,7 +73,7 @@ function DashboardHeader({ profile, memoryCount }: { profile: TwinProfile; memor
           animate={{ opacity: [0.35, 0.75, 0.35] }}
           transition={{ duration: 2.5, repeat: Infinity }}
         />
-        <span className="text-[11px] text-white/40 font-medium" style={{ letterSpacing: '-0.01em' }}>Digital Twin</span>
+        <span className="text-[11px] text-white/40 font-medium" style={{ letterSpacing: '-0.01em' }}>Psychological Model</span>
         <span className="text-[10px] font-mono text-white/28 tabular-nums bg-white/[0.05] border border-white/[0.07] px-1.5 py-0.5 rounded-md">
           {fmt(confidence)}
         </span>
@@ -83,7 +83,7 @@ function DashboardHeader({ profile, memoryCount }: { profile: TwinProfile; memor
 
       {/* Stats */}
       <div className="flex items-center gap-4 text-[10.5px] text-white/22 flex-1 tabular-nums">
-        <span>{memoryCount} {memoryCount === 1 ? 'memory' : 'memories'}</span>
+        <span>{memoryCount} {memoryCount === 1 ? 'reflection' : 'reflections'}</span>
         <span>Updated {relativeTime(profile.updatedAt)}</span>
       </div>
 
@@ -102,7 +102,7 @@ const MILESTONES_ORDERED = [
   { at: 5,  label: 'Personality Traits',  icon: Brain,   color: 'text-violet-400', bg: 'bg-violet-950/40', path: '/twin',       barGlow: 'rgba(139,92,246,0.8)',  barGrad: 'linear-gradient(90deg, rgba(139,92,246,0.5) 0%, rgba(167,139,250,0.9) 100%)' },
   { at: 10, label: 'Blind Spot Detection', icon: Eye,     color: 'text-red-400',    bg: 'bg-red-950/40',    path: '/blindspots', barGlow: 'rgba(248,113,113,0.8)', barGrad: 'linear-gradient(90deg, rgba(239,68,68,0.5) 0%, rgba(248,113,113,0.9) 100%)' },
   { at: 15, label: 'Future Simulator',    icon: Zap,     color: 'text-cyan-400',   bg: 'bg-cyan-950/40',   path: '/future',     barGlow: 'rgba(34,211,238,0.8)',  barGrad: 'linear-gradient(90deg, rgba(6,182,212,0.5) 0%, rgba(34,211,238,0.9) 100%)' },
-  { at: 10, label: 'Knowledge Graph',     icon: Network, color: 'text-amber-400',  bg: 'bg-amber-950/40',  path: '/graph',      barGlow: 'rgba(251,191,36,0.8)',  barGrad: 'linear-gradient(90deg, rgba(217,119,6,0.5) 0%, rgba(251,191,36,0.9) 100%)' },
+  { at: 10, label: 'Mind Map',            icon: Network, color: 'text-amber-400',  bg: 'bg-amber-950/40',  path: '/graph',      barGlow: 'rgba(251,191,36,0.8)',  barGrad: 'linear-gradient(90deg, rgba(217,119,6,0.5) 0%, rgba(251,191,36,0.9) 100%)' },
 ]
 
 function NextMilestoneChip({ memoryCount }: { memoryCount: number }) {
@@ -127,7 +127,7 @@ function NextMilestoneChip({ memoryCount }: { memoryCount: number }) {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-white/40 font-medium break-words">Next: {next.label}</p>
-          <p className="text-[10px] text-white/20">{remaining} more {remaining === 1 ? 'memory' : 'memories'}</p>
+          <p className="text-[10px] text-white/20">{remaining} more {remaining === 1 ? 'reflection' : 'reflections'}</p>
         </div>
       </div>
       <div className="h-[2px] rounded-full bg-white/[0.05] overflow-hidden">
@@ -176,16 +176,16 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
           <span className="text-[10px] text-white/30 mt-0.5 uppercase tracking-wider">confidence</span>
         </ConfidenceRing>
 
-        <h2 className="text-[13px] font-semibold text-white/75 mt-4" style={{ letterSpacing: '-0.02em' }}>Digital Twin</h2>
+        <h2 className="text-[13px] font-semibold text-white/75 mt-4" style={{ letterSpacing: '-0.02em' }}>Self Model</h2>
         <p className="text-[11px] text-white/28 mt-1 text-center">
           {memoryCount === 0
-            ? 'No memories analyzed yet'
-            : `${memoryCount} memor${memoryCount === 1 ? 'y' : 'ies'} · ${new Date(profile.updatedAt).toLocaleDateString()}`}
+            ? 'No reflections analyzed yet'
+            : `${memoryCount} reflection${memoryCount === 1 ? '' : 's'} · ${new Date(profile.updatedAt).toLocaleDateString()}`}
         </p>
 
         {confidence < 0.3 && profile.evidenceCount > 0 && (
           <p className="text-[11px] text-white/20 mt-2 text-center leading-relaxed">
-            {animatedEvidence} analyzed · add more to grow confidence
+            {animatedEvidence} analyzed · add reflections to grow confidence
           </p>
         )}
       </motion.div>
@@ -239,7 +239,7 @@ function IdentityPanel({ profile, memoryCount }: { profile: TwinProfile; memoryC
         ) : (
           <>
             <p className="text-[10px] uppercase tracking-wider text-white/25 font-semibold mb-2">Dominant Trait</p>
-            <p className="text-[11.5px] text-white/25">Add more memories to detect traits</p>
+            <p className="text-[11.5px] text-white/25">Add more reflections to detect traits</p>
           </>
         )}
       </motion.div>
@@ -563,7 +563,7 @@ function BuildingInsightsCard({ evidenceCount }: { evidenceCount: number }) {
           <p className="text-[13px] font-medium text-white/72">Building your first insight</p>
           <p className="text-[11px] text-white/30 mt-0.5">
             {remaining > 0
-              ? `${remaining} more memor${remaining !== 1 ? 'ies' : 'y'} needed`
+              ? `${remaining} more reflection${remaining !== 1 ? 's' : ''} needed`
               : 'Processing now…'}
           </p>
         </div>
@@ -580,7 +580,7 @@ function BuildingInsightsCard({ evidenceCount }: { evidenceCount: number }) {
         onClick={() => navigate('/memories')}
         className="text-[11px] text-white/35 hover:text-white/60 transition-colors flex items-center gap-1.5"
       >
-        <ChevronRight size={10} /> Add a memory
+        <ChevronRight size={10} /> Add a reflection
       </button>
     </motion.div>
   )
@@ -620,7 +620,7 @@ function IntelligencePanel({
         </div>
         {memories.length > 0
           ? <PulseStrip memories={memories} />
-          : <p className="text-[12px] text-white/25">Add memories to see your pulse.</p>
+          : <p className="text-[12px] text-white/25">Add reflections to see your pulse.</p>
         }
       </div>
 
@@ -641,7 +641,7 @@ function IntelligencePanel({
       {/* ── Insights ── */}
       <div className="px-6 pt-5 pb-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-white/30">Twin insights</h3>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-white/30">Insights</h3>
         </div>
 
         {!topInsight ? (
@@ -813,7 +813,7 @@ const MILESTONES = [
   { at: 5,  label: 'Personality Traits',  sub: '8 dimensions from your writing', icon: Brain,   color: 'text-violet-400', bg: 'bg-violet-950/40', path: '/twin' },
   { at: 10, label: 'Blind Spot Detection', sub: 'Patterns backed by exact quotes', icon: Eye,     color: 'text-red-400',    bg: 'bg-red-950/40',    path: '/blindspots' },
   { at: 15, label: 'Future Simulator',    sub: 'Probability-weighted scenarios',  icon: Zap,     color: 'text-cyan-400',   bg: 'bg-cyan-950/40',   path: '/future' },
-  { at: 10, label: 'Knowledge Graph',     sub: 'Your goals as a living map',      icon: Network, color: 'text-amber-400',  bg: 'bg-amber-950/40',  path: '/graph' },
+  { at: 10, label: 'Mind Map',            sub: 'Your goals as a living map',      icon: Network, color: 'text-amber-400',  bg: 'bg-amber-950/40',  path: '/graph' },
 ]
 
 // ── Onboarding empty state ─────────────────────────────────────────────────
@@ -896,11 +896,11 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
               letterSpacing: '-0.03em',
             }}
           >
-            Your twin is waiting
+            Your analysis starts here
           </motion.h2>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.22 }}
             className="text-[13px] text-white/35 leading-relaxed mb-8 text-center max-w-md mx-auto">
-            Orivane learns from what you write. Add memories and your intelligence model emerges — no data invented.
+            Orivane builds a psychological model from what you write. Add reflections and your self-understanding deepens — nothing invented.
           </motion.p>
 
           {/* Milestone grid */}
@@ -937,7 +937,7 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
                         {!unlocked && <Lock size={9} className="text-white/15 flex-shrink-0" />}
                       </div>
                       <p className={`text-[10px] leading-snug ${unlocked ? 'text-white/30' : 'text-white/18'}`}>
-                        {unlocked ? m.sub : `Unlocks at ${m.at} memories`}
+                        {unlocked ? m.sub : `Unlocks at ${m.at} reflections`}
                       </p>
                     </div>
                   </motion.div>
@@ -951,10 +951,10 @@ function OnboardingState({ memoryCount }: { memoryCount: number }) {
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/18 mb-3 text-center">Start with one of these</p>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { icon: '◈', label: 'Add a journal entry',  sub: 'What happened today?' },
-                { icon: '◎', label: 'Log a goal',           sub: 'What are you working toward?' },
-                { icon: '⟡', label: 'Record a decision',    sub: 'A choice you made and why' },
-                { icon: '◇', label: 'Capture a reflection', sub: 'What did you learn recently?' }
+                { icon: '◈', label: 'Write a journal entry',  sub: 'What happened today?' },
+                { icon: '◎', label: 'Set a growth goal',     sub: 'What are you working toward?' },
+                { icon: '⟡', label: 'Record a decision',     sub: 'A choice you made and why' },
+                { icon: '◇', label: 'Capture a reflection',  sub: 'What did you learn recently?' }
               ].map((item, i) => (
                 <motion.button
                   key={item.label}
@@ -1009,11 +1009,11 @@ function MobileIdentityCard({ profile, memoryCount }: { profile: TwinProfile; me
         </ConfidenceRing>
 
         <div className="flex-1 min-w-0">
-          <p className="text-[13px] font-semibold text-white/75" style={{ letterSpacing: '-0.02em' }}>Digital Twin</p>
+          <p className="text-[13px] font-semibold text-white/75" style={{ letterSpacing: '-0.02em' }}>Self Model</p>
           <p className="text-[11px] text-white/28 mt-0.5">
             {memoryCount === 0
-              ? 'No memories yet'
-              : `${memoryCount} memor${memoryCount === 1 ? 'y' : 'ies'}`}
+              ? 'No reflections yet'
+              : `${memoryCount} reflection${memoryCount === 1 ? '' : 's'}`}
           </p>
           {topTrait && (
             <p className="text-[11px] text-white/40 mt-1 truncate">

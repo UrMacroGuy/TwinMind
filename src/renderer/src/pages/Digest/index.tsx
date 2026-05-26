@@ -331,7 +331,7 @@ function EmptyDigest() {
       </div>
       <p className="text-[13px] font-medium text-white/40 mb-1.5">No digests yet</p>
       <p className="text-[11px] text-white/22 max-w-xs leading-relaxed">
-        Generate your first weekly digest to see a summary of your memories, patterns, and insights from the past 7 days.
+        Generate your first insights digest to see a summary of your reflections, patterns, and growth from the past 7 days.
       </p>
     </div>
   )
@@ -383,10 +383,10 @@ export default function Digest() {
           <div>
             <h2 className="text-[15px] font-semibold text-white/82 flex items-center gap-2">
               <BookOpen size={14} className="text-white/30" />
-              Weekly Digest
+              Insights Digest
             </h2>
             <p className="text-[11px] text-white/25 mt-0.5">
-              Your memories, themes, and insights from the last 7 days.
+              Your reflections, themes, and insights from the last 7 days.
             </p>
           </div>
           <motion.button

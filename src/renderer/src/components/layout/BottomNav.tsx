@@ -21,10 +21,10 @@ import MemoryForm from '@components/memory/MemoryForm'
 
 // ── Nav items shown directly in the bar ──────────────────────────────────────
 const BOTTOM_NAV = [
-  { path: '/dashboard', icon: LayoutDashboard, label: 'Home'   },
-  { path: '/memories',  icon: Clock,           label: 'Memory' },
+  { path: '/dashboard', icon: LayoutDashboard, label: 'Home'    },
+  { path: '/memories',  icon: Clock,           label: 'Reflect' },
   // centre slot = ⊕ add button
-  { path: '/twin',      icon: User,            label: 'Twin'   },
+  { path: '/twin',      icon: User,            label: 'Profile' },
   // right-most = More (not a NavLink — opens sheet)
 ]
 
@@ -36,19 +36,19 @@ const MORE_PATHS = new Set([
 
 // Feature rows — each gets a coloured icon tile (iOS-style). All free on mobile.
 const MORE_FEATURES = [
-  { path: '/chat',       icon: MessageSquare, label: 'Chat with Twin',  iconBg: 'rgba(139,92,246,0.18)',  iconColor: 'text-violet-400' },
-  { path: '/future',     icon: Zap,           label: 'Future Self',      iconBg: 'rgba(34,211,238,0.15)',  iconColor: 'text-cyan-400'   },
-  { path: '/blindspots', icon: Eye,           label: 'Blind Spots',      iconBg: 'rgba(248,113,113,0.15)', iconColor: 'text-red-400'    },
-  { path: '/graph',      icon: Network,       label: 'Knowledge Graph',  iconBg: 'rgba(251,191,36,0.15)', iconColor: 'text-amber-400'  },
+  { path: '/chat',       icon: MessageSquare, label: 'Reflect',          iconBg: 'rgba(217,119,6,0.18)',  iconColor: 'text-amber-400'  },
+  { path: '/future',     icon: Zap,           label: 'Futures',          iconBg: 'rgba(34,211,238,0.15)', iconColor: 'text-cyan-400'   },
+  { path: '/blindspots', icon: Eye,           label: 'Blind Spots',      iconBg: 'rgba(248,113,113,0.15)',iconColor: 'text-red-400'    },
+  { path: '/graph',      icon: Network,       label: 'Mind Map',         iconBg: 'rgba(251,191,36,0.15)', iconColor: 'text-yellow-400' },
   { path: '/goals',      icon: Target,        label: 'Goals',            iconBg: 'rgba(52,211,153,0.15)', iconColor: 'text-emerald-400'},
-  { path: '/digest',     icon: Sparkles,      label: 'Weekly Digest',    iconBg: 'rgba(99,102,241,0.18)', iconColor: 'text-indigo-400' },
+  { path: '/digest',     icon: Sparkles,      label: 'Insights',         iconBg: 'rgba(99,102,241,0.18)', iconColor: 'text-indigo-400' },
   { path: '/projects',   icon: Layers,        label: 'Projects',         iconBg: 'rgba(251,146,60,0.15)', iconColor: 'text-orange-400' },
 ]
 
 // Secondary links at the bottom of the sheet
 const MORE_APP = [
-  { path: '/settings', icon: Settings, label: 'Settings'     },
-  { path: '/guide',    icon: BookOpen, label: 'How It Works' },
+  { path: '/settings', icon: Settings, label: 'Settings' },
+  { path: '/guide',    icon: BookOpen, label: 'Guide'    },
 ]
 
 // ── More Sheet ───────────────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ function NavTab({ path, icon: Icon, label }: { path: string; icon: typeof Settin
             animate={{ opacity: 1, scale: 1 }}
             exit={{   opacity: 0, scale: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#0071e3]"
+            className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#D97706]"
           />
         )}
       </AnimatePresence>
@@ -223,7 +223,7 @@ export default function BottomNav() {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.90 }}
             className="w-12 h-12 rounded-full flex items-center justify-center shadow-lg shadow-black/40"
-            style={{ background: '#0071e3' }}
+            style={{ background: '#D97706' }}
           >
             <Plus size={22} className="text-white" />
           </motion.button>
@@ -252,15 +252,15 @@ export default function BottomNav() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{   opacity: 0, scale: 0 }}
                 transition={{ duration: 0.2 }}
-                className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#0071e3]"
+                className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#D97706]"
               />
             )}
           </AnimatePresence>
         </button>
       </nav>
 
-      {/* Add Memory modal */}
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Memory" width="md">
+      {/* Add Reflection modal */}
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Reflection" width="md">
         <MemoryForm onSaved={() => setAddOpen(false)} />
       </Modal>
 

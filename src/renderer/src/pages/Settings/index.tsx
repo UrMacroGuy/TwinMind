@@ -223,7 +223,7 @@ export default function Settings() {
     const url  = URL.createObjectURL(blob)
     const a    = document.createElement('a')
     a.href     = url
-    a.download = `twinmind-export-${Date.now()}.json`
+    a.download = `orivane-export-${Date.now()}.json`
     a.click()
     URL.revokeObjectURL(url)
     setExportDone(true)
@@ -309,7 +309,7 @@ export default function Settings() {
 
         {/* ── Twin Status ─────────────────────────────────────────────────── */}
         <motion.section {...section(0.09)}>
-          <SectionLabel icon={Brain}>Twin Status</SectionLabel>
+          <SectionLabel icon={Brain}>Model Status</SectionLabel>
 
           <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-5 mb-3 relative overflow-hidden">
             <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
@@ -326,7 +326,7 @@ export default function Settings() {
                     />
                   )}
                 </div>
-                <span className="text-[12px] text-white/45 font-medium">Twin Health</span>
+                <span className="text-[12px] text-white/45 font-medium">Model Health</span>
               </div>
               <span className={`text-[11px] font-mono ${healthColor}`}>{healthLabel}</span>
             </div>
@@ -360,7 +360,7 @@ export default function Settings() {
           </div>
 
           <motion.button
-            onClick={() => { recompute(); toast.info('Recomputing twin profile…') }}
+            onClick={() => { recompute(); toast.info('Refreshing analysis…') }}
             disabled={isRecomputing}
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.97 }}
@@ -378,7 +378,7 @@ export default function Settings() {
 
         {/* ── Twin Learning ────────────────────────────────────────────────── */}
         <motion.section {...section(0.13)}>
-          <SectionLabel icon={Brain}>Twin Learning</SectionLabel>
+          <SectionLabel icon={Brain}>Model Learning</SectionLabel>
 
           <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] overflow-hidden relative mb-4">
             <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
@@ -513,7 +513,7 @@ export default function Settings() {
               />
               <Toggle
                 label="Confidence in sidebar"
-                sub="Show the twin confidence widget at the bottom of the sidebar."
+                sub="Show the model depth widget at the bottom of the sidebar."
                 enabled={s.showConfidenceInSidebar}
                 onToggle={() => s.set({ showConfidenceInSidebar: !s.showConfidenceInSidebar })}
               />
@@ -557,7 +557,7 @@ export default function Settings() {
                 options={[
                   { value: '/dashboard', label: 'Dashboard' },
                   { value: '/memories',  label: 'Memory' },
-                  { value: '/twin',      label: 'Twin' },
+                  { value: '/twin',      label: 'Self Model' },
                 ]}
               />
             </SettingRow>
@@ -573,7 +573,7 @@ export default function Settings() {
             <div className="px-5 divide-y divide-white/[0.04]">
               <Toggle
                 label="Daily reflection prompt"
-                sub="Show a personalized reflection question each day based on your twin."
+                sub="Show a personalized reflection question each day based on your model."
                 enabled={s.dailyPromptEnabled}
                 onToggle={() => s.set({ dailyPromptEnabled: !s.dailyPromptEnabled })}
               />
@@ -662,7 +662,7 @@ export default function Settings() {
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.04]">
               <div>
                 <p className="text-[13px] text-white/58 font-medium">Export all data</p>
-                <p className="text-[11px] text-white/22 mt-0.5">Memories, twin profile, and projects as JSON.</p>
+                <p className="text-[11px] text-white/22 mt-0.5">Reflections, psychological model, and projects as JSON.</p>
               </div>
               <motion.button
                 onClick={exportData}
@@ -801,11 +801,11 @@ export default function Settings() {
             <div className="pointer-events-none absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-400/[0.08] to-transparent" />
             <div className="flex items-center justify-between px-5 py-4">
               <div>
-                <p className="text-[13px] text-red-400/65 font-medium">Reset twin</p>
-                <p className="text-[11px] text-white/20 mt-0.5">Clears all computed insights. Your memories are preserved.</p>
+                <p className="text-[13px] text-red-400/65 font-medium">Reset model</p>
+                <p className="text-[11px] text-white/20 mt-0.5">Clears all computed insights. Your reflections are preserved.</p>
               </div>
               <motion.button
-                onClick={() => { recompute(); toast.warning('Twin reset — rebuilding from scratch') }}
+                onClick={() => { recompute(); toast.warning('Model reset — rebuilding from scratch') }}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.96 }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] text-red-400/55 hover:text-red-400/88 border border-red-900/28 hover:border-red-900/48 hover:bg-red-950/20 transition-all"

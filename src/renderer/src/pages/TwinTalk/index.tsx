@@ -521,7 +521,7 @@ export default function TwinTalk() {
           </div>
           <div>
             <p className="text-[12.5px] font-semibold text-white/72 leading-none" style={{ letterSpacing: '-0.02em' }}>
-              Twin Talk
+              Orivane Assistant
             </p>
             <p className="text-[10.5px] text-white/25 mt-0.5">Gemini 2.0 · daily assistant</p>
           </div>

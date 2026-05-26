@@ -204,7 +204,7 @@ export default function MemoryTimeline() {
       const url  = URL.createObjectURL(blob)
       const a    = document.createElement('a')
       a.href     = url
-      a.download = `twinmind-memories-${new Date().toISOString().slice(0, 10)}.json`
+      a.download = `orivane-reflections-${new Date().toISOString().slice(0, 10)}.json`
       a.click()
       URL.revokeObjectURL(url)
       addToast({ type: 'success', message: `Exported ${all.length} memories` })
@@ -553,7 +553,7 @@ export default function MemoryTimeline() {
                     <p className="text-[13px] text-white/35 mb-1">No memories found</p>
                     <p className="text-[11px] text-white/20">
                       {memories.length === 0
-                        ? 'Start adding memories to build your digital twin.'
+                        ? 'Start adding reflections to build your psychological profile.'
                         : 'Try a different search or filter.'}
                     </p>
                   </div>
