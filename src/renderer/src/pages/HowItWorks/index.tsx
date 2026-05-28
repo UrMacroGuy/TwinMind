@@ -18,7 +18,7 @@ const HOW_IT_WORKS = [
   },
   {
     step: 'Engine learns',
-    detail: 'TF-IDF embeddings, semantic clustering, pattern detection — powered by NVIDIA, your data stays private.',
+    detail: 'TF-IDF embeddings, semantic clustering, pattern detection — all inference runs privately, your raw data stays on your device.',
     icon: Brain,
     step_n: '02'
   },
@@ -307,7 +307,7 @@ export default function HowItWorks() {
             Each capability unlocks progressively as you add more reflections. The more context, the sharper the model.
           </SectionDescription>
 
-          <div className="mt-7 grid grid-cols-2 gap-3">
+          <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {FEATURES.map((feat, i) => {
               const Icon = feat.icon
               return (
@@ -447,7 +447,7 @@ export default function HowItWorks() {
               </div>
             </div>
 
-            <div className="mt-6 pt-5 border-t border-white/[0.05] grid grid-cols-3 gap-4">
+            <div className="mt-6 pt-5 border-t border-white/[0.05] grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
                 { icon: Brain,     text: 'Personality from 8 measured dimensions' },
                 { icon: Eye,       text: 'Blind spots backed by exact quotes' },

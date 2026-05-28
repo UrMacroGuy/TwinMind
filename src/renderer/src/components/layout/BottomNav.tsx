@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Clock, Plus, User, LayoutGrid,
   MessageSquare, Zap, Eye, Network, Target, Sparkles,
-  Layers, Settings, BookOpen, ChevronRight,
+  Layers, Settings, BookOpen, ChevronRight, Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import Modal from '@components/ui/Modal'
@@ -31,7 +31,7 @@ const BOTTOM_NAV = [
 // ── All routes housed inside the More sheet ──────────────────────────────────
 const MORE_PATHS = new Set([
   '/chat', '/future', '/blindspots', '/graph',
-  '/goals', '/digest', '/projects', '/settings', '/guide',
+  '/goals', '/digest', '/projects', '/twintalk', '/contact', '/settings', '/guide',
 ])
 
 // Feature rows — each gets a coloured icon tile (iOS-style). All free on mobile.
@@ -43,6 +43,8 @@ const MORE_FEATURES = [
   { path: '/goals',      icon: Target,        label: 'Goals',            iconBg: 'rgba(52,211,153,0.15)', iconColor: 'text-emerald-400'},
   { path: '/digest',     icon: Sparkles,      label: 'Insights',         iconBg: 'rgba(99,102,241,0.18)', iconColor: 'text-indigo-400' },
   { path: '/projects',   icon: Layers,        label: 'Projects',         iconBg: 'rgba(251,146,60,0.15)', iconColor: 'text-orange-400' },
+  { path: '/twintalk',  icon: MessageSquare, label: 'Twin Talk',         iconBg: 'rgba(139,92,246,0.18)', iconColor: 'text-violet-400'  },
+  { path: '/contact',   icon: Users,         label: 'Community',         iconBg: 'rgba(99,102,241,0.15)', iconColor: 'text-indigo-400'  },
 ]
 
 // Secondary links at the bottom of the sheet

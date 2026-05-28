@@ -14,14 +14,14 @@ const PAGE_TITLES: Record<string, string> = {
   '/goals':      'Goals',
   '/digest':     'Insights',
   '/future':     'Futures',
-  '/past':       'Past Self',
   '/chat':       'Reflect',
   '/projects':   'Projects',
   '/blindspots': 'Blind Spots',
   '/graph':      'Mind Map',
+  '/twintalk':   'Twin Talk',
   '/guide':      'Guide',
+  '/contact':    'Community',
   '/settings':   'Settings',
-  '/pricing':    'Upgrade to Pro',
 }
 
 const PAGE_ACCENT_COLOR: Record<string, string> = {

@@ -556,7 +556,7 @@ export default function BlindSpots() {
 
           {/* ── Stats strip ─────────────────────────────────────────────── */}
           {(blindSpots.length > 0 || resolvedSpots.length > 0) && (
-            <div ref={statsRef} className="grid grid-cols-3 gap-3">
+            <div ref={statsRef} className="grid grid-cols-3 sm:grid-cols-3 gap-3">
               {[
                 { value: statsView ? cHigh : 0, label: 'High severity', accent: 'rgba(248,113,113,0.9)',  glow: '248,113,113' },
                 { value: statsView ? cMod  : 0, label: 'Moderate',       accent: 'rgba(251,191,36,0.8)',  glow: '251,191,36' },

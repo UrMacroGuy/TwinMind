@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Download, Upload, RefreshCw, CheckCircle2,
   HardDrive, Shield, Database, Activity, BookOpen,
-  Brain, Bell, Layers, Sparkles,
+  Brain, Bell, Layers,
   Palette, Zap, ChevronRight, AlertTriangle,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -198,7 +198,7 @@ function ModelSection({ profile, memories, isRecomputing, recompute, toast, s }:
                 transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
               />
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {[{ label: 'Memories', value: memCount }, { label: 'Evidence', value: evidence }, { label: 'Growth', value: growthScore }].map(({ label, value }) => (
                 <div key={label} className="text-center">
                   <div className="text-[22px] font-mono font-semibold text-white/72 tabular-nums leading-none mb-1">{value}</div>
@@ -451,7 +451,7 @@ function PrivacySection({ s }: any) {
           {[
             { icon: Database, label: 'Local SQLite database',  sub: 'All memories and profiles stored locally on your device — never on external servers.', color: 'text-emerald-400/60' },
             { icon: Activity, label: 'No telemetry',           sub: 'No usage data, analytics, or behavioral tracking of any kind.', color: 'text-emerald-400/60' },
-            { icon: Shield,   label: 'NVIDIA inference',       sub: "Processing uses NVIDIA's API. Only inference requests are sent — your raw memories stay on your device.", color: 'text-amber-400/60' },
+            { icon: Shield,   label: 'AI inference',            sub: 'Only inference requests are sent to AI APIs — your raw memories stay on your device and are never stored externally.', color: 'text-amber-400/60' },
           ].map(({ icon: Icon, label, sub, color }) => (
             <div key={label} className="flex items-start gap-3.5 px-4 py-4 rounded-xl border border-white/[0.05] bg-white/[0.015]">
               <div className="p-1.5 rounded-lg bg-white/[0.04] flex-shrink-0 mt-0.5">
@@ -538,7 +538,7 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
 
             <div className="flex items-center gap-2 px-5 py-3 bg-white/[0.008]">
               <Shield size={10} className="text-white/15 flex-shrink-0" />
-              <span className="text-[10px] text-white/18">Memories stored locally · Powered by NVIDIA</span>
+              <span className="text-[10px] text-white/18">Memories stored locally · AI-powered insights</span>
             </div>
           </div>
         </Card>
@@ -735,16 +735,6 @@ export default function Settings() {
           })}
         </nav>
 
-        {/* Plan badge at bottom */}
-        <div className="px-3 mt-4">
-          <div className="px-3 py-3 rounded-xl border border-amber-500/[0.12] bg-amber-950/[0.08]">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Sparkles size={10} className="text-amber-400/70" />
-              <span className="text-[10px] font-bold text-amber-400/70 uppercase tracking-wider">Full Access</span>
-            </div>
-            <p className="text-[10px] text-white/25">All features enabled</p>
-          </div>
-        </div>
       </div>
 
       {/* ── Right content ──────────────────────────────────────────────── */}

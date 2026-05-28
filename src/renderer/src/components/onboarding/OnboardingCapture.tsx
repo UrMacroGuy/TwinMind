@@ -189,7 +189,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
         className="mt-5 text-[11px]"
         style={{ color: 'rgba(255,255,255,0.18)' }}
       >
-        Stored locally · Never uploaded · Powered by NVIDIA on-device AI
+        Your answers shape your Twin — never sold, never shared.
       </motion.p>
     </motion.div>
   )

@@ -184,7 +184,7 @@ function DigestCard({ digest, isLatest, index = 0 }: { digest: WeeklyDigest; isL
               )}
 
               {/* Stats row — 4 cols when mood available */}
-              <div className={`grid gap-2 ${digest.moodSummary ? 'grid-cols-4' : 'grid-cols-3'}`}>
+              <div className={`grid gap-2 ${digest.moodSummary ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
                 <div className="rounded-lg bg-white/[0.025] px-3 py-2.5 text-center">
                   <p className="text-[18px] font-mono font-semibold text-white/65 tabular-nums">{digest.memoriesLogged}</p>
                   <p className="text-[10px] text-white/25 mt-0.5">Memories</p>

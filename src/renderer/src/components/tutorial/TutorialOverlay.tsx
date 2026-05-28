@@ -30,7 +30,7 @@ const STEPS: Step[] = [
     iconColor: 'text-violet-400',
     iconBg:    'bg-violet-950/50',
     title:     'Welcome to Orivane',
-    body:      'Your personal intelligence model that learns from your memories, decisions, and reflections. Memories stored locally — insights powered by NVIDIA.',
+    body:      'Your personal intelligence model that learns from your memories, decisions, and reflections. Your data stays private — insights powered by AI.',
   },
   {
     icon:       Plus,

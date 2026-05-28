@@ -61,7 +61,7 @@ export default function Layout() {
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
-              className="absolute inset-x-0 top-0 bottom-16 md:bottom-0 overflow-hidden"
+              className="absolute inset-x-0 top-0 bottom-20 md:bottom-0 overflow-hidden"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{    opacity: 0, y: -4 }}

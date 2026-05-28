@@ -26,6 +26,7 @@ import { useSettingsStore } from '@store/settingsStore'
 
 // Maps themeMode → --bg-base CSS variable value
 const THEME_COLORS: Record<string, string> = {
+  light:  '#f5f5f5',
   dark:   '#080808',
   darker: '#050505',
   oled:   '#000000',
