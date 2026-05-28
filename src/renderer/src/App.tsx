@@ -72,7 +72,7 @@ function AppInner() {
 
       <Routes>
         {/* Public routes — visible without auth */}
-        <Route path="/"        element={<Landing />} />
+        <Route path="/"        element={<Navigate to="/dashboard" replace />} />
 
         {/* Protected routes */}
         <Route path="/" element={<Layout />}>

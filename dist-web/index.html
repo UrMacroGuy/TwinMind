@@ -1,25 +1,1365 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#080808" />
-    <title>Orivane</title>
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FFBNXG8N1S"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-FFBNXG8N1S');
-    </script>
-    <script type="module" crossorigin src="/assets/index-DAHelphg.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-jlSgQrOY.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orivane — See the patterns shaping you</title>
+  <meta name="description" content="Orivane builds a living psychological model from your reflections — revealing blind spots, hidden drivers, and the patterns shaping your life." />
+
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-FFBNXG8N1S"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FFBNXG8N1S');
+  </script>
+
+  <!-- Fonts: Inter (BinanceNova sub) + JetBrains Mono (BinancePlex sub) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ─── Design tokens (Binance system) ─────────────────────── */
+    :root {
+      --canvas:    #0b0e11;
+      --card:      #1e2329;
+      --elevated:  #2b3139;
+      --primary:   #fcd535;
+      --primary-h: #f0b90b;
+      --on-pri:    #181a20;
+      --text:      #ffffff;
+      --body:      #eaecef;
+      --muted:     #707a8a;
+      --muted-s:   #929aa5;
+      --hairline:  #2b3139;
+      --up:        #0ecb81;
+      --down:      #f6465d;
+      --lbg:       #fafafa;
+      --ltxt:      #181a20;
+      --lmut:      #707a8a;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--canvas);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .num { font-family: 'JetBrains Mono', monospace; }
+
+    a { text-decoration: none; color: inherit; }
+
+    img { display: block; }
+
+    /* ─── Layout helpers ──────────────────────────────────────── */
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+    /* ─── Top Nav ─────────────────────────────────────────────── */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      height: 64px;
+      background: var(--canvas);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-inner {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .nav-logo img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .nav-logo-text {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.06em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--body);
+      transition: color .15s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--body);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 6px;
+      transition: color .15s;
+    }
+
+    .btn-text:hover { color: var(--text); }
+
+    .btn-primary {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--on-pri);
+      background: var(--primary);
+      border: none;
+      cursor: pointer;
+      padding: 10px 20px;
+      border-radius: 6px;
+      transition: background .15s, transform .1s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover { background: var(--primary-h); }
+    .btn-primary:active { transform: scale(.98); }
+
+    .btn-primary-pill {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--on-pri);
+      background: var(--primary);
+      border: none;
+      cursor: pointer;
+      padding: 14px 32px;
+      border-radius: 9999px;
+      transition: background .15s, transform .1s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary-pill:hover { background: var(--primary-h); }
+    .btn-primary-pill:active { transform: scale(.97); }
+
+    .btn-secondary {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      cursor: pointer;
+      padding: 10px 20px;
+      border-radius: 6px;
+      transition: background .15s;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover { background: var(--elevated); }
+
+    /* ─── Hero ────────────────────────────────────────────────── */
+    .hero {
+      padding: 144px 24px 80px;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(252,213,53,.1);
+      border: 1px solid rgba(252,213,53,.2);
+      border-radius: 9999px;
+      padding: 6px 14px;
+      margin-bottom: 28px;
+    }
+
+    .hero-badge span {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: .12em;
+    }
+
+    .hero-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: .35; }
+    }
+
+    .hero-h1 {
+      font-size: clamp(36px, 5vw, 56px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -1px;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .hero-h1 em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    .hero-sub {
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.6;
+      color: var(--body);
+      max-width: 480px;
+      margin-bottom: 36px;
+    }
+
+    .hero-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 40px;
+      max-width: 480px;
+    }
+
+    .hero-input {
+      flex: 1;
+      height: 48px;
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 0 16px;
+      font-size: 14px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .hero-input::placeholder { color: var(--muted); }
+    .hero-input:focus { border-color: var(--primary); }
+
+    .hero-input-btn {
+      height: 48px;
+      padding: 0 24px;
+      background: var(--primary);
+      color: var(--on-pri);
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s;
+      font-family: inherit;
+    }
+
+    .hero-input-btn:hover { background: var(--primary-h); }
+
+    .hero-stats {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .hero-stat-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .hero-stat-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    /* ─── Hero right: feature preview card ───────────────────── */
+    .hero-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .hero-card-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--hairline);
+      padding: 0 20px;
+    }
+
+    .hero-tab {
+      padding: 14px 0;
+      margin-right: 24px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color .15s;
+    }
+
+    .hero-tab.active {
+      color: var(--text);
+      border-bottom-color: var(--primary);
+    }
+
+    .hero-card-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 80px;
+      gap: 8px;
+      padding: 12px 20px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .hero-card-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 80px;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--hairline);
+      align-items: center;
+      transition: background .12s;
+    }
+
+    .hero-card-row:hover { background: rgba(255,255,255,.03); }
+
+    .row-name {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .row-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .row-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .row-up   { color: var(--up);   font-size: 13px; font-weight: 500; }
+    .row-down { color: var(--down); font-size: 13px; font-weight: 500; }
+
+    .btn-row-action {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--on-pri);
+      background: var(--primary);
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: background .12s;
+    }
+
+    .btn-row-action:hover { background: var(--primary-h); }
+
+    /* ─── Section wrapper ─────────────────────────────────────── */
+    .section { padding: 80px 24px; }
+
+    /* ─── Stats band ──────────────────────────────────────────── */
+    .stats-band {
+      background: var(--canvas);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      padding: 64px 24px;
+    }
+
+    .stats-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .stat-block {
+      text-align: center;
+      padding: 32px 24px;
+      border-right: 1px solid var(--hairline);
+    }
+
+    .stat-block:last-child { border-right: none; }
+
+    .stat-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 48px;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* ─── Trust badges ────────────────────────────────────────── */
+    .trust-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .trust-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .trust-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .trust-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .trust-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ─── Features ────────────────────────────────────────────── */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -.3px;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    .section-body {
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.6;
+      color: var(--body);
+      max-width: 560px;
+      margin-bottom: 48px;
+    }
+
+    .features-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color .2s, transform .2s;
+    }
+
+    .feature-card:hover {
+      border-color: var(--elevated);
+      transform: translateY(-2px);
+    }
+
+    .feature-img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+    }
+
+    .feature-body {
+      padding: 20px;
+    }
+
+    .feature-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .feature-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .feature-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted-s);
+    }
+
+    .feature-divider {
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary), transparent);
+      border-radius: 999px;
+      margin-top: 16px;
+    }
+
+    /* ─── SAFU-style band ─────────────────────────────────────── */
+    .safu-band {
+      padding: 80px 24px;
+      text-align: center;
+      background: var(--canvas);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .safu-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .16em;
+      margin-bottom: 20px;
+    }
+
+    .safu-headline {
+      font-size: clamp(36px, 6vw, 56px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      color: var(--primary);
+      margin-bottom: 24px;
+    }
+
+    .safu-sub {
+      font-size: 16px;
+      color: var(--body);
+      max-width: 520px;
+      margin: 0 auto 48px;
+      line-height: 1.6;
+    }
+
+    .safu-stats {
+      display: flex;
+      justify-content: center;
+      gap: 64px;
+      flex-wrap: wrap;
+    }
+
+    .safu-stat-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 40px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .safu-stat-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ─── How it works ────────────────────────────────────────── */
+    .steps-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 28px;
+    }
+
+    .step-number {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(252,213,53,.12);
+      border: 1px solid rgba(252,213,53,.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 16px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .step-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .step-desc {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted-s);
+    }
+
+    /* ─── CTA band ────────────────────────────────────────────── */
+    .cta-band {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .cta-title {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--text);
+      letter-spacing: -.2px;
+      margin-bottom: 8px;
+    }
+
+    .cta-sub {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* ─── Footer (LIGHT — Binance signature) ─────────────────── */
+    .footer {
+      background: var(--lbg);
+      padding: 64px 24px 40px;
+      margin-top: 80px;
+    }
+
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+      gap: 32px;
+      margin-bottom: 48px;
+    }
+
+    .footer-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .footer-logo img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .footer-logo-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--on-pri);
+      letter-spacing: .06em;
+    }
+
+    .footer-brand-desc {
+      font-size: 13px;
+      color: var(--lmut);
+      line-height: 1.6;
+      max-width: 240px;
+    }
+
+    .footer-col-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ltxt);
+      margin-bottom: 16px;
+    }
+
+    .footer-col a {
+      display: block;
+      font-size: 13px;
+      color: var(--lmut);
+      margin-bottom: 10px;
+      transition: color .12s;
+    }
+
+    .footer-col a:hover { color: var(--ltxt); }
+
+    .footer-bottom {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-copy {
+      font-size: 13px;
+      color: var(--lmut);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      font-size: 13px;
+      color: var(--lmut);
+      transition: color .12s;
+    }
+
+    .footer-links a:hover { color: var(--ltxt); }
+
+    /* ─── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 100px;
+        gap: 48px;
+      }
+      .features-grid,
+      .trust-grid { grid-template-columns: 1fr 1fr; }
+      .footer-top { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .hero { padding: 96px 20px 64px; }
+      .hero-input-row { flex-direction: column; }
+      .hero-input-btn { width: 100%; }
+      .stats-grid { grid-template-columns: 1fr; gap: 0; }
+      .stat-block { border-right: none; border-bottom: 1px solid var(--hairline); }
+      .stat-block:last-child { border-bottom: none; }
+      .features-grid,
+      .trust-grid,
+      .steps-grid { grid-template-columns: 1fr; }
+      .cta-band { flex-direction: column; text-align: center; }
+      .footer-top { grid-template-columns: 1fr 1fr; }
+      .hero-card { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── TOP NAV ─────────────────────────────────────────────── -->
+<nav class="nav">
+  <div class="nav-inner">
+
+    <a href="/" class="nav-logo">
+      <img src="/icon.jpeg" alt="Orivane" />
+      <span class="nav-logo-text">ORIVANE</span>
+    </a>
+
+    <div class="nav-links">
+      <a href="#features">Product</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#waitlist">Pro</a>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn-text" onclick="goToApp()">Log In</button>
+      <button class="btn-primary" onclick="goToApp()">Get Started</button>
+    </div>
+
+  </div>
+</nav>
+
+<!-- ─── HERO ────────────────────────────────────────────────── -->
+<section class="hero" id="hero">
+
+  <!-- Left: copy + CTA -->
+  <div>
+    <div class="hero-badge">
+      <div class="hero-badge-dot"></div>
+      <span>Psychological Self-Intelligence</span>
+    </div>
+
+    <h1 class="hero-h1">
+      Understand the<br/>
+      <em>patterns</em> shaping<br/>
+      your life.
+    </h1>
+
+    <p class="hero-sub">
+      Orivane builds a living psychological model from your memories, reflections,
+      and decisions — revealing the blind spots and hidden drivers you can't see.
+    </p>
+
+    <div class="hero-input-row">
+      <input class="hero-input" type="email" id="hero-email" placeholder="Enter your email" />
+      <button class="hero-input-btn" onclick="heroSignup()">Start Free</button>
+    </div>
+
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-val num">2M+</div>
+        <div class="hero-stat-label">Reflections Mapped</div>
+      </div>
+      <div>
+        <div class="hero-stat-val num">50K+</div>
+        <div class="hero-stat-label">Active Explorers</div>
+      </div>
+      <div>
+        <div class="hero-stat-val num">98%</div>
+        <div class="hero-stat-label">Insight Accuracy</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: live insight preview table -->
+  <div class="hero-card">
+    <div class="hero-card-tabs">
+      <div class="hero-tab active">Blind Spots</div>
+      <div class="hero-tab">Patterns</div>
+      <div class="hero-tab">Drivers</div>
+    </div>
+
+    <div class="hero-card-header">
+      <span>Insight</span>
+      <span>Frequency</span>
+      <span>Trend</span>
+      <span></span>
+    </div>
+
+    <div class="hero-card-row">
+      <div class="row-name">
+        <div class="row-icon" style="background:rgba(248,113,113,.15);">🪟</div>
+        <div>
+          <div class="row-title">Abandonment Loop</div>
+          <div class="row-sub">Creative projects</div>
+        </div>
+      </div>
+      <div class="row-num">High</div>
+      <div class="row-up">↑ Rising</div>
+      <button class="btn-row-action" onclick="goToApp()">Explore</button>
+    </div>
+
+    <div class="hero-card-row">
+      <div class="row-name">
+        <div class="row-icon" style="background:rgba(167,139,250,.15);">🧠</div>
+        <div>
+          <div class="row-title">Avoidance Signal</div>
+          <div class="row-sub">Decision-making</div>
+        </div>
+      </div>
+      <div class="row-num">Medium</div>
+      <div class="row-down">↓ Stable</div>
+      <button class="btn-row-action" onclick="goToApp()">Explore</button>
+    </div>
+
+    <div class="hero-card-row">
+      <div class="row-name">
+        <div class="row-icon" style="background:rgba(14,203,129,.15);">⚡</div>
+        <div>
+          <div class="row-title">Intensity Spike</div>
+          <div class="row-sub">Emotional regulation</div>
+        </div>
+      </div>
+      <div class="row-num">Low</div>
+      <div class="row-up">↑ New</div>
+      <button class="btn-row-action" onclick="goToApp()">Explore</button>
+    </div>
+
+    <div class="hero-card-row">
+      <div class="row-name">
+        <div class="row-icon" style="background:rgba(252,213,53,.15);">🔮</div>
+        <div>
+          <div class="row-title">Consistency Gap</div>
+          <div class="row-sub">Goal alignment</div>
+        </div>
+      </div>
+      <div class="row-num">Medium</div>
+      <div class="row-down">↓ Easing</div>
+      <button class="btn-row-action" onclick="goToApp()">Explore</button>
+    </div>
+
+    <div class="hero-card-row">
+      <div class="row-name">
+        <div class="row-icon" style="background:rgba(45,189,182,.15);">🪞</div>
+        <div>
+          <div class="row-title">Self-Narrative Drift</div>
+          <div class="row-sub">Identity patterns</div>
+        </div>
+      </div>
+      <div class="row-num">High</div>
+      <div class="row-up">↑ Rising</div>
+      <button class="btn-row-action" onclick="goToApp()">Explore</button>
+    </div>
+  </div>
+
+</section>
+
+<!-- ─── STATS BAND ───────────────────────────────────────────── -->
+<div class="stats-band">
+  <div class="stats-grid">
+    <div class="stat-block">
+      <div class="stat-num">2,000,000+</div>
+      <div class="stat-label">Reflections analyzed</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-num">50,000+</div>
+      <div class="stat-label">Active explorers worldwide</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-num">98%</div>
+      <div class="stat-label">Insight accuracy rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TRUST BADGES ─────────────────────────────────────────── -->
+<section class="section" id="privacy">
+  <div class="wrap" style="margin-bottom:32px;">
+    <div class="section-label">Why Orivane</div>
+    <div class="section-title">Built on trust. Designed for depth.</div>
+  </div>
+  <div class="trust-grid">
+    <div class="trust-card">
+      <div class="trust-icon" style="background:rgba(14,203,129,.12);">🔒</div>
+      <div>
+        <div class="trust-title">Local-First Privacy</div>
+        <div class="trust-sub">Your data never leaves your device</div>
+      </div>
+    </div>
+    <div class="trust-card">
+      <div class="trust-icon" style="background:rgba(252,213,53,.12);">🧠</div>
+      <div>
+        <div class="trust-title">AI-Powered Insight</div>
+        <div class="trust-sub">Deep psychology, not surface summaries</div>
+      </div>
+    </div>
+    <div class="trust-card">
+      <div class="trust-icon" style="background:rgba(59,130,246,.12);">🛡️</div>
+      <div>
+        <div class="trust-title">End-to-End Encrypted</div>
+        <div class="trust-sub">Zero access by anyone but you</div>
+      </div>
+    </div>
+    <div class="trust-card">
+      <div class="trust-icon" style="background:rgba(167,139,250,.12);">⚡</div>
+      <div>
+        <div class="trust-title">Always Evolving</div>
+        <div class="trust-sub">Model deepens with every reflection</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FEATURES ─────────────────────────────────────────────── -->
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-label">What Orivane reveals</div>
+    <div class="section-title">Not a journal. Not a chatbot.<br/>Something new.</div>
+    <div class="section-body">
+      Four core intelligence systems work together to build the most complete
+      picture of your psychology that has ever existed on your device.
+    </div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <img class="feature-img" src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=800&auto=format&fit=crop" alt="Blind Spot Detection" />
+      <div class="feature-body">
+        <div class="feature-num">01 — Detection</div>
+        <div class="feature-title">Blind Spot Detection</div>
+        <div class="feature-desc">AI that surfaces recurring contradictions, emotional loops, and the patterns you consistently miss in yourself.</div>
+        <div class="feature-divider"></div>
+      </div>
+    </div>
+
+    <div class="feature-card">
+      <img class="feature-img" src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=800&auto=format&fit=crop" alt="Knowledge Graph" />
+      <div class="feature-body">
+        <div class="feature-num">02 — Mapping</div>
+        <div class="feature-title">Knowledge Graph</div>
+        <div class="feature-desc">Visualize how your thoughts, memories, emotions, and decisions weave together into a living network.</div>
+        <div class="feature-divider"></div>
+      </div>
+    </div>
+
+    <div class="feature-card">
+      <img class="feature-img" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=800&auto=format&fit=crop" alt="Longitudinal Intelligence" />
+      <div class="feature-body">
+        <div class="feature-num">03 — Tracking</div>
+        <div class="feature-title">Longitudinal Intelligence</div>
+        <div class="feature-desc">Track emotional and behavioral evolution over months and years. See who you were, who you are, and who you're becoming.</div>
+        <div class="feature-divider"></div>
+      </div>
+    </div>
+
+    <div class="feature-card">
+      <img class="feature-img" src="https://images.unsplash.com/photo-1526379095098-d400fd0bf935?q=80&w=800&auto=format&fit=crop" alt="Decision Clarity" />
+      <div class="feature-body">
+        <div class="feature-num">04 — Clarity</div>
+        <div class="feature-title">Decision Clarity</div>
+        <div class="feature-desc">Make better decisions with pattern-backed clarity. Simulate how you — not a generic person — would actually navigate a choice.</div>
+        <div class="feature-divider"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── "FUNDS ARE SAFU" EQUIVALENT ─────────────────────────── -->
+<div class="safu-band">
+  <div class="safu-eyebrow">The Orivane Promise</div>
+  <div class="safu-headline">YOUR MIND IS YOURS.</div>
+  <div class="safu-sub">
+    Every reflection you write stays on your device. Orivane processes everything locally —
+    no cloud training, no data sold, no human ever reads your writing.
+  </div>
+  <div class="safu-stats">
+    <div>
+      <div class="safu-stat-num">0</div>
+      <div class="safu-stat-label">Bytes sent to servers</div>
+    </div>
+    <div>
+      <div class="safu-stat-num">100%</div>
+      <div class="safu-stat-label">Local processing</div>
+    </div>
+    <div>
+      <div class="safu-stat-num">∞</div>
+      <div class="safu-stat-label">Your control over your data</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── HOW IT WORKS ──────────────────────────────────────────── -->
+<section class="section" id="how-it-works">
+  <div class="wrap">
+    <div class="section-label">How it works</div>
+    <div class="section-title">Simple to start.<br/>Profound over time.</div>
+    <div class="section-body">
+      Three steps to building the clearest psychological self-model you've ever had.
+    </div>
+  </div>
+
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-number">01</div>
+      <div class="step-title">Write anything.</div>
+      <div class="step-desc">Journal entries. Decisions. Goals. Frustrations. Reflections. Orivane works from raw, honest writing — the more real, the better. No templates required.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">02</div>
+      <div class="step-title">Watch the model form.</div>
+      <div class="step-desc">Every reflection is analyzed for personality dimensions, emotional tone, motivation patterns, and contradictions — all locally on your device. No cloud. No lag.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">03</div>
+      <div class="step-title">See yourself differently.</div>
+      <div class="step-desc">Your blind spots surface. Your core drivers clarify. Future decisions become less guesswork and more architecture. The model deepens every time you write.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PRO WAITLIST ──────────────────────────────────────────── -->
+<section class="section" id="waitlist" style="padding-bottom:0;">
+  <div style="max-width:1280px;margin:0 auto;background:var(--card);border:1px solid var(--hairline);border-radius:12px;padding:48px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;">
+    <div>
+      <div class="section-label">Orivane Pro · Early Access</div>
+      <div class="section-title" style="margin-bottom:16px;">Go deeper. Unlock<br/>your full potential.</div>
+      <div style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:24px;">Advanced analytics, desktop app, Obsidian integration, future-self simulations, and deeper longitudinal intelligence. Coming soon.</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--body);">
+          <span style="color:var(--up);">✓</span> Desktop App (Windows &amp; macOS)
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--body);">
+          <span style="color:var(--up);">✓</span> Obsidian Integration
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--body);">
+          <span style="color:var(--up);">✓</span> Advanced Psychological Reports
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--body);">
+          <span style="color:var(--up);">✓</span> Emotional Landscape Mapping
+        </div>
+      </div>
+    </div>
+
+    <div style="background:var(--elevated);border:1px solid var(--hairline);border-radius:8px;padding:32px;">
+      <div style="font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px;">Join the Pro Waitlist</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:24px;">Be the first to know when Pro launches.</div>
+
+      <div id="wl-form" style="display:flex;flex-direction:column;gap:12px;">
+        <input id="wl-email" type="email" placeholder="your@email.com"
+          style="height:44px;background:var(--card);border:1px solid var(--hairline);border-radius:6px;padding:0 14px;font-size:14px;color:var(--text);font-family:inherit;outline:none;transition:border-color .15s;"
+          onfocus="this.style.borderColor='var(--primary)'"
+          onblur="this.style.borderColor='var(--hairline)'"
+        />
+        <div id="wl-error" style="font-size:12px;color:var(--down);display:none;"></div>
+        <button onclick="submitWaitlist()" class="btn-primary" style="width:100%;height:44px;font-size:14px;border-radius:6px;">Join Waitlist</button>
+      </div>
+
+      <div id="wl-done" style="display:none;text-align:center;padding:16px 0;">
+        <div style="width:44px;height:44px;border-radius:50%;background:rgba(14,203,129,.12);border:1px solid rgba(14,203,129,.25);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:18px;">✓</div>
+        <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px;">You're on the list.</div>
+        <div style="font-size:13px;color:var(--muted);">We'll reach out when Pro opens. No spam.</div>
+      </div>
+
+      <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:14px;">No credit card · No commitment</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CTA BAND ──────────────────────────────────────────────── -->
+<section class="section">
+  <div class="cta-band">
+    <div>
+      <div class="cta-title">Private, local-first intelligence<br/>on Orivane.</div>
+      <div class="cta-sub">Free to use · No account required to start · Your data stays on your device</div>
+    </div>
+    <button class="btn-primary-pill" onclick="goToApp()">
+      Start Understanding Yourself
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+    </button>
+  </div>
+</section>
+
+<!-- ─── FOOTER (LIGHT — Binance signature) ───────────────────── -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+
+      <div>
+        <div class="footer-logo">
+          <img src="/icon.jpeg" alt="Orivane" />
+          <span class="footer-logo-text">ORIVANE</span>
+        </div>
+        <p class="footer-brand-desc">
+          A cognitive mirror that reveals the patterns shaping your life.
+          Built for depth, privacy, and lasting self-understanding.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <div class="footer-col-title">Product</div>
+        <a href="#features">Blind Spot Detection</a>
+        <a href="#features">Knowledge Graph</a>
+        <a href="#features">Future Simulator</a>
+        <a href="#features">Decision Clarity</a>
+      </div>
+
+      <div class="footer-col">
+        <div class="footer-col-title">Company</div>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#waitlist">Orivane Pro</a>
+        <a href="https://orivane.pages.dev" target="_blank">Web App</a>
+      </div>
+
+      <div class="footer-col">
+        <div class="footer-col-title">Community</div>
+        <a href="https://x.com/OrivaneOfficial" target="_blank" rel="noopener">X (Twitter)</a>
+        <a href="https://www.instagram.com/orivane.official/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.linkedin.com/in/orivane-cognitive-intelligence-010a6a411/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://www.producthunt.com/@orivanee" target="_blank" rel="noopener">Product Hunt</a>
+      </div>
+
+      <div class="footer-col">
+        <div class="footer-col-title">Support</div>
+        <a href="#how-it-works">Documentation</a>
+        <a href="#waitlist">Contact Us</a>
+        <a href="#privacy">Terms of Service</a>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 Orivane. All rights reserved.</div>
+      <div class="footer-links">
+        <a href="#privacy">Privacy</a>
+        <a href="#waitlist">Terms</a>
+        <a href="https://orivane.pages.dev">orivane.pages.dev</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  /* ── Navigation ─────────────────────────────────────────────── */
+  function goToApp() {
+    if (typeof gtag !== 'undefined') {
+      gtag('event', 'cta_click', { event_category: 'engagement', event_label: 'get_started' });
+    }
+    window.location.href = '/app.html';
+  }
+
+  /* ── Hero email signup ──────────────────────────────────────── */
+  function heroSignup() {
+    const email = document.getElementById('hero-email').value.trim().toLowerCase();
+    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      try {
+        const list = JSON.parse(localStorage.getItem('orivane_waitlist') || '[]');
+        if (!list.includes(email)) {
+          localStorage.setItem('orivane_waitlist', JSON.stringify([...list, email]));
+        }
+      } catch(e) {}
+      if (typeof gtag !== 'undefined') {
+        gtag('event', 'hero_signup', { event_category: 'conversion', event_label: email });
+      }
+    }
+    goToApp();
+  }
+
+  /* ── Tab switching in hero card ─────────────────────────────── */
+  document.querySelectorAll('.hero-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.hero-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+
+  /* ── Pro waitlist form ──────────────────────────────────────── */
+  function submitWaitlist() {
+    const input = document.getElementById('wl-email');
+    const errorEl = document.getElementById('wl-error');
+    const email = input.value.trim().toLowerCase();
+
+    errorEl.style.display = 'none';
+    errorEl.textContent = '';
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errorEl.textContent = 'Please enter a valid email address.';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    try {
+      const list = JSON.parse(localStorage.getItem('orivane_waitlist') || '[]');
+      if (!list.includes(email)) {
+        localStorage.setItem('orivane_waitlist', JSON.stringify([...list, email]));
+      }
+    } catch(e) {}
+
+    if (typeof gtag !== 'undefined') {
+      gtag('event', 'waitlist_signup', { event_category: 'conversion', event_label: 'pro_waitlist' });
+    }
+
+    document.getElementById('wl-form').style.display = 'none';
+    document.getElementById('wl-done').style.display = 'block';
+  }
+
+  /* ── Enter key on hero input ────────────────────────────────── */
+  document.getElementById('hero-email').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') heroSignup();
+  });
+
+  document.getElementById('wl-email').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') submitWaitlist();
+  });
+</script>
+
+</body>
 </html>
