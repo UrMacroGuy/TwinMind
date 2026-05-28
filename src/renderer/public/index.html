@@ -15,7 +15,6 @@
     gtag('config', 'G-FFBNXG8N1S');
   </script>
 
-  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -33,601 +32,285 @@
       --coral:       #ff7759;
       --on-dark:     #ffffff;
       --body-muted:  #616161;
-      --action-blue: #1863dc;
     }
-
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      background: var(--canvas);
-      color: var(--ink);
-      font-family: 'Inter', Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-    a { text-decoration: none; color: inherit; }
-    img { display: block; }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { background:var(--canvas); color:var(--ink); font-family:'Inter',Arial,sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+    a { text-decoration:none; color:inherit; }
+    img { display:block; }
 
     /* ── Announcement bar ─── */
     .ann-bar {
-      background: var(--primary);
-      color: var(--on-dark);
-      height: 36px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      gap: 6px;
+      background:var(--primary); color:var(--on-dark);
+      height:36px; display:flex; align-items:center; justify-content:center;
+      font-size:12px; gap:6px; cursor:pointer;
     }
-    .ann-bar a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+    .ann-bar span { color:rgba(255,255,255,.7); }
+    .ann-bar strong { color:#fff; }
+    .ann-bar-arrow { color:var(--coral); }
 
     /* ── Nav ─── */
     .nav {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: var(--canvas);
-      border-bottom: 1px solid var(--hairline);
-      height: 60px;
-      display: flex;
-      align-items: center;
+      position:sticky; top:0; z-index:100;
+      background:var(--canvas); border-bottom:1px solid var(--hairline);
+      height:60px; display:flex; align-items:center;
     }
     .nav-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0 32px;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      max-width:1280px; margin:0 auto; padding:0 32px;
+      width:100%; display:flex; align-items:center; justify-content:space-between;
     }
     .nav-logo {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 17px;
-      font-weight: 500;
-      letter-spacing: -0.3px;
-      color: var(--primary);
+      display:flex; align-items:center; gap:9px;
+      font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:500;
+      letter-spacing:-0.3px; color:var(--primary);
     }
-    .nav-logo img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
-    .nav-links {
-      display: flex;
-      gap: 28px;
-    }
-    .nav-links a {
-      font-size: 14px;
-      color: var(--body-muted);
-      transition: color .15s;
-    }
-    .nav-links a:hover { color: var(--ink); }
-    .nav-actions { display: flex; align-items: center; gap: 12px; }
-    .btn-ghost {
-      font-size: 14px;
-      color: var(--ink);
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 8px 14px;
-      border-radius: 4px;
-      transition: background .15s;
-    }
-    .btn-ghost:hover { background: #f5f5f5; }
+    .nav-logo img { width:28px; height:28px; border-radius:6px; object-fit:cover; }
+    .nav-links { display:flex; gap:28px; }
+    .nav-links a { font-size:14px; color:var(--body-muted); transition:color .15s; }
+    .nav-links a:hover { color:var(--ink); }
+
+    /* ── Buttons ─── */
     .btn-pill {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--on-dark);
-      background: var(--primary);
-      border: none;
-      cursor: pointer;
-      padding: 10px 22px;
-      border-radius: 9999px;
-      transition: opacity .15s;
-      white-space: nowrap;
+      font-size:14px; font-weight:500; color:var(--on-dark); background:var(--primary);
+      border:none; cursor:pointer; padding:10px 22px; border-radius:9999px;
+      transition:opacity .15s; white-space:nowrap; font-family:inherit;
     }
-    .btn-pill:hover { opacity: .85; }
+    .btn-pill:hover { opacity:.85; }
+    .btn-pill-white {
+      display:inline-flex; align-items:center; gap:8px;
+      font-size:14px; font-weight:500; color:var(--primary); background:#fff;
+      border:none; cursor:pointer; padding:14px 32px; border-radius:9999px;
+      transition:opacity .15s; font-family:inherit;
+    }
+    .btn-pill-white:hover { opacity:.9; }
 
     /* ── Hero ─── */
     .hero {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 96px 32px 80px;
-      text-align: center;
+      max-width:1280px; margin:0 auto;
+      padding:96px 32px 80px; text-align:center;
     }
     .hero-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.28px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 28px;
-      font-family: monospace;
+      display:inline-flex; align-items:center; gap:6px;
+      font-size:12px; font-weight:500; letter-spacing:0.28px;
+      text-transform:uppercase; color:var(--muted); margin-bottom:28px;
+      font-family:monospace;
     }
     .hero-eyebrow-dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--coral);
-      animation: blink 2s ease-in-out infinite;
+      width:6px; height:6px; border-radius:50%; background:var(--coral);
+      animation:blink 2s ease-in-out infinite;
     }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
     .hero-h1 {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(48px, 7vw, 96px);
-      font-weight: 400;
-      line-height: 1;
-      letter-spacing: -2px;
-      color: var(--primary);
-      margin-bottom: 24px;
+      font-family:'Space Grotesk',sans-serif;
+      font-size:clamp(48px,7vw,96px); font-weight:400; line-height:1;
+      letter-spacing:-2px; color:var(--primary); margin-bottom:24px;
     }
-    .hero-h1 em { font-style: normal; color: var(--coral); }
+    .hero-h1 em { font-style:normal; color:var(--coral); }
     .hero-sub {
-      font-size: 18px;
-      line-height: 1.5;
-      color: var(--body-muted);
-      max-width: 560px;
-      margin: 0 auto 40px;
+      font-size:18px; line-height:1.5; color:var(--body-muted);
+      max-width:560px; margin:0 auto 40px;
     }
-    .hero-cta-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      margin-bottom: 64px;
-      flex-wrap: wrap;
+    .hero-gate {
+      max-width:420px; margin:0 auto 64px;
     }
-    .hero-cta-row input {
-      height: 46px;
-      width: 280px;
-      border: 1px solid var(--hairline);
-      border-radius: 9999px;
-      padding: 0 20px;
-      font-size: 14px;
-      font-family: inherit;
-      color: var(--ink);
-      outline: none;
-      transition: border-color .15s;
+    .hero-gate-row {
+      display:flex; gap:8px;
     }
-    .hero-cta-row input:focus { border-color: #9b60aa; }
-    .hero-cta-row input::placeholder { color: var(--muted); }
+    .hero-gate-row input {
+      flex:1; height:46px;
+      border:1px solid var(--hairline); border-radius:9999px;
+      padding:0 20px; font-size:14px; font-family:inherit;
+      color:var(--ink); outline:none; transition:border-color .15s;
+    }
+    .hero-gate-row input:focus { border-color:#9b60aa; }
+    .hero-gate-row input::placeholder { color:var(--muted); }
+    .hero-gate-row input.input-error { border-color:#b30000; }
+    #hero-error {
+      font-size:12px; color:#b30000; margin-top:8px;
+      text-align:left; padding-left:16px; display:none;
+    }
 
     /* ── Hero media cards ─── */
     .hero-media {
-      display: grid;
-      grid-template-columns: 1.6fr 1fr;
-      gap: 16px;
-      max-width: 960px;
-      margin: 0 auto;
+      display:grid; grid-template-columns:1.6fr 1fr;
+      gap:16px; max-width:960px; margin:0 auto;
     }
     .media-card {
-      border-radius: 22px;
-      overflow: hidden;
-      background: var(--soft-stone);
-      border: 1px solid var(--hairline);
+      border-radius:22px; overflow:hidden;
+      background:var(--soft-stone); border:1px solid var(--hairline);
     }
-    .media-card-tall { min-height: 360px; position: relative; }
-    .media-card-short { min-height: 360px; }
+    .media-card-tall { min-height:380px; }
+    .media-card-short { min-height:380px; }
+
+    /* Console card (dark) */
     .console-card {
-      background: var(--primary);
-      padding: 28px;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+      background:var(--primary); padding:28px; height:100%;
+      display:flex; flex-direction:column; gap:16px;
     }
     .console-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255,255,255,.1);
-      border: 1px solid rgba(255,255,255,.15);
-      border-radius: 9999px;
-      padding: 4px 10px;
-      font-size: 11px;
-      color: rgba(255,255,255,.7);
-      font-family: monospace;
-      width: fit-content;
+      display:inline-flex; align-items:center; gap:6px;
+      background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.15);
+      border-radius:9999px; padding:4px 10px; font-size:11px;
+      color:rgba(255,255,255,.7); font-family:monospace; width:fit-content;
     }
-    .console-chip-dot { width:5px;height:5px;border-radius:50%;background:#0ecb81; }
+    .console-chip-dot { width:5px; height:5px; border-radius:50%; background:#0ecb81; }
     .console-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 26px;
-      font-weight: 400;
-      color: #fff;
-      letter-spacing: -0.5px;
-      line-height: 1.15;
+      font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:400;
+      color:#fff; letter-spacing:-0.5px; line-height:1.2;
     }
-    .console-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: auto;
+    /* Dimension bars */
+    .dim-list { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+    .dim-row { display:flex; align-items:center; gap:10px; }
+    .dim-label { font-size:12px; color:rgba(255,255,255,.55); width:130px; flex-shrink:0; }
+    .dim-track {
+      flex:1; height:4px; background:rgba(255,255,255,.1);
+      border-radius:9999px; overflow:hidden;
     }
-    .console-insight {
-      background: rgba(255,255,255,.07);
-      border: 1px solid rgba(255,255,255,.1);
-      border-radius: 8px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .dim-fill { height:100%; background:var(--coral); border-radius:9999px; }
+    .dim-val { font-family:monospace; font-size:12px; color:rgba(255,255,255,.6); width:28px; text-align:right; }
+    /* Latest insight pill */
+    .console-insight-box {
+      margin-top:auto;
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+      border-radius:8px; padding:12px 14px;
     }
-    .ci-left { display:flex;align-items:center;gap:8px; }
-    .ci-icon { font-size:14px; }
-    .ci-name { font-size:13px;color:rgba(255,255,255,.85);font-weight:500; }
-    .ci-sub  { font-size:11px;color:rgba(255,255,255,.4); }
-    .ci-badge {
-      font-size:11px;font-family:monospace;
-      padding:3px 8px;border-radius:9999px;
-    }
-    .ci-up   { background:rgba(14,203,129,.15);color:#0ecb81; }
-    .ci-down { background:rgba(255,119,89,.15);color:#ff7759; }
+    .cib-label { font-size:10px; font-family:monospace; letter-spacing:0.2px; text-transform:uppercase; color:rgba(255,255,255,.35); margin-bottom:6px; }
+    .cib-text { font-size:13px; color:rgba(255,255,255,.8); line-height:1.45; }
+    .cib-tag { display:inline-block; margin-top:6px; font-size:10px; font-family:monospace; background:rgba(255,119,89,.2); color:var(--coral); border-radius:4px; padding:2px 6px; }
 
+    /* Stone stat card */
     .stone-card {
-      background: var(--soft-stone);
-      padding: 28px;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      gap: 20px;
+      background:var(--soft-stone); padding:28px; height:100%;
+      display:flex; flex-direction:column; justify-content:space-between; gap:20px;
     }
     .stone-stat-big {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 52px;
-      font-weight: 400;
-      letter-spacing: -2px;
-      color: var(--primary);
-      line-height: 1;
+      font-family:'Space Grotesk',sans-serif; font-size:52px; font-weight:400;
+      letter-spacing:-2px; color:var(--primary); line-height:1;
     }
-    .stone-label { font-size:13px;color:var(--body-muted);margin-top:4px; }
-    .stone-divider { height:1px;background:var(--hairline); }
-    .stone-row { display:flex;justify-content:space-between;align-items:flex-end; }
+    .stone-label { font-size:13px; color:var(--body-muted); margin-top:4px; }
+    .stone-divider { height:1px; background:var(--hairline); }
+    .stone-row { display:flex; justify-content:space-between; align-items:flex-end; }
     .stone-mini-num {
-      font-family:'Space Grotesk',sans-serif;
-      font-size:28px;font-weight:400;letter-spacing:-1px;
-      color:var(--primary);
+      font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:400;
+      letter-spacing:-1px; color:var(--primary);
     }
 
-    /* ── Trust strip ─── */
-    .trust-strip {
-      padding: 64px 32px;
-      text-align: center;
-      border-top: 1px solid var(--hairline);
-    }
-    .trust-label {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.28px;
-      color: var(--muted);
-      font-family: monospace;
-      margin-bottom: 32px;
-    }
-    .trust-logos {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 48px;
-      flex-wrap: wrap;
-    }
-    .trust-logo-item {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 15px;
-      font-weight: 500;
-      letter-spacing: -0.2px;
-      color: var(--hairline);
-      transition: color .15s;
-    }
-    .trust-logo-item:hover { color: var(--muted); }
-
-    /* ── Dark feature band ─── */
-    .feature-band {
-      background: var(--deep-green);
-      padding: 96px 32px;
-    }
-    .feature-band-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-    }
-    .band-eyebrow {
-      font-size: 12px;
-      font-family: monospace;
-      letter-spacing: 0.28px;
-      text-transform: uppercase;
-      color: rgba(255,255,255,.45);
-      margin-bottom: 20px;
-    }
-    .band-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(36px, 5vw, 60px);
-      font-weight: 400;
-      line-height: 1;
-      letter-spacing: -1.2px;
-      color: #fff;
-      max-width: 640px;
-      margin-bottom: 56px;
-    }
-    .capability-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2px;
-    }
-    .cap-card {
-      background: rgba(255,255,255,.05);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 8px;
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      transition: background .2s;
-    }
-    .cap-card:hover { background: rgba(255,255,255,.09); }
-    .cap-icon {
-      width: 36px; height: 36px;
-      border-radius: 8px;
-      background: rgba(255,255,255,.08);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px;
-    }
-    .cap-title {
-      font-size: 18px;
-      font-weight: 400;
-      color: #fff;
-      font-family: 'Space Grotesk', sans-serif;
-      letter-spacing: -0.2px;
-    }
-    .cap-desc {
-      font-size: 14px;
-      line-height: 1.55;
-      color: rgba(255,255,255,.55);
-    }
-    .cap-link {
-      font-size: 13px;
-      color: rgba(255,255,255,.45);
-      display: flex; align-items: center; gap: 4px;
-      margin-top: auto;
-      cursor: pointer;
-      width: fit-content;
-      transition: color .15s;
-    }
-    .cap-link:hover { color: rgba(255,255,255,.8); }
-
-    /* ── Product cards (stone) ─── */
-    .products-section {
-      padding: 96px 32px;
-      background: var(--canvas);
-    }
-    .products-inner { max-width: 1280px; margin: 0 auto; }
+    /* ── Section shared ─── */
     .section-eyebrow {
-      font-size: 12px; font-family: monospace;
-      letter-spacing: 0.28px; text-transform: uppercase;
-      color: var(--muted); margin-bottom: 16px;
+      font-size:12px; font-family:monospace; letter-spacing:0.28px;
+      text-transform:uppercase; color:var(--muted);
     }
     .section-heading {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(32px, 4vw, 48px);
-      font-weight: 400;
-      letter-spacing: -0.5px;
-      color: var(--primary);
-      margin-bottom: 48px;
-      line-height: 1.15;
+      font-family:'Space Grotesk',sans-serif; font-size:clamp(32px,4vw,48px);
+      font-weight:400; letter-spacing:-0.5px; color:var(--primary);
+      line-height:1.15;
     }
-    .product-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
+
+    /* ── Dark feature band ─── */
+    .feature-band { background:var(--deep-green); padding:96px 32px; }
+    .feature-band-inner { max-width:1280px; margin:0 auto; }
+    .band-eyebrow {
+      font-size:12px; font-family:monospace; letter-spacing:0.28px;
+      text-transform:uppercase; color:rgba(255,255,255,.45); margin-bottom:20px;
     }
-    .product-card {
-      background: var(--soft-stone);
-      border-radius: 8px;
-      padding: 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+    .band-title {
+      font-family:'Space Grotesk',sans-serif;
+      font-size:clamp(36px,5vw,60px); font-weight:400; line-height:1;
+      letter-spacing:-1.2px; color:#fff; max-width:640px; margin-bottom:56px;
     }
-    .pc-num {
-      font-family: monospace;
-      font-size: 11px;
-      letter-spacing: 0.28px;
-      text-transform: uppercase;
-      color: var(--muted);
+    .capability-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; }
+    .cap-card {
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+      border-radius:8px; padding:28px; display:flex; flex-direction:column; gap:12px;
+      transition:background .2s;
     }
-    .pc-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 22px;
-      font-weight: 400;
-      letter-spacing: -0.3px;
-      color: var(--primary);
-      line-height: 1.2;
+    .cap-card:hover { background:rgba(255,255,255,.09); }
+    .cap-icon {
+      width:36px; height:36px; border-radius:8px;
+      background:rgba(255,255,255,.08);
+      display:flex; align-items:center; justify-content:center; font-size:16px;
     }
-    .pc-desc { font-size: 14px; line-height: 1.6; color: var(--body-muted); }
+    .cap-title { font-size:18px; font-weight:400; color:#fff; font-family:'Space Grotesk',sans-serif; letter-spacing:-0.2px; }
+    .cap-desc { font-size:14px; line-height:1.55; color:rgba(255,255,255,.55); }
+
+    /* ── Product cards ─── */
+    .products-section { padding:96px 32px; background:var(--canvas); }
+    .products-inner { max-width:1280px; margin:0 auto; }
+    .product-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+    .product-card { background:var(--soft-stone); border-radius:8px; padding:32px; display:flex; flex-direction:column; gap:16px; }
+    .pc-num { font-family:monospace; font-size:11px; letter-spacing:0.28px; text-transform:uppercase; color:var(--muted); }
+    .pc-title { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:400; letter-spacing:-0.3px; color:var(--primary); line-height:1.2; }
+    .pc-desc { font-size:14px; line-height:1.6; color:var(--body-muted); }
     .pc-divider { height:1px; background:var(--hairline); }
-    .pc-features { display:flex;flex-direction:column;gap:8px; }
-    .pc-feat {
-      display:flex;align-items:center;gap:8px;
-      font-size:13px;color:var(--body-muted);
-    }
-    .pc-feat-dot { width:4px;height:4px;border-radius:50%;background:var(--coral);flex-shrink:0; }
-    .pc-btn {
-      font-size:13px;font-weight:500;color:var(--primary);
-      background:none;border:1px solid var(--hairline);
-      border-radius:9999px;padding:8px 16px;
-      cursor:pointer;transition:background .15s;
-      width:fit-content;margin-top:auto;
-    }
-    .pc-btn:hover { background:rgba(0,0,0,.05); }
+    .pc-features { display:flex; flex-direction:column; gap:8px; }
+    .pc-feat { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--body-muted); }
+    .pc-feat-dot { width:4px; height:4px; border-radius:50%; background:var(--coral); flex-shrink:0; }
 
     /* ── How it works ─── */
-    .how-section {
-      padding: 96px 32px;
-      background: var(--soft-stone);
-    }
-    .how-inner { max-width: 1280px; margin: 0 auto; }
+    .how-section { padding:96px 32px; background:var(--soft-stone); }
+    .how-inner { max-width:1280px; margin:0 auto; }
     .steps-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0;
-      border: 1px solid var(--hairline);
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--canvas);
+      display:grid; grid-template-columns:repeat(3,1fr);
+      border:1px solid var(--hairline); border-radius:8px; overflow:hidden;
+      background:var(--canvas);
     }
-    .step-cell {
-      padding: 36px 32px;
-      border-right: 1px solid var(--hairline);
-    }
-    .step-cell:last-child { border-right: none; }
-    .step-num {
-      font-family: monospace;
-      font-size: 11px;
-      letter-spacing: 0.28px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 20px;
-    }
-    .step-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 22px;
-      font-weight: 400;
-      letter-spacing: -0.3px;
-      color: var(--primary);
-      margin-bottom: 12px;
-    }
-    .step-desc { font-size: 14px; line-height: 1.6; color: var(--body-muted); }
+    .step-cell { padding:36px 32px; border-right:1px solid var(--hairline); }
+    .step-cell:last-child { border-right:none; }
+    .step-num { font-family:monospace; font-size:11px; letter-spacing:0.28px; text-transform:uppercase; color:var(--muted); margin-bottom:20px; }
+    .step-title { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:400; letter-spacing:-0.3px; color:var(--primary); margin-bottom:12px; }
+    .step-desc { font-size:14px; line-height:1.6; color:var(--body-muted); }
 
-    /* ── Waitlist (pale green bg) ─── */
-    .waitlist-section {
-      padding: 96px 32px;
-      background: var(--pale-green);
-    }
-    .waitlist-inner {
-      max-width: 1280px; margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 64px;
-      align-items: center;
-    }
-    .wl-heading {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(32px, 4vw, 48px);
-      font-weight: 400;
-      letter-spacing: -0.5px;
-      color: var(--primary);
-      line-height: 1.15;
-      margin-bottom: 16px;
-    }
-    .wl-sub { font-size: 15px; line-height: 1.6; color: var(--body-muted); margin-bottom: 24px; }
-    .wl-features { display:flex;flex-direction:column;gap:8px; }
-    .wl-feat { display:flex;align-items:center;gap:10px;font-size:14px;color:var(--body-muted); }
-    .wl-feat-check { color: #0ecb81; font-size:13px; }
-    .wl-form-card {
-      background: var(--canvas);
-      border: 1px solid var(--hairline);
-      border-radius: 22px;
-      padding: 36px;
-    }
-    .wl-form-title { font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:400;letter-spacing:-0.3px;color:var(--primary);margin-bottom:6px; }
-    .wl-form-sub { font-size:13px;color:var(--muted);margin-bottom:24px; }
+    /* ── Waitlist ─── */
+    .waitlist-section { padding:96px 32px; background:var(--pale-green); }
+    .waitlist-inner { max-width:1280px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:center; }
+    .wl-heading { font-family:'Space Grotesk',sans-serif; font-size:clamp(32px,4vw,48px); font-weight:400; letter-spacing:-0.5px; color:var(--primary); line-height:1.15; margin-bottom:16px; }
+    .wl-sub { font-size:15px; line-height:1.6; color:var(--body-muted); margin-bottom:24px; }
+    .wl-features { display:flex; flex-direction:column; gap:8px; }
+    .wl-feat { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--body-muted); }
+    .wl-feat-check { color:#0ecb81; font-size:13px; }
+    .wl-form-card { background:var(--canvas); border:1px solid var(--hairline); border-radius:22px; padding:36px; }
+    .wl-form-title { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:400; letter-spacing:-0.3px; color:var(--primary); margin-bottom:6px; }
+    .wl-form-sub { font-size:13px; color:var(--muted); margin-bottom:24px; }
     .wl-input {
-      width:100%;height:46px;
-      border:1px solid var(--hairline);
-      border-radius:9999px;
-      padding:0 20px;font-size:14px;
-      font-family:inherit;color:var(--ink);
-      outline:none;transition:border-color .15s;
-      margin-bottom:12px;
-      display:block;
+      width:100%; height:46px; border:1px solid var(--hairline); border-radius:9999px;
+      padding:0 20px; font-size:14px; font-family:inherit; color:var(--ink);
+      outline:none; transition:border-color .15s; margin-bottom:12px; display:block;
     }
     .wl-input:focus { border-color:#9b60aa; }
     .wl-input::placeholder { color:var(--muted); }
     .wl-submit {
-      width:100%;height:46px;
-      background:var(--primary);color:#fff;
-      border:none;border-radius:9999px;
-      font-size:14px;font-weight:500;
-      cursor:pointer;transition:opacity .15s;
-      font-family:inherit;
+      width:100%; height:46px; background:var(--primary); color:#fff;
+      border:none; border-radius:9999px; font-size:14px; font-weight:500;
+      cursor:pointer; transition:opacity .15s; font-family:inherit;
     }
     .wl-submit:hover { opacity:.85; }
-    #wl-error { font-size:12px;color:#b30000;margin-bottom:8px;display:none; }
-    #wl-done { display:none;text-align:center;padding:24px 0; }
-    .wl-done-icon {
-      width:48px;height:48px;border-radius:50%;
-      background:rgba(14,203,129,.1);border:1px solid rgba(14,203,129,.25);
-      display:flex;align-items:center;justify-content:center;
-      margin:0 auto 14px;font-size:20px;
-    }
-    .wl-done-title { font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:400;color:var(--primary);margin-bottom:6px; }
-    .wl-done-sub { font-size:13px;color:var(--muted); }
-    .wl-legal { font-size:11px;color:var(--muted);text-align:center;margin-top:12px; }
+    #wl-error { font-size:12px; color:#b30000; margin-bottom:8px; display:none; }
+    #wl-done { display:none; text-align:center; padding:24px 0; }
+    .wl-done-icon { width:48px; height:48px; border-radius:50%; background:rgba(14,203,129,.1); border:1px solid rgba(14,203,129,.25); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; font-size:20px; }
+    .wl-done-title { font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:400; color:var(--primary); margin-bottom:6px; }
+    .wl-done-sub { font-size:13px; color:var(--muted); }
+    .wl-legal { font-size:11px; color:var(--muted); text-align:center; margin-top:12px; }
 
     /* ── CTA band ─── */
-    .cta-section {
-      padding: 96px 32px;
-      background: var(--primary);
-      text-align: center;
-    }
-    .cta-eyebrow {
-      font-size:12px;font-family:monospace;letter-spacing:0.28px;
-      text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:20px;
-    }
-    .cta-heading {
-      font-family:'Space Grotesk',sans-serif;
-      font-size:clamp(36px,5vw,60px);font-weight:400;
-      letter-spacing:-1.2px;line-height:1;
-      color:#fff;margin-bottom:36px;
-    }
-    .cta-heading em { font-style:normal;color:var(--coral); }
-    .btn-pill-white {
-      display:inline-flex;align-items:center;gap:8px;
-      font-size:14px;font-weight:500;color:var(--primary);
-      background:#fff;border:none;
-      cursor:pointer;padding:14px 32px;border-radius:9999px;
-      transition:opacity .15s;
-    }
-    .btn-pill-white:hover { opacity:.9; }
+    .cta-section { padding:96px 32px; background:var(--primary); text-align:center; }
+    .cta-eyebrow { font-size:12px; font-family:monospace; letter-spacing:0.28px; text-transform:uppercase; color:rgba(255,255,255,.4); margin-bottom:20px; }
+    .cta-heading { font-family:'Space Grotesk',sans-serif; font-size:clamp(36px,5vw,60px); font-weight:400; letter-spacing:-1.2px; line-height:1; color:#fff; margin-bottom:36px; }
+    .cta-heading em { font-style:normal; color:var(--coral); }
 
     /* ── Footer ─── */
-    .footer {
-      background: var(--primary);
-      border-top: 1px solid rgba(255,255,255,.1);
-      padding: 64px 32px 40px;
-    }
-    .footer-inner { max-width:1280px;margin:0 auto; }
-    .footer-top {
-      display:grid;
-      grid-template-columns:2fr 1fr 1fr 1fr 1fr;
-      gap:32px;
-      margin-bottom:48px;
-    }
-    .footer-brand {
-      display:flex;align-items:center;gap:8px;
-      font-family:'Space Grotesk',sans-serif;
-      font-size:16px;font-weight:500;
-      color:#fff;margin-bottom:10px;letter-spacing:-0.2px;
-    }
-    .footer-brand img { width:24px;height:24px;border-radius:5px;object-fit:cover; }
-    .footer-tagline { font-size:13px;color:rgba(255,255,255,.45);line-height:1.6;max-width:220px; }
-    .footer-col-title { font-size:13px;font-weight:500;color:#fff;margin-bottom:14px; }
-    .footer-col a {
-      display:block;font-size:13px;
-      color:rgba(255,255,255,.45);
-      margin-bottom:10px;transition:color .12s;
-    }
+    .footer { background:var(--primary); border-top:1px solid rgba(255,255,255,.1); padding:64px 32px 40px; }
+    .footer-inner { max-width:1280px; margin:0 auto; }
+    .footer-top { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; gap:32px; margin-bottom:48px; }
+    .footer-brand { display:flex; align-items:center; gap:8px; font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:500; color:#fff; margin-bottom:10px; letter-spacing:-0.2px; }
+    .footer-brand img { width:24px; height:24px; border-radius:5px; object-fit:cover; }
+    .footer-tagline { font-size:13px; color:rgba(255,255,255,.45); line-height:1.6; max-width:220px; }
+    .footer-col-title { font-size:13px; font-weight:500; color:#fff; margin-bottom:14px; }
+    .footer-col a { display:block; font-size:13px; color:rgba(255,255,255,.45); margin-bottom:10px; transition:color .12s; }
     .footer-col a:hover { color:rgba(255,255,255,.8); }
-    .footer-bottom {
-      border-top:1px solid rgba(255,255,255,.1);
-      padding-top:24px;
-      display:flex;align-items:center;justify-content:space-between;
-      flex-wrap:wrap;gap:12px;
-    }
-    .footer-copy { font-size:12px;color:rgba(255,255,255,.35); }
-    .footer-links { display:flex;gap:20px; }
-    .footer-links a { font-size:12px;color:rgba(255,255,255,.35);transition:color .12s; }
+    .footer-bottom { border-top:1px solid rgba(255,255,255,.1); padding-top:24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    .footer-copy { font-size:12px; color:rgba(255,255,255,.35); }
+    .footer-links { display:flex; gap:20px; }
+    .footer-links a { font-size:12px; color:rgba(255,255,255,.35); transition:color .12s; }
     .footer-links a:hover { color:rgba(255,255,255,.7); }
 
     /* ── Responsive ─── */
@@ -641,8 +324,8 @@
     @media (max-width:768px) {
       .nav-links { display:none; }
       .hero { padding:64px 20px 48px; }
-      .hero-cta-row input { width:100%; }
-      .hero-cta-row { flex-direction:column; align-items:stretch; max-width:320px; margin-left:auto; margin-right:auto; }
+      .hero-gate-row { flex-direction:column; }
+      .hero-gate-row input { width:100%; }
       .capability-grid,.product-grid,.steps-grid { grid-template-columns:1fr; }
       .step-cell { border-right:none; border-bottom:1px solid var(--hairline); }
       .step-cell:last-child { border-bottom:none; }
@@ -653,9 +336,9 @@
 <body>
 
 <!-- ── Announcement bar ──────────────────────────────────── -->
-<div class="ann-bar">
-  <span>Orivane is now available on web and desktop — </span>
-  <a href="#" onclick="goToApp();return false;">Try it free →</a>
+<div class="ann-bar" onclick="document.getElementById('hero').scrollIntoView({behavior:'smooth'})">
+  <span>Orivane is in early access — </span>
+  <strong>Enter your email below to get started <span class="ann-bar-arrow">↓</span></strong>
 </div>
 
 <!-- ── Nav ──────────────────────────────────────────────── -->
@@ -671,18 +354,14 @@
       <a href="#waitlist">Pro</a>
       <a href="#privacy">Privacy</a>
     </div>
-    <div class="nav-actions">
-      <button class="btn-ghost" onclick="goToApp()">Log in</button>
-      <button class="btn-pill" onclick="goToApp()">Get started</button>
-    </div>
   </div>
 </nav>
 
 <!-- ── Hero ──────────────────────────────────────────────── -->
-<section class="hero">
+<section class="hero" id="hero">
   <div class="hero-eyebrow">
     <div class="hero-eyebrow-dot"></div>
-    Psychological Intelligence
+    Psychological Intelligence · Early Access
   </div>
 
   <h1 class="hero-h1">
@@ -694,43 +373,55 @@
     revealing blind spots and hidden drivers you can't see on your own.
   </p>
 
-  <div class="hero-cta-row">
-    <input type="email" id="hero-email" placeholder="your@email.com" />
-    <button class="btn-pill" onclick="heroSignup()">Start free</button>
-    <button class="btn-ghost" onclick="goToApp()">See how it works →</button>
+  <!-- Email gate: must enter valid email to proceed -->
+  <div class="hero-gate">
+    <div class="hero-gate-row">
+      <input type="email" id="hero-email" placeholder="your@email.com" autocomplete="email" />
+      <button class="btn-pill" onclick="heroSignup()">Start free</button>
+    </div>
+    <div id="hero-error">Please enter a valid email to continue.</div>
   </div>
 
   <!-- Media cards -->
   <div class="hero-media">
-    <!-- Left: dark console card -->
+    <!-- Left: live profile card -->
     <div class="media-card media-card-tall">
       <div class="console-card">
-        <div>
-          <div class="console-chip"><div class="console-chip-dot"></div>Live model · Updating</div>
+        <div class="console-chip"><div class="console-chip-dot"></div>Twin Profile · Building</div>
+        <div class="console-title">Your psychological<br/>model, updating.</div>
+
+        <div class="dim-list">
+          <div class="dim-row">
+            <div class="dim-label">Openness</div>
+            <div class="dim-track"><div class="dim-fill" style="width:74%"></div></div>
+            <div class="dim-val">74</div>
+          </div>
+          <div class="dim-row">
+            <div class="dim-label">Conscientiousness</div>
+            <div class="dim-track"><div class="dim-fill" style="width:48%"></div></div>
+            <div class="dim-val">48</div>
+          </div>
+          <div class="dim-row">
+            <div class="dim-label">Resilience</div>
+            <div class="dim-track"><div class="dim-fill" style="width:61%"></div></div>
+            <div class="dim-val">61</div>
+          </div>
+          <div class="dim-row">
+            <div class="dim-label">Assertiveness</div>
+            <div class="dim-track"><div class="dim-fill" style="width:38%"></div></div>
+            <div class="dim-val">38</div>
+          </div>
+          <div class="dim-row">
+            <div class="dim-label">Agreeableness</div>
+            <div class="dim-track"><div class="dim-fill" style="width:82%"></div></div>
+            <div class="dim-val">82</div>
+          </div>
         </div>
-        <div class="console-title">Your psychological<br/>model, live.</div>
-        <div class="console-row">
-          <div class="console-insight">
-            <div class="ci-left">
-              <span class="ci-icon">🪟</span>
-              <div><div class="ci-name">Abandonment Loop</div><div class="ci-sub">Creative projects</div></div>
-            </div>
-            <span class="ci-badge ci-up">↑ Rising</span>
-          </div>
-          <div class="console-insight">
-            <div class="ci-left">
-              <span class="ci-icon">🧠</span>
-              <div><div class="ci-name">Avoidance Signal</div><div class="ci-sub">Decisions</div></div>
-            </div>
-            <span class="ci-badge ci-down">↓ Stable</span>
-          </div>
-          <div class="console-insight">
-            <div class="ci-left">
-              <span class="ci-icon">🔮</span>
-              <div><div class="ci-name">Consistency Gap</div><div class="ci-sub">Goals</div></div>
-            </div>
-            <span class="ci-badge ci-up">↑ New</span>
-          </div>
+
+        <div class="console-insight-box">
+          <div class="cib-label">Latest blind spot detected</div>
+          <div class="cib-text">"You reference unfinished creative work in 4 of your last 6 entries — without acknowledging the pattern."</div>
+          <div class="cib-tag">Abandonment Loop · Rising</div>
         </div>
       </div>
     </div>
@@ -739,37 +430,24 @@
     <div class="media-card media-card-short">
       <div class="stone-card">
         <div>
-          <div class="stone-stat-big">2M+</div>
-          <div class="stone-label">Reflections analyzed</div>
+          <div class="stone-stat-big">6</div>
+          <div class="stone-label">Personality dimensions tracked per profile</div>
         </div>
         <div class="stone-divider"></div>
         <div class="stone-row">
           <div>
-            <div class="stone-mini-num">50K+</div>
-            <div class="stone-label">Active explorers</div>
+            <div class="stone-mini-num">~7</div>
+            <div class="stone-label">Days to your first insight</div>
           </div>
           <div style="text-align:right">
-            <div class="stone-mini-num">98%</div>
-            <div class="stone-label">Accuracy</div>
+            <div class="stone-mini-num">∞</div>
+            <div class="stone-label">Model depth over time</div>
           </div>
         </div>
       </div>
     </div>
   </div>
 </section>
-
-<!-- ── Trust strip ─────────────────────────────────────── -->
-<div class="trust-strip">
-  <div class="trust-label">Trusted by explorers at</div>
-  <div class="trust-logos">
-    <span class="trust-logo-item">Notion</span>
-    <span class="trust-logo-item">Obsidian</span>
-    <span class="trust-logo-item">Roam</span>
-    <span class="trust-logo-item">Bear</span>
-    <span class="trust-logo-item">Logseq</span>
-    <span class="trust-logo-item">Craft</span>
-  </div>
-</div>
 
 <!-- ── Dark feature band (deep green) ─────────────────── -->
 <section class="feature-band" id="features">
@@ -780,38 +458,32 @@
       <div class="cap-card">
         <div class="cap-icon">🪟</div>
         <div class="cap-title">Blind Spot Detection</div>
-        <div class="cap-desc">Surfaces recurring contradictions, emotional loops, and the patterns you consistently miss — all running locally on your device.</div>
-        <div class="cap-link" onclick="goToApp()">Explore <span>→</span></div>
+        <div class="cap-desc">Surfaces recurring contradictions, emotional loops, and the patterns you consistently miss — analyzed from your own writing.</div>
       </div>
       <div class="cap-card">
         <div class="cap-icon">🕸️</div>
         <div class="cap-title">Knowledge Graph</div>
         <div class="cap-desc">Visualize how your thoughts, memories, emotions, and decisions weave into a living network that deepens with every entry.</div>
-        <div class="cap-link" onclick="goToApp()">Explore <span>→</span></div>
       </div>
       <div class="cap-card">
-        <div class="cap-icon">📈</div>
-        <div class="cap-title">Longitudinal Tracking</div>
-        <div class="cap-desc">Track emotional and behavioral evolution over months and years. See who you were, who you are, and who you're becoming.</div>
-        <div class="cap-link" onclick="goToApp()">Explore <span>→</span></div>
+        <div class="cap-icon">📅</div>
+        <div class="cap-title">Memory Timeline</div>
+        <div class="cap-desc">Browse your psychological history chronologically. See how your patterns, moods, and mindset have shifted over weeks and months.</div>
       </div>
       <div class="cap-card">
         <div class="cap-icon">🔮</div>
         <div class="cap-title">Future Simulator</div>
         <div class="cap-desc">Simulate how you — not a generic person — would navigate a choice. Pattern-backed decisions, not guesswork.</div>
-        <div class="cap-link" onclick="goToApp()">Explore <span>→</span></div>
       </div>
       <div class="cap-card">
-        <div class="cap-icon">🔒</div>
-        <div class="cap-title">Local-First Privacy</div>
-        <div class="cap-desc">Zero bytes sent to servers. Everything processes on your device. No cloud training, no data sold, no human reads your writing.</div>
-        <div class="cap-link" onclick="goToApp()">Explore <span>→</span></div>
+        <div class="cap-icon">🎯</div>
+        <div class="cap-title">Goals & Clarity</div>
+        <div class="cap-desc">Track your stated goals against your actual behavior patterns. See where alignment breaks down — before it becomes a regret.</div>
       </div>
       <div class="cap-card">
-        <div class="cap-icon">⚡</div>
+        <div class="cap-icon">💬</div>
         <div class="cap-title">Twin Chat</div>
-        <div class="cap-desc">Talk to a psychological twin built from your own writing. It knows your patterns, your contradictions, and your real goals.</div>
-        <div class="cap-link" onclick="goToApp()">Explore <span>→</span></div>
+        <div class="cap-desc">Talk to a psychological twin built from your own writing. It knows your patterns, contradictions, and real motivations.</div>
       </div>
     </div>
   </div>
@@ -820,20 +492,19 @@
 <!-- ── Product cards ───────────────────────────────────── -->
 <section class="products-section" id="privacy">
   <div class="products-inner">
-    <div class="section-eyebrow">Why Orivane</div>
-    <div class="section-heading">Built on trust.<br/>Designed for depth.</div>
+    <div class="section-eyebrow" style="margin-bottom:16px;">Why Orivane</div>
+    <div class="section-heading" style="margin-bottom:48px;">Built on trust.<br/>Designed for depth.</div>
     <div class="product-grid">
       <div class="product-card">
         <div class="pc-num">01 — Privacy</div>
-        <div class="pc-title">Your mind stays<br/>on your device.</div>
-        <div class="pc-desc">Every byte of your psychological data lives locally. Orivane never transmits, trains on, or stores your reflections externally.</div>
+        <div class="pc-title">Your mind stays<br/>private.</div>
+        <div class="pc-desc">Orivane is built with a strict no-sell policy. Your reflections are never used for advertising, never sold to third parties, and never used to train external models without consent.</div>
         <div class="pc-divider"></div>
         <div class="pc-features">
-          <div class="pc-feat"><div class="pc-feat-dot"></div>Local SQLite database</div>
-          <div class="pc-feat"><div class="pc-feat-dot"></div>Zero server telemetry</div>
-          <div class="pc-feat"><div class="pc-feat-dot"></div>Fully offline capable</div>
+          <div class="pc-feat"><div class="pc-feat-dot"></div>No data sold, ever</div>
+          <div class="pc-feat"><div class="pc-feat-dot"></div>No advertising tracking</div>
+          <div class="pc-feat"><div class="pc-feat-dot"></div>You own your reflections</div>
         </div>
-        <button class="pc-btn" onclick="goToApp()">Learn more →</button>
       </div>
       <div class="product-card">
         <div class="pc-num">02 — Depth</div>
@@ -845,7 +516,6 @@
           <div class="pc-feat"><div class="pc-feat-dot"></div>Emotional pattern mapping</div>
           <div class="pc-feat"><div class="pc-feat-dot"></div>Core driver identification</div>
         </div>
-        <button class="pc-btn" onclick="goToApp()">Learn more →</button>
       </div>
       <div class="product-card">
         <div class="pc-num">03 — Intelligence</div>
@@ -857,7 +527,6 @@
           <div class="pc-feat"><div class="pc-feat-dot"></div>Long-range pattern detection</div>
           <div class="pc-feat"><div class="pc-feat-dot"></div>Adaptive psychological profile</div>
         </div>
-        <button class="pc-btn" onclick="goToApp()">Learn more →</button>
       </div>
     </div>
   </div>
@@ -867,7 +536,7 @@
 <section class="how-section" id="how-it-works">
   <div class="how-inner">
     <div class="section-eyebrow" style="margin-bottom:16px;">How it works</div>
-    <div class="section-heading">Simple to start.<br/>Profound over time.</div>
+    <div class="section-heading" style="margin-bottom:40px;">Simple to start.<br/>Profound over time.</div>
     <div class="steps-grid">
       <div class="step-cell">
         <div class="step-num">Step 01</div>
@@ -877,7 +546,7 @@
       <div class="step-cell">
         <div class="step-num">Step 02</div>
         <div class="step-title">Watch the model form.</div>
-        <div class="step-desc">Every reflection is analyzed for personality dimensions, emotional tone, motivation patterns, and contradictions — all locally. No cloud, no lag, no exposure.</div>
+        <div class="step-desc">Every reflection is analyzed for personality dimensions, emotional tone, motivation patterns, and contradictions. Your twin profile builds entry by entry.</div>
       </div>
       <div class="step-cell">
         <div class="step-num">Step 03</div>
@@ -894,31 +563,32 @@
     <div>
       <div class="section-eyebrow" style="margin-bottom:12px;">Orivane Pro · Early Access</div>
       <div class="wl-heading">Go deeper.<br/>Unlock your<br/>full potential.</div>
-      <div class="wl-sub">Advanced analytics, desktop app, Obsidian integration, future-self simulations, and deeper longitudinal intelligence. Coming soon.</div>
+      <div class="wl-sub">Advanced analytics, Obsidian integration, future-self simulations, and deeper psychological intelligence. Coming soon.</div>
       <div class="wl-features">
-        <div class="wl-feat"><span class="wl-feat-check">✓</span> Desktop App (Windows & macOS)</div>
         <div class="wl-feat"><span class="wl-feat-check">✓</span> Obsidian Integration</div>
         <div class="wl-feat"><span class="wl-feat-check">✓</span> Advanced Psychological Reports</div>
         <div class="wl-feat"><span class="wl-feat-check">✓</span> Emotional Landscape Mapping</div>
+        <div class="wl-feat"><span class="wl-feat-check">✓</span> Priority access to new features</div>
       </div>
     </div>
 
     <div class="wl-form-card">
-      <div class="wl-form-title">Join the Pro Waitlist</div>
-      <div class="wl-form-sub">Be the first to know when Pro launches.</div>
+      <div class="wl-form-title">Enter your email to start</div>
+      <div class="wl-form-sub">Get instant access + be first for Pro when it launches.</div>
 
       <div id="wl-form">
         <input class="wl-input" type="email" id="wl-email" placeholder="your@email.com"
+          autocomplete="email"
           onfocus="this.style.borderColor='#9b60aa'"
           onblur="this.style.borderColor='var(--hairline)'" />
         <div id="wl-error"></div>
-        <button class="wl-submit" onclick="submitWaitlist()">Join waitlist</button>
+        <button class="wl-submit" onclick="submitWaitlist()">Continue to Orivane →</button>
       </div>
 
       <div id="wl-done">
         <div class="wl-done-icon">✓</div>
-        <div class="wl-done-title">You're on the list.</div>
-        <div class="wl-done-sub">We'll reach out when Pro opens. No spam.</div>
+        <div class="wl-done-title">Taking you in…</div>
+        <div class="wl-done-sub">Opening Orivane now.</div>
       </div>
 
       <div class="wl-legal">No credit card · No commitment</div>
@@ -928,11 +598,11 @@
 
 <!-- ── CTA band ────────────────────────────────────────── -->
 <section class="cta-section">
-  <div class="cta-eyebrow">Private · Local-first · Free to start</div>
+  <div class="cta-eyebrow">Private · Secure · Free to start</div>
   <div class="cta-heading">Your mind is<br/><em>yours.</em></div>
-  <button class="btn-pill-white" onclick="goToApp()">
-    Start understanding yourself
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  <button class="btn-pill-white" onclick="document.getElementById('hero').scrollIntoView({behavior:'smooth'})">
+    Enter your email to get started
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
   </button>
 </section>
 
@@ -959,7 +629,6 @@
         <a href="#how-it-works">How It Works</a>
         <a href="#privacy">Privacy Policy</a>
         <a href="#waitlist">Orivane Pro</a>
-        <a href="https://orivane.pages.dev" target="_blank">Web App</a>
       </div>
       <div class="footer-col">
         <div class="footer-col-title">Community</div>
@@ -987,44 +656,70 @@
 </footer>
 
 <script>
+  /* ── Only gate: requires valid email before going to app ── */
   function goToApp() {
     if (typeof gtag !== 'undefined') gtag('event','cta_click',{event_category:'engagement',event_label:'get_started'});
     window.location.href = '/app.html';
   }
 
+  function storeEmail(email) {
+    try {
+      const list = JSON.parse(localStorage.getItem('orivane_waitlist') || '[]');
+      if (!list.includes(email)) localStorage.setItem('orivane_waitlist', JSON.stringify([...list, email]));
+    } catch(e) {}
+  }
+
+  /* Hero gate — blocks navigation if email missing or invalid */
   function heroSignup() {
-    const email = document.getElementById('hero-email').value.trim().toLowerCase();
-    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      try {
-        const list = JSON.parse(localStorage.getItem('orivane_waitlist') || '[]');
-        if (!list.includes(email)) localStorage.setItem('orivane_waitlist', JSON.stringify([...list, email]));
-      } catch(e) {}
-      if (typeof gtag !== 'undefined') gtag('event','hero_signup',{event_category:'conversion',event_label:email});
+    const input   = document.getElementById('hero-email');
+    const errEl   = document.getElementById('hero-error');
+    const email   = input.value.trim().toLowerCase();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      input.classList.add('input-error');
+      errEl.style.display = 'block';
+      input.focus();
+      return; /* ← do NOT navigate */
     }
+
+    errEl.style.display = 'none';
+    input.classList.remove('input-error');
+    storeEmail(email);
+    if (typeof gtag !== 'undefined') gtag('event','hero_signup',{event_category:'conversion',event_label:email});
     goToApp();
   }
 
+  /* Clear error styling on input */
+  document.getElementById('hero-email').addEventListener('input', function() {
+    this.classList.remove('input-error');
+    document.getElementById('hero-error').style.display = 'none';
+  });
+
+  /* Waitlist gate — stores email, shows confirmation, then navigates */
   function submitWaitlist() {
     const input = document.getElementById('wl-email');
     const errEl = document.getElementById('wl-error');
     const email = input.value.trim().toLowerCase();
+
     errEl.style.display = 'none'; errEl.textContent = '';
+
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errEl.textContent = 'Please enter a valid email address.';
       errEl.style.cssText = 'display:block;font-size:12px;color:#b30000;margin-bottom:8px;';
       return;
     }
-    try {
-      const list = JSON.parse(localStorage.getItem('orivane_waitlist') || '[]');
-      if (!list.includes(email)) localStorage.setItem('orivane_waitlist', JSON.stringify([...list, email]));
-    } catch(e) {}
+
+    storeEmail(email);
     if (typeof gtag !== 'undefined') gtag('event','waitlist_signup',{event_category:'conversion',event_label:'pro_waitlist'});
+
+    /* Show confirmation briefly, then navigate */
     document.getElementById('wl-form').style.display = 'none';
     document.getElementById('wl-done').style.display = 'block';
+    setTimeout(goToApp, 1200);
   }
 
   document.getElementById('hero-email').addEventListener('keydown', e => { if(e.key==='Enter') heroSignup(); });
-  document.getElementById('wl-email').addEventListener('keydown', e => { if(e.key==='Enter') submitWaitlist(); });
+  document.getElementById('wl-email').addEventListener('keydown',  e => { if(e.key==='Enter') submitWaitlist(); });
 </script>
 </body>
 </html>
