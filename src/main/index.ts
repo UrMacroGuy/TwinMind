@@ -25,7 +25,9 @@ import { registerBlindspotHandlers } from './ipc/blindspotHandlers'
 import { registerGoalHandlers } from './ipc/goalHandlers'
 import { registerDigestHandlers } from './ipc/digestHandlers'
 import { registerTwinTalkHandlers } from './ipc/twinTalkHandlers'
+import { registerSyncHandlers } from './ipc/syncHandlers'
 import { GeminiService } from '../backend/services/GeminiService'
+import { SyncService } from '../backend/services/SyncService'
 
 // Stored reference so IPC handlers always target the right window,
 // even on frameless builds where getFocusedWindow() can return null.
@@ -192,6 +194,7 @@ app.whenReady().then(async () => {
   // ── AI services (configured from safeStorage after app.getPath is ready) ─
   const aiAnalyzer = new AIAnalyzer()
   const userData   = app.getPath('userData')
+  const syncService = new SyncService(userData)
   // Use stored key if present, otherwise fall back to the built-in default key
   const DEFAULT_NVIDIA_KEY = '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'
   const storedKey  = loadApiKey(userData) || DEFAULT_NVIDIA_KEY
@@ -207,7 +210,8 @@ app.whenReady().then(async () => {
   // Configure TwinAgent with the same key (for simulations)
   twinAgent.setNvidiaConfig({ apiKey: storedKey, enabled: true })
 
-  registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer)
+  registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer, syncService)
+  registerSyncHandlers(syncService, memRepo, projectRepo, backgroundIndexer, inferenceEngine)
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
   registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector, inferenceEngine, aiAnalyzer)
   registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder)
@@ -303,6 +307,23 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('window:close',       () => mainWindow?.close())
   ipcMain.handle('window:isMaximized', () => mainWindow?.isMaximized() ?? false)
+
+  // ── On-startup sync pull (runs after DB is warm, non-blocking) ──────────────
+  if (syncService.isReady) {
+    syncService.pullMemories().then(rows => {
+      let imported = 0
+      for (const row of rows) {
+        try { memRepo.importFromSync(row); imported++ } catch { /* skip */ }
+      }
+      if (imported > 0) inferenceEngine.scheduleRecompute()
+    }).catch(() => { /* non-fatal */ })
+
+    syncService.pullProjects().then(rows => {
+      for (const row of rows) {
+        try { projectRepo.importFromSync(row) } catch { /* skip */ }
+      }
+    }).catch(() => { /* non-fatal */ })
+  }
 
   // Warm the inference engine with any existing data
   inferenceEngine.recompute().then(() => {

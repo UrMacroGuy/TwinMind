@@ -6,12 +6,14 @@ import {
   HardDrive, Shield, Database, Activity, BookOpen,
   Brain, Bell, Layers,
   Palette, Zap, ChevronRight, AlertTriangle,
+  Cloud, Wifi, WifiOff,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTwinStore } from '@store/twinStore'
 import { useMemoryStore } from '@store/memoryStore'
 import { useTutorialStore } from '@store/tutorialStore'
 import { useToast } from '@store/toastStore'
+import { useSyncStore } from '@store/syncStore'
 import {
   useSettingsStore,
   type InferenceLevel,
@@ -593,9 +595,186 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
   )
 }
 
+// ── Section: Sync ─────────────────────────────────────────────────────────────
+
+function SyncSection() {
+  const sync  = useSyncStore()
+  const toast = useToast()
+
+  const [url,   setUrl]   = useState(sync.workerUrl)
+  const [email, setEmail] = useState(sync.sessionId)
+
+  // Load config from main process on mount
+  useEffect(() => { sync.load().then(() => { setUrl(sync.workerUrl); setEmail(sync.sessionId) }) }, [])
+
+  const save = () => {
+    sync.configure({ workerUrl: url.trim(), sessionId: email.trim().toLowerCase() })
+    toast.success('Sync settings saved')
+  }
+
+  const test = async () => {
+    await sync.configure({ workerUrl: url.trim(), sessionId: email.trim().toLowerCase() })
+    await sync.test()
+  }
+
+  const doSync = async () => {
+    const { pushed, imported } = await sync.syncNow()
+    if (!sync.syncError) toast.success(`Synced — ${pushed} pushed, ${imported} imported`)
+    else toast.error(sync.syncError)
+  }
+
+  const fmtTime = (ts: number) =>
+    ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'
+
+  return (
+    <div className="space-y-6">
+      <SectionTitle>Multi-Device Sync</SectionTitle>
+
+      {/* Enable toggle */}
+      <Card>
+        <div className="divide-y divide-white/[0.04]">
+          <SettingRow
+            label="Enable sync"
+            sub="Mirror your reflections, projects, and twin across all your devices via Cloudflare."
+          >
+            <Toggle
+              label=""
+              sub=""
+              enabled={sync.enabled}
+              onToggle={() => sync.configure({ enabled: !sync.enabled })}
+            />
+          </SettingRow>
+        </div>
+      </Card>
+
+      {/* Config */}
+      <div>
+        <SubLabel>Connection</SubLabel>
+        <Card>
+          <div className="px-5 py-4 space-y-4">
+            <div>
+              <p className="text-[11px] text-white/35 mb-1.5">Your email (used as your identity)</p>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2 text-[13px] text-white/70 placeholder-white/20 outline-none focus:border-amber-500/40 transition-colors"
+              />
+            </div>
+            <div>
+              <p className="text-[11px] text-white/35 mb-1.5">Cloudflare Worker URL</p>
+              <input
+                type="url"
+                value={url}
+                onChange={e => setUrl(e.target.value)}
+                placeholder="https://orivane.<sub>.workers.dev"
+                className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2 text-[13px] text-white/70 placeholder-white/20 outline-none focus:border-amber-500/40 transition-colors"
+              />
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <motion.button
+                onClick={save}
+                whileTap={{ scale: 0.97 }}
+                className="px-4 py-1.5 rounded-lg text-[12px] font-medium text-white/75 border border-white/10 hover:border-white/20 hover:text-white/90 transition-all"
+              >
+                Save
+              </motion.button>
+              <motion.button
+                onClick={test}
+                disabled={sync.isSyncing}
+                whileTap={{ scale: 0.97 }}
+                className="px-4 py-1.5 rounded-lg text-[12px] font-medium text-amber-400/80 border border-amber-500/20 hover:border-amber-500/40 transition-all disabled:opacity-40"
+              >
+                {sync.isSyncing ? 'Testing…' : 'Test connection'}
+              </motion.button>
+            </div>
+
+            {/* Test result */}
+            {sync.testResult && (
+              <div className={`flex items-center gap-2 text-[11px] px-3 py-2 rounded-lg ${
+                sync.testResult.ok
+                  ? 'bg-emerald-500/8 border border-emerald-500/15 text-emerald-400/80'
+                  : 'bg-red-500/8 border border-red-500/15 text-red-400/80'
+              }`}>
+                {sync.testResult.ok
+                  ? <Wifi size={11} />
+                  : <WifiOff size={11} />}
+                {sync.testResult.ok
+                  ? `Connected — ${sync.testResult.latencyMs}ms`
+                  : sync.testResult.error}
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Manual sync */}
+      <div>
+        <SubLabel>Sync now</SubLabel>
+        <Card>
+          <div className="px-5 py-4">
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <div>
+                <p className="text-[13px] text-white/58 font-medium mb-0.5">Bidirectional sync</p>
+                <p className="text-[11px] text-white/25">Push all local data, then pull any remote changes.</p>
+              </div>
+              <motion.button
+                onClick={doSync}
+                disabled={sync.isSyncing || !sync.enabled}
+                whileTap={{ scale: 0.96 }}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12px] font-medium disabled:opacity-35 transition-all"
+                style={{ background: '#D97706', color: '#fff' }}
+              >
+                <motion.div
+                  animate={{ rotate: sync.isSyncing ? 360 : 0 }}
+                  transition={{ duration: 1, repeat: sync.isSyncing ? Infinity : 0, ease: 'linear' }}
+                >
+                  <RefreshCw size={11} />
+                </motion.div>
+                {sync.isSyncing ? 'Syncing…' : 'Sync now'}
+              </motion.button>
+            </div>
+
+            {/* Timestamps */}
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: 'Last pushed', ts: sync.lastPushedAt },
+                { label: 'Last pulled', ts: sync.lastPulledAt },
+              ].map(({ label, ts }) => (
+                <div key={label} className="bg-white/[0.02] rounded-lg px-3 py-2 border border-white/[0.04]">
+                  <p className="text-[9px] text-white/22 uppercase tracking-wider mb-0.5">{label}</p>
+                  <p className="text-[11px] text-white/45 font-mono">{fmtTime(ts)}</p>
+                </div>
+              ))}
+            </div>
+
+            {sync.syncError && (
+              <p className="mt-3 text-[11px] text-red-400/70 bg-red-500/8 border border-red-500/12 rounded-lg px-3 py-2">
+                {sync.syncError}
+              </p>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* How it works note */}
+      <div className="flex items-start gap-3 px-4 py-4 rounded-xl border border-white/[0.05] bg-white/[0.015]">
+        <Cloud size={12} className="text-white/20 mt-0.5 flex-shrink-0" />
+        <div>
+          <p className="text-[12px] font-medium text-white/40 mb-1">How it works</p>
+          <p className="text-[11px] text-white/22 leading-relaxed">
+            Your email is used as your private identity key — no account needed. Data is stored in your own Cloudflare D1 database under your Worker. Two devices using the same email automatically share data.
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Nav items ─────────────────────────────────────────────────────────────────
 
-type SectionId = 'model' | 'display' | 'reflections' | 'notifications' | 'privacy' | 'data'
+type SectionId = 'model' | 'display' | 'reflections' | 'notifications' | 'privacy' | 'data' | 'sync'
 
 const SECTIONS: { id: SectionId; icon: LucideIcon; label: string; sub: string }[] = [
   { id: 'model',         icon: Brain,     label: 'Model',         sub: 'Status & learning' },
@@ -604,6 +783,7 @@ const SECTIONS: { id: SectionId; icon: LucideIcon; label: string; sub: string }[
   { id: 'notifications', icon: Bell,      label: 'Notifications', sub: 'Alerts & reminders' },
   { id: 'privacy',       icon: Shield,    label: 'Privacy',       sub: 'Security & data' },
   { id: 'data',          icon: HardDrive, label: 'Data',          sub: 'Import, export & reset' },
+  { id: 'sync',          icon: Cloud,     label: 'Sync',          sub: 'Multi-device via Cloudflare' },
 ]
 
 // ── Main ───────────────────────────────────────────────────────────────────────
@@ -753,6 +933,7 @@ export default function Settings() {
               {activeSection === 'reflections' && <ReflectionsSection {...sharedProps} />}
               {activeSection === 'notifications' && <NotificationsSection {...sharedProps} toggleNotification={toggleNotification} />}
               {activeSection === 'privacy' && <PrivacySection {...sharedProps} />}
+              {activeSection === 'sync'    && <SyncSection />}
               {activeSection === 'data' && (
                 <DataSection
                   {...sharedProps}

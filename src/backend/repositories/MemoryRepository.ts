@@ -162,4 +162,39 @@ export class MemoryRepository {
   findRecent(limit = 10): Memory[] {
     return this.db.prepare('SELECT * FROM memories ORDER BY created_at DESC LIMIT ?').all(limit).map(rowToMemory)
   }
+
+  /** Upsert a raw row from the sync Worker. Only overwrites if remote is newer. */
+  importFromSync(row: Record<string, unknown>): void {
+    this.db.prepare(`
+      INSERT INTO memories
+        (id, content, type, importance, emotion_score, confidence,
+         tags, source, linked_memory_ids, metadata, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        content          = excluded.content,
+        type             = excluded.type,
+        importance       = excluded.importance,
+        emotion_score    = excluded.emotion_score,
+        confidence       = excluded.confidence,
+        tags             = excluded.tags,
+        source           = excluded.source,
+        linked_memory_ids = excluded.linked_memory_ids,
+        metadata         = excluded.metadata,
+        updated_at       = excluded.updated_at
+      WHERE excluded.updated_at > memories.updated_at
+    `).run(
+      row.id,
+      row.content ?? '',
+      row.type    ?? 'journal',
+      row.importance      ?? 0.5,
+      row.emotion_score   ?? 0,
+      row.confidence      ?? 1.0,
+      row.tags            ?? '[]',
+      row.source          ?? 'manual',
+      row.linked_memory_ids ?? '[]',
+      row.metadata        ?? '{}',
+      row.created_at      ?? Date.now(),
+      row.updated_at      ?? Date.now()
+    )
+  }
 }

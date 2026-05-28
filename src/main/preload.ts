@@ -113,7 +113,17 @@ const api = {
   }
 }
 
+// ── Sync (multi-device) ────────────────────────────────────────────────────────
+const syncApi = {
+  getConfig:  ()                    => ipcRenderer.invoke('sync:getConfig'),
+  configure:  (patch: object)       => ipcRenderer.invoke('sync:configure', patch),
+  test:       ()                    => ipcRenderer.invoke('sync:test'),
+  pullAll:    ()                    => ipcRenderer.invoke('sync:pullAll'),
+  pushAll:    ()                    => ipcRenderer.invoke('sync:pushAll'),
+}
+
 contextBridge.exposeInMainWorld('api', api)
+contextBridge.exposeInMainWorld('syncApi', syncApi)
 
 // NVIDIA key management — write-only from renderer perspective.
 // The key is stored in OS-level encrypted storage (safeStorage).
