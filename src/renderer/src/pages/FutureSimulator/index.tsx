@@ -497,7 +497,7 @@ export default function FutureSimulator() {
           {/* Bottom hint */}
           <div className="px-7 py-4 border-t border-white/[0.04] flex items-center justify-between">
             <span className="text-[10px] text-white/15">⌘↵ to run</span>
-            <span className="text-[10px] text-white/12">NVIDIA powered</span>
+            <span className="text-[10px] text-white/12">AI powered</span>
           </div>
         </div>
 

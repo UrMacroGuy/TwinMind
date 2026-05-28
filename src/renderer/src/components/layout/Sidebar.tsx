@@ -90,24 +90,6 @@ export default function Sidebar() {
           </span>
         </motion.button>
 
-        <AnimatePresence>
-          {!collapsed && (
-            <motion.div
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -8 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden flex-shrink-0 flex items-center gap-2"
-            >
-              <span
-                className="text-[13px] font-semibold whitespace-nowrap"
-                style={{ letterSpacing: '-0.025em', color: 'rgba(255,255,255,0.78)' }}
-              >
-                Orivane
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
 
       {/* Navigation */}

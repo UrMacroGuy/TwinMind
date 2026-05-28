@@ -2,17 +2,38 @@ import { ipcMain } from 'electron'
 import type { MemoryRepository } from '../../backend/repositories/MemoryRepository'
 import type { InferenceEngine } from '../../backend/services/InferenceEngine'
 import type { BackgroundIndexer } from '../../backend/services/BackgroundIndexer'
+import type { SyncService } from '../../backend/services/SyncService'
 import type { CreateMemoryInput, MemoryFilter, UpdateMemoryInput } from '../../shared/types'
 import { IPC_CHANNELS } from '../../shared/constants'
 import { persistNow } from '../../backend/database/connection'
 import { ContentAnalyzer } from '../../backend/services/ContentAnalyzer'
+import type { Memory } from '../../shared/types'
 
 const contentAnalyzer = new ContentAnalyzer()
+
+/** Serialise a Memory to the flat shape the Worker expects. */
+function toSyncRow(m: Memory) {
+  return {
+    id:                m.id,
+    content:           m.content,
+    type:              m.type,
+    importance:        m.importance,
+    emotion_score:     m.emotionScore,
+    confidence:        m.confidence,
+    tags:              JSON.stringify(m.tags),
+    source:            m.source,
+    linked_memory_ids: JSON.stringify(m.linkedMemoryIds),
+    metadata:          JSON.stringify(m.metadata),
+    created_at:        m.createdAt,
+    updated_at:        m.updatedAt,
+  }
+}
 
 export function registerMemoryHandlers(
   memRepo: MemoryRepository,
   inferenceEngine: InferenceEngine,
-  backgroundIndexer: BackgroundIndexer
+  backgroundIndexer: BackgroundIndexer,
+  sync?: SyncService,
 ): void {
   ipcMain.handle(IPC_CHANNELS.MEMORY_CREATE, async (_, input: CreateMemoryInput) => {
     try {
@@ -26,6 +47,7 @@ export function registerMemoryHandlers(
       persistNow()                          // flush to disk immediately
       backgroundIndexer.enqueue(memory.id)
       inferenceEngine.scheduleRecompute()
+      sync?.pushMemory(toSyncRow(memory)).catch(() => {})   // fire-and-forget
       return memory
     } catch (err) {
       console.error('[MEMORY_CREATE] IPC handler error:', err)
@@ -67,6 +89,7 @@ export function registerMemoryHandlers(
       persistNow()                          // flush to disk immediately
       backgroundIndexer.enqueue(updated.id)
       inferenceEngine.scheduleRecompute()
+      sync?.pushMemory(toSyncRow(updated)).catch(() => {})  // fire-and-forget
       return updated
     } catch (err) {
       console.error('[MEMORY_UPDATE] IPC handler error:', err)
@@ -79,6 +102,7 @@ export function registerMemoryHandlers(
       memRepo.delete(id)
       persistNow()                          // flush to disk immediately
       inferenceEngine.scheduleRecompute()
+      sync?.deleteMemory(id).catch(() => {})                // fire-and-forget
     } catch (err) {
       console.error('[MEMORY_DELETE] IPC handler error:', err)
       throw err

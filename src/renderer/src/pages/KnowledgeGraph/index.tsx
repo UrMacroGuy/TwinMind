@@ -495,7 +495,7 @@ function AnalyzingOverlay() {
         transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
         className="w-8 h-8 rounded-full border border-white/10 border-t-amber-400/60"
       />
-      <p className="text-[12px] text-white/45">NVIDIA is analyzing your mind map…</p>
+      <p className="text-[12px] text-white/45">Analyzing your mind map…</p>
       <p className="text-[10px] text-white/25">Extracting connections, conflicts, and patterns</p>
     </motion.div>
   )
@@ -837,7 +837,7 @@ export default function KnowledgeGraphPage() {
                 <EmptyState
                   icon={<Network size={32} />}
                   title="Mind map is empty"
-                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your reflections — then NVIDIA maps how they connect."
+                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your reflections — then maps how they connect."
                   actions={[
                     { label: 'Auto-Analyze', description: 'Build the map and get insights from your reflections', onClick: handleAutoBuild },
                     { label: 'Add a node manually', description: 'Manually add a goal, habit, or belief', onClick: () => setAddNodeOpen(true) }

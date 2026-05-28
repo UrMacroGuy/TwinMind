@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Orivane</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas:     #ffffff;
+      --ink:        #212121;
+      --primary:    #17171c;
+      --hairline:   #d9d9dd;
+      --muted:      #93939f;
+      --coral:      #ff7759;
+      --body-muted: #616161;
+      --soft-stone: #eeece7;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { background:var(--canvas); color:var(--ink); font-family:'Inter',Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+    a { color:var(--coral); text-decoration:underline; text-underline-offset:2px; }
+    a:hover { opacity:.75; }
+
+    /* Nav */
+    .nav { background:var(--primary); height:56px; display:flex; align-items:center; padding:0 32px; }
+    .nav-inner { max-width:860px; margin:0 auto; width:100%; display:flex; align-items:center; justify-content:space-between; }
+    .nav-logo { display:flex; align-items:center; gap:8px; text-decoration:none; }
+    .nav-logo img { width:24px; height:24px; border-radius:5px; object-fit:cover; }
+    .nav-logo-text { font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:500; color:#fff; letter-spacing:-0.2px; }
+    .nav-back { font-size:13px; color:rgba(255,255,255,.5); text-decoration:none; transition:color .15s; }
+    .nav-back:hover { color:#fff; opacity:1; }
+
+    /* Layout */
+    .page { max-width:860px; margin:0 auto; padding:72px 32px 96px; }
+    .page-label { font-family:monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.28px; color:var(--coral); margin-bottom:16px; }
+    .page-title { font-family:'Space Grotesk',sans-serif; font-size:clamp(36px,5vw,56px); font-weight:400; letter-spacing:-1px; line-height:1.05; color:var(--primary); margin-bottom:12px; }
+    .page-meta { font-size:13px; color:var(--muted); margin-bottom:56px; padding-bottom:32px; border-bottom:1px solid var(--hairline); }
+
+    /* Sections */
+    .section { margin-bottom:48px; }
+    .section-num { font-family:monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.2px; color:var(--muted); margin-bottom:8px; }
+    .section-title { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:400; letter-spacing:-0.3px; color:var(--primary); margin-bottom:14px; }
+    .section-body { font-size:15px; line-height:1.7; color:var(--body-muted); }
+    .section-body + .section-body { margin-top:12px; }
+    ul.doc-list { margin-top:12px; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
+    ul.doc-list li { display:flex; gap:10px; font-size:15px; line-height:1.6; color:var(--body-muted); }
+    ul.doc-list li::before { content:"—"; color:var(--coral); flex-shrink:0; }
+    .highlight-box { background:var(--soft-stone); border-radius:8px; padding:20px 24px; margin-top:16px; font-size:14px; line-height:1.65; color:var(--body-muted); }
+    .highlight-box strong { color:var(--primary); font-weight:500; }
+
+    /* Divider */
+    .divider { height:1px; background:var(--hairline); margin:48px 0; }
+
+    /* Footer */
+    .footer { background:var(--primary); padding:40px 32px; text-align:center; margin-top:96px; }
+    .footer-text { font-size:13px; color:rgba(255,255,255,.4); }
+    .footer-text a { color:rgba(255,255,255,.6); text-decoration:underline; text-underline-offset:2px; }
+    .footer-text a:hover { color:#fff; opacity:1; }
+
+    @media (max-width:640px) {
+      .page { padding:48px 20px 64px; }
+      .nav { padding:0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-logo">
+      <img src="/icon.jpeg" alt="Orivane" />
+      <span class="nav-logo-text">Orivane</span>
+    </a>
+    <a href="/" class="nav-back">← Back to home</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <div class="page-label">Legal</div>
+  <h1 class="page-title">Privacy Policy</h1>
+  <div class="page-meta">Last updated: May 28, 2026 &nbsp;·&nbsp; Effective immediately</div>
+
+  <div class="section">
+    <div class="section-num">01</div>
+    <div class="section-title">Who We Are</div>
+    <div class="section-body">
+      Orivane is a psychological self-intelligence platform accessible at <a href="https://orivane.pages.dev">orivane.pages.dev</a>. We are operated by an individual based in India.
+    </div>
+    <div class="section-body">
+      For any privacy-related questions or requests, contact us at <a href="mailto:pratyushdave80@gmail.com">pratyushdave80@gmail.com</a>. We aim to respond within 5 business days.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">02</div>
+    <div class="section-title">What We Collect</div>
+    <div class="section-body"><strong style="color:var(--primary);font-weight:500;">Information you provide directly:</strong></div>
+    <ul class="doc-list">
+      <li>Your email address, when you sign up on the landing page or join the Pro waitlist</li>
+      <li>Reflections, journal entries, goals, and any other text you write inside the Orivane app</li>
+    </ul>
+    <div class="section-body" style="margin-top:16px;"><strong style="color:var(--primary);font-weight:500;">Collected automatically:</strong></div>
+    <ul class="doc-list">
+      <li>Usage data via Google Analytics — pages visited, session duration, click events (anonymized; no personally identifiable information)</li>
+      <li>General device and browser type, and approximate geographic region (country/city level) via analytics</li>
+      <li>Cookies placed by Google Analytics for session tracking (see Section 6)</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-num">03</div>
+    <div class="section-title">How We Use Your Data</div>
+    <ul class="doc-list">
+      <li>To provide the Orivane service and generate psychological insights from your reflections</li>
+      <li>To send you product updates and early access notifications if you joined the waitlist — you can unsubscribe at any time by emailing us</li>
+      <li>To understand how the product is being used and improve it (via anonymized analytics data)</li>
+      <li>To process your reflections through third-party AI APIs in order to produce the insights, blind spot detections, and analyses you see in the app</li>
+    </ul>
+    <div class="highlight-box">
+      <strong>Our commitment:</strong> We do not sell your data. We do not use your data for advertising. We do not engage in any commercial data brokerage or trade your information with third parties for their own purposes. This is an absolute policy — not a preference that changes based on business conditions.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">04</div>
+    <div class="section-title">Data Storage & How It Moves</div>
+    <div class="section-body">
+      Your reflection data is stored in your browser (using IndexedDB / sql.js) on your own device. Orivane does not maintain a central database of your personal reflections.
+    </div>
+    <div class="section-body">
+      However, when you use AI-powered features (Blind Spots, Self Model analysis, Futures, Reflect chat, etc.), the relevant text from your reflections is transmitted to third-party AI API providers to generate your insights. This is necessary for the features to function.
+    </div>
+    <div class="section-body">
+      Your email address is stored in our systems (and temporarily in your browser's localStorage on the landing page) and is used only to contact you about Orivane.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">05</div>
+    <div class="section-title">Third Parties We Work With</div>
+    <ul class="doc-list">
+      <li><strong style="color:var(--primary);font-weight:500;">Google Analytics</strong> — anonymized usage tracking. Governed by <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>. You can opt out using the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google Analytics Opt-out Browser Add-on</a>.</li>
+      <li><strong style="color:var(--primary);font-weight:500;">AI API providers</strong> — your reflection text is sent to third-party AI services to generate insights. We select providers who, under their terms, do not use submitted data to train their own models for third parties.</li>
+      <li>We do not integrate advertising networks, data brokers, or tracking pixels of any kind beyond Google Analytics.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-num">06</div>
+    <div class="section-title">Cookies</div>
+    <div class="section-body">
+      Orivane itself does not set first-party cookies. Google Analytics sets cookies to distinguish sessions and measure usage. These cookies do not contain personally identifiable information. You can disable cookies in your browser settings or install the Google Analytics opt-out add-on.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">07</div>
+    <div class="section-title">Your Rights</div>
+    <div class="section-body">You may, at any time:</div>
+    <ul class="doc-list">
+      <li>Request deletion of your email address from our records — email us at <a href="mailto:pratyushdave80@gmail.com">pratyushdave80@gmail.com</a></li>
+      <li>Clear all of your local app data directly within the app via Settings → Clear Data</li>
+      <li>Opt out of Google Analytics tracking via browser settings or the opt-out add-on</li>
+      <li>Request a copy of any personal data we hold about you (primarily your email address)</li>
+    </ul>
+    <div class="section-body" style="margin-top:12px;">
+      Because your reflections are stored in your own browser and not on our servers, you have full control over them at all times.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">08</div>
+    <div class="section-title">Children's Privacy</div>
+    <div class="section-body">
+      Orivane is not directed at children under the age of 13. We do not knowingly collect personal information from anyone under 13. If you believe a child under 13 has provided us with personal information, please contact us and we will delete it promptly.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">09</div>
+    <div class="section-title">Security</div>
+    <div class="section-body">
+      We take reasonable technical and organisational measures to protect the personal information we hold (primarily email addresses). No method of transmission over the internet is 100% secure, and we cannot guarantee absolute security.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">10</div>
+    <div class="section-title">Changes to This Policy</div>
+    <div class="section-body">
+      We may update this Privacy Policy from time to time. When we do, we will update the "Last updated" date at the top of this page. For significant changes, we will make reasonable efforts to notify users who have provided their email address. Continued use of Orivane after changes constitutes your acceptance of the updated policy.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div style="font-size:14px;color:var(--muted);line-height:1.7;">
+    Questions about this policy? Email <a href="mailto:pratyushdave80@gmail.com">pratyushdave80@gmail.com</a> — we're a small team and we read everything.
+  </div>
+
+</div>
+
+<footer class="footer">
+  <div class="footer-text">
+    © 2026 Orivane. All rights reserved. &nbsp;·&nbsp;
+    <a href="/privacy.html">Privacy Policy</a> &nbsp;·&nbsp;
+    <a href="/terms.html">Terms of Service</a> &nbsp;·&nbsp;
+    <a href="/">Home</a>
+  </div>
+</footer>
+
+</body>
+</html>

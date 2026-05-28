@@ -85,4 +85,37 @@ export class ProjectRepository {
   delete(id: string): void {
     this.db.prepare('DELETE FROM projects WHERE id = ?').run(id)
   }
+
+  /** Upsert a raw row from the sync Worker. Only overwrites if remote is newer. */
+  importFromSync(row: Record<string, unknown>): void {
+    this.db.prepare(`
+      INSERT INTO projects
+        (id, name, description, status, phase, excitement_score,
+         phase_history, tags, started_at, updated_at, ended_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name             = excluded.name,
+        description      = excluded.description,
+        status           = excluded.status,
+        phase            = excluded.phase,
+        excitement_score = excluded.excitement_score,
+        phase_history    = excluded.phase_history,
+        tags             = excluded.tags,
+        updated_at       = excluded.updated_at,
+        ended_at         = excluded.ended_at
+      WHERE excluded.updated_at > projects.updated_at
+    `).run(
+      row.id,
+      row.name        ?? '',
+      row.description ?? '',
+      row.status      ?? 'active',
+      row.phase       ?? 'ideation',
+      row.excitement_score ?? 0.5,
+      row.phase_history    ?? '[]',
+      row.tags             ?? '[]',
+      row.started_at       ?? Date.now(),
+      row.updated_at       ?? Date.now(),
+      row.ended_at         ?? null
+    )
+  }
 }

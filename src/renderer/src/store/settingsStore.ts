@@ -5,7 +5,7 @@ const KEY = 'twinmind_settings_v2'
 
 export type InferenceLevel  = 'conservative' | 'balanced' | 'aggressive'
 export type DefaultPage     = '/dashboard' | '/memories' | '/twin'
-export type ThemeMode       = 'dark' | 'darker' | 'oled'
+export type ThemeMode       = 'light' | 'dark' | 'darker' | 'oled'
 export type DateFormat      = 'relative' | 'absolute' | 'mixed'
 export type InsightFrequency = 'always' | 'daily' | 'weekly'
 

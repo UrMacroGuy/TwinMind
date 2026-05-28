@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ExternalLink, MessageSquare, Twitter, Instagram, Linkedin, Star } from 'lucide-react'
+import { ExternalLink, MessageSquare, Twitter, Instagram, Star, type LucideIcon } from 'lucide-react'
 
 // ── Social link data ─────────────────────────────────────────────────────────
 
@@ -9,26 +9,9 @@ interface SocialLink {
   handle:      string
   description: string
   url:         string
-  icon:        React.FC<{ size?: number; className?: string }>
+  icon:        LucideIcon
   accent:      string
   accentBg:    string
-}
-
-// Reddit icon (not in lucide, use a simple SVG)
-function RedditIcon({ size = 18, className = '' }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z" />
-    </svg>
-  )
-}
-
-function ProductHuntIcon({ size = 18, className = '' }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M13.604 8.4h-3.405V12h3.405c.995 0 1.801-.806 1.801-1.8 0-.995-.806-1.8-1.801-1.8zM12 0C5.373 0 0 5.372 0 12c0 6.627 5.373 12 12 12 6.628 0 12-5.373 12-12 0-6.628-5.372-12-12-12zm1.604 13.799H10.2v3.6H8.4V6.6h5.204c1.96 0 3.54 1.58 3.54 3.54 0 1.96-1.58 3.659-3.54 3.659z"/>
-    </svg>
-  )
 }
 
 const LINKS: SocialLink[] = [
@@ -51,36 +34,6 @@ const LINKS: SocialLink[] = [
     icon:        Instagram,
     accent:      'rgba(249,115,22,0.9)',
     accentBg:    'rgba(249,115,22,0.08)',
-  },
-  {
-    id:          'reddit',
-    label:       'Reddit',
-    handle:      'u/Helpful-Wealth-500',
-    description: 'Community discussions, feedback, and early conversations.',
-    url:         'https://www.reddit.com/user/Helpful-Wealth-500/',
-    icon:        RedditIcon,
-    accent:      'rgba(255,86,0,0.9)',
-    accentBg:    'rgba(255,86,0,0.08)',
-  },
-  {
-    id:          'linkedin',
-    label:       'LinkedIn',
-    handle:      'Orivane Cognitive Intelligence',
-    description: 'Professional updates and thought leadership.',
-    url:         'https://www.linkedin.com/in/orivane-cognitive-intelligence-010a6a411/',
-    icon:        Linkedin,
-    accent:      'rgba(10,102,194,0.9)',
-    accentBg:    'rgba(10,102,194,0.1)',
-  },
-  {
-    id:          'producthunt',
-    label:       'Product Hunt',
-    handle:      '@orivanee',
-    description: 'Support us, leave feedback, and follow our launch.',
-    url:         'https://www.producthunt.com/@orivanee',
-    icon:        ProductHuntIcon,
-    accent:      'rgba(218,90,41,0.9)',
-    accentBg:    'rgba(218,90,41,0.08)',
   },
 ]
 
@@ -216,7 +169,7 @@ export default function Contact() {
                 Have feedback or feature requests?
               </p>
               <p className="text-[12px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                The best place to reach us is Reddit or X. We read every message and most features in Orivane were shaped by real user conversations. Your input matters.
+                The best place to reach us is X or Instagram. We read every message and most features in Orivane were shaped by real user conversations. Your input matters.
               </p>
             </div>
           </div>
