@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Orivane</string>
+    <string name="title_activity_main">Orivane</string>
+    <string name="package_name">com.orivane.app</string>
+    <string name="custom_url_scheme">com.orivane.app</string>
+</resources>
