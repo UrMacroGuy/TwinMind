@@ -17,7 +17,7 @@ export default defineConfig({
     outDir: resolve(__dirname, 'dist-web'),
     emptyOutDir: true,
     rollupOptions: {
-      input: resolve(__dirname, 'src/renderer/app.html'),
+      input: resolve(__dirname, 'src/renderer/index.html'),
     },
     // Increase chunk warning limit (sql.js is large)
     chunkSizeWarningLimit: 8000,
