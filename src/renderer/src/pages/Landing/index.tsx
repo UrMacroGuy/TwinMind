@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'framer-motion'
 import {
   Eye, Zap, Brain, ArrowRight, ChevronDown,
-  Instagram, Twitter, Linkedin, MessageCircle,
+  Instagram, Twitter, Linkedin,
   type LucideIcon,
 } from 'lucide-react'
 import { useLicenseStore } from '@store/licenseStore'
@@ -11,45 +11,24 @@ import { useLicenseStore } from '@store/licenseStore'
 const env = (import.meta as unknown as { env: Record<string, string> }).env
 const CLERK_ENABLED = Boolean(env?.VITE_CLERK_PUBLISHABLE_KEY)
 
-// ─── Ambient canvas glow ──────────────────────────────────────────────────────
-function AmbientOrbs() {
-  return (
-    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-      {/* Large slow-drifting amber orb */}
-      <motion.div
-        className="absolute rounded-full"
-        style={{
-          width: 700, height: 700,
-          background: 'radial-gradient(circle, rgba(217,119,6,0.07) 0%, transparent 70%)',
-          top: '10%', left: '60%', transform: 'translate(-50%,-50%)',
-        }}
-        animate={{ x: [0, 40, -20, 0], y: [0, -30, 20, 0] }}
-        transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      {/* Teal orb — echoes the icon's inner line colour */}
-      <motion.div
-        className="absolute rounded-full"
-        style={{
-          width: 500, height: 500,
-          background: 'radial-gradient(circle, rgba(45,160,150,0.06) 0%, transparent 70%)',
-          top: '55%', left: '20%', transform: 'translate(-50%,-50%)',
-        }}
-        animate={{ x: [0, -30, 15, 0], y: [0, 25, -15, 0] }}
-        transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut', delay: 3 }}
-      />
-      {/* Subtle cream warmth — matches icon background */}
-      <motion.div
-        className="absolute rounded-full"
-        style={{
-          width: 400, height: 400,
-          background: 'radial-gradient(circle, rgba(245,240,232,0.04) 0%, transparent 70%)',
-          bottom: '15%', right: '10%',
-        }}
-        animate={{ scale: [1, 1.15, 1], opacity: [0.5, 1, 0.5] }}
-        transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut', delay: 6 }}
-      />
-    </div>
-  )
+// Cohere color palette
+const colors = {
+  primary: '#17171c',
+  cohereBlack: '#000000',
+  ink: '#212121',
+  deepGreen: '#003c33',
+  darkNavy: '#071829',
+  canvas: '#ffffff',
+  softStone: '#eeece7',
+  paleGreen: '#edfce9',
+  paleBlue: '#f1f5ff',
+  hairline: '#d9d9dd',
+  coral: '#ff7759',
+  actionBlue: '#1863dc',
+  focusBlue: '#4c6ee6',
+  muted: '#93939f',
+  body_muted: '#616161',
+  error: '#b30000',
 }
 
 // ─── Scroll progress bar ──────────────────────────────────────────────────────
@@ -58,8 +37,8 @@ function ScrollProgress({ containerRef }: { containerRef: React.RefObject<HTMLDi
   const scaleX = useTransform(scrollYProgress, [0, 1], [0, 1])
   return (
     <motion.div
-      className="fixed top-0 left-0 right-0 h-[2px] origin-left z-[100]"
-      style={{ scaleX, background: 'linear-gradient(90deg, #D97706, #F59E0B, #D97706)' }}
+      className="fixed top-0 left-0 right-0 h-[1px] origin-left z-[100]"
+      style={{ scaleX, background: colors.deepGreen }}
     />
   )
 }
@@ -92,11 +71,10 @@ function Nav({ onCTA }: { onCTA: () => void }) {
 
   return (
     <motion.nav
-      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-10 h-[64px] transition-all duration-500"
+      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-12 h-[64px] transition-all duration-300"
       style={{
-        background: scrolled ? 'rgba(6,6,10,0.85)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(20px)' : 'none',
-        borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent',
+        background: scrolled ? colors.canvas : 'transparent',
+        borderBottom: scrolled ? `1px solid ${colors.hairline}` : '1px solid transparent',
       }}
     >
       {/* Logo */}
@@ -104,12 +82,12 @@ function Nav({ onCTA }: { onCTA: () => void }) {
         <img
           src="/icon.jpeg"
           alt="Orivane"
-          className="w-9 h-9 rounded-xl object-cover"
-          style={{ border: '1px solid rgba(255,255,255,0.10)' }}
+          className="w-8 h-8 rounded-lg object-cover"
+          style={{ border: `1px solid ${colors.hairline}` }}
         />
         <span
-          className="text-[15px] font-semibold tracking-[-0.02em]"
-          style={{ color: 'rgba(255,255,255,0.82)' }}
+          className="text-[14px] font-semibold tracking-[-0.02em]"
+          style={{ color: scrolled ? colors.ink : colors.canvas }}
         >
           Orivane
         </span>
@@ -118,10 +96,10 @@ function Nav({ onCTA }: { onCTA: () => void }) {
       {/* CTA */}
       <motion.button
         onClick={onCTA}
-        whileHover={{ scale: 1.03 }}
-        whileTap={{ scale: 0.97 }}
-        className="flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium text-white transition-all duration-200"
-        style={{ background: '#D97706', boxShadow: '0 0 24px rgba(217,119,6,0.35)' }}
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
+        className="flex items-center gap-2 px-6 py-2.5 rounded-full text-[13px] font-medium text-white transition-all duration-200"
+        style={{ background: colors.primary }}
       >
         Get Started <ArrowRight size={13} />
       </motion.button>
@@ -133,100 +111,60 @@ function Nav({ onCTA }: { onCTA: () => void }) {
 function Hero({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.RefObject<HTMLDivElement> }) {
   const heroRef = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: heroRef, container: containerRef, offset: ['start start', 'end start'] })
-  const iconY   = useTransform(scrollYProgress, [0, 1], [0, -60])
-  const textY   = useTransform(scrollYProgress, [0, 1], [0, -30])
-  const opacity = useTransform(scrollYProgress, [0, 0.65], [1, 0])
+  const textY   = useTransform(scrollYProgress, [0, 1], [0, -40])
+  const opacity = useTransform(scrollYProgress, [0, 0.6], [1, 0])
 
   return (
-    <section ref={heroRef} className="relative min-h-screen flex flex-col items-center justify-center px-6 pt-20 pb-16 text-center overflow-hidden">
-
-      {/* Icon */}
-      <motion.div style={{ y: iconY, opacity }} className="relative mb-10">
-        {/* Pulsing amber halo */}
-        <motion.div
-          className="absolute inset-0 rounded-[28px] -m-6"
-          style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.20) 0%, transparent 70%)' }}
-          animate={{ scale: [1, 1.18, 1], opacity: [0.6, 1, 0.6] }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute inset-0 rounded-[28px] -m-3"
-          style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.10) 0%, transparent 70%)' }}
-          animate={{ scale: [1, 1.3, 1], opacity: [0.4, 0.8, 0.4] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        />
-        <motion.img
-          src="/icon.jpeg"
-          alt="Orivane"
-          className="relative z-10 w-[140px] h-[140px] md:w-[180px] md:h-[180px] rounded-[28px] object-cover"
-          style={{
-            border: '1px solid rgba(255,255,255,0.10)',
-            boxShadow: '0 32px 96px rgba(0,0,0,0.7), 0 0 60px rgba(217,119,6,0.18)',
-          }}
-          initial={{ scale: 0.82, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-        />
-      </motion.div>
+    <section ref={heroRef} className="relative min-h-screen flex flex-col items-center justify-center px-6 pt-32 pb-16 text-center overflow-hidden" style={{ background: colors.canvas }}>
 
       {/* Headline */}
       <motion.div style={{ y: textY, opacity }}>
         <motion.p
-          className="text-[12px] font-semibold uppercase tracking-[0.22em] mb-5"
-          style={{ color: '#D97706' }}
+          className="text-[12px] font-semibold uppercase tracking-[0.2em] mb-8"
+          style={{ color: colors.deepGreen }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.3, duration: 0.6 }}
+          transition={{ delay: 0.2, duration: 0.6 }}
         >
           Psychological self-intelligence
         </motion.p>
 
         <motion.h1
-          className="text-[40px] md:text-[62px] lg:text-[76px] font-bold leading-[1.05] tracking-[-0.04em] mb-6 max-w-4xl"
-          style={{
-            background: 'linear-gradient(170deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.55) 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
+          className="text-[56px] md:text-[72px] lg:text-[96px] font-normal leading-[0.95] tracking-[-0.04em] mb-8 max-w-5xl"
+          style={{ color: colors.ink, letterSpacing: '-1.92px' }}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.3, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         >
-          See the patterns<br />
-          <span style={{
-            background: 'linear-gradient(135deg, #FCD34D 0%, #D97706 60%, #92400E 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}>shaping you.</span>
+          See the patterns<br />shaping you.
         </motion.h1>
 
         <motion.p
-          className="text-[16px] md:text-[18px] leading-relaxed max-w-[560px] mx-auto mb-10"
-          style={{ color: 'rgba(255,255,255,0.42)' }}
+          className="text-[18px] leading-[1.4] max-w-[640px] mx-auto mb-12"
+          style={{ color: colors.muted }}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.45, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          Orivane builds a psychological model from what you write —
-          revealing blind spots, hidden drivers, and the patterns most people never see in themselves.
+          Orivane builds a psychological model from what you write — revealing blind spots, hidden drivers, and the patterns most people never see in themselves.
         </motion.p>
 
         <motion.div
           className="flex flex-col sm:flex-row items-center justify-center gap-4"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.6, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         >
           <motion.button
             onClick={onCTA}
-            whileHover={{ scale: 1.04, boxShadow: '0 0 48px rgba(217,119,6,0.55)' }}
-            whileTap={{ scale: 0.97 }}
-            className="flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-[15px] font-semibold text-white transition-all duration-200"
-            style={{ background: 'linear-gradient(135deg, #D97706 0%, #B45309 100%)', boxShadow: '0 0 32px rgba(217,119,6,0.40)' }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="flex items-center gap-2.5 px-8 py-3 rounded-full text-[14px] font-medium text-white transition-all duration-200"
+            style={{ background: colors.primary }}
           >
             Start understanding yourself <ArrowRight size={15} />
           </motion.button>
-          <span className="text-[12px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+          <span className="text-[12px]" style={{ color: colors.muted }}>
             Free · Private · Local-first
           </span>
         </motion.div>
@@ -234,19 +172,19 @@ function Hero({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.
 
       {/* Scroll hint */}
       <motion.div
-        className="absolute bottom-8 flex flex-col items-center gap-2"
+        className="absolute bottom-12 flex flex-col items-center gap-2"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 1.4, duration: 0.8 }}
+        transition={{ delay: 1.2, duration: 0.8 }}
       >
-        <span className="text-[10px] uppercase tracking-[0.18em]" style={{ color: 'rgba(255,255,255,0.18)' }}>
+        <span className="text-[11px] uppercase tracking-[0.15em]" style={{ color: colors.muted }}>
           Scroll to explore
         </span>
         <motion.div
           animate={{ y: [0, 6, 0] }}
           transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <ChevronDown size={14} style={{ color: 'rgba(255,255,255,0.18)' }} />
+          <ChevronDown size={16} style={{ color: colors.deepGreen }} />
         </motion.div>
       </motion.div>
     </section>
@@ -271,19 +209,15 @@ const QUESTIONS = [
 
 function QuestionsSection() {
   return (
-    <section className="relative py-28 px-6">
+    <section className="relative py-24 px-6" style={{ background: colors.canvas }}>
       <div className="max-w-4xl mx-auto">
         <Reveal>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] mb-4 text-center" style={{ color: '#D97706' }}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] mb-4 text-center" style={{ color: colors.deepGreen }}>
             The questions most people can't answer
           </p>
           <h2
-            className="text-[32px] md:text-[46px] font-bold text-center leading-[1.1] tracking-[-0.03em] mb-16"
-            style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.48) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[48px] md:text-[60px] font-normal text-center leading-[1] tracking-[-0.02em] mb-20"
+            style={{ color: colors.ink }}
           >
             You live inside your mind.<br />You rarely get to see it.
           </h2>
@@ -291,28 +225,23 @@ function QuestionsSection() {
 
         <div className="space-y-4">
           {QUESTIONS.map((item, i) => (
-            <Reveal key={i} delay={i * 0.12}>
+            <Reveal key={i} delay={i * 0.1}>
               <motion.div
-                whileHover={{ x: 6 }}
-                transition={{ duration: 0.22 }}
-                className="relative rounded-2xl p-6 md:p-8 group cursor-default overflow-hidden"
+                whileHover={{ x: 4 }}
+                transition={{ duration: 0.2 }}
+                className="relative rounded-lg p-6 md:p-7 group cursor-default"
                 style={{
-                  background: 'rgba(255,255,255,0.025)',
-                  border: '1px solid rgba(255,255,255,0.07)',
+                  background: colors.paleGreen,
+                  borderTop: `3px solid ${colors.deepGreen}`,
                 }}
               >
-                {/* Hover amber edge glow */}
-                <div
-                  className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                  style={{ background: 'linear-gradient(180deg, #D97706, #F59E0B, #D97706)' }}
-                />
                 <p
-                  className="text-[18px] md:text-[22px] font-semibold mb-3 leading-snug"
-                  style={{ color: 'rgba(255,255,255,0.85)', letterSpacing: '-0.02em' }}
+                  className="text-[20px] md:text-[22px] font-normal mb-2 leading-snug"
+                  style={{ color: colors.ink, letterSpacing: '-0.01em' }}
                 >
                   {item.q}
                 </p>
-                <p className="text-[13.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.30)' }}>
+                <p className="text-[14px] leading-relaxed" style={{ color: colors.body_muted }}>
                   {item.hint}
                 </p>
               </motion.div>
@@ -367,72 +296,62 @@ const FEATURES: Feature[] = [
 
 function FeaturesSection() {
   return (
-    <section className="relative py-28 px-6">
+    <section className="relative py-24 px-6" style={{ background: colors.canvas }}>
       {/* Divider line */}
       <div className="max-w-5xl mx-auto mb-20">
-        <div className="h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)' }} />
+        <div className="h-px" style={{ background: colors.hairline }} />
       </div>
 
       <div className="max-w-5xl mx-auto">
         <Reveal>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] mb-4 text-center" style={{ color: '#D97706' }}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] mb-4 text-center" style={{ color: colors.deepGreen }}>
             What Orivane reveals
           </p>
           <h2
-            className="text-[32px] md:text-[46px] font-bold text-center leading-[1.1] tracking-[-0.03em] mb-16"
-            style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.48) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[48px] md:text-[60px] font-normal text-center leading-[1] tracking-[-0.02em] mb-20"
+            style={{ color: colors.ink }}
           >
             Not a journal.<br />Not a chatbot.<br />Something new.
           </h2>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {FEATURES.map((f, i) => {
             const Icon = f.icon
             return (
               <Reveal key={f.label} delay={i * 0.1}>
                 <motion.div
-                  whileHover={{ y: -6, boxShadow: `0 32px 80px rgba(0,0,0,0.6), 0 0 40px ${f.glow}` }}
-                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative rounded-2xl p-7 overflow-hidden group h-full flex flex-col"
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.3 }}
+                  className="relative rounded-lg p-7 h-full flex flex-col"
                   style={{
-                    background: 'rgba(255,255,255,0.025)',
-                    border: '1px solid rgba(255,255,255,0.07)',
+                    background: colors.softStone,
+                    border: `1px solid ${colors.hairline}`,
                   }}
                 >
-                  {/* Ambient glow on hover */}
-                  <div
-                    className="absolute -top-12 -right-12 w-40 h-40 rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                    style={{ background: `radial-gradient(circle, ${f.glow} 0%, transparent 70%)` }}
-                  />
-
                   {/* Icon */}
                   <div
-                    className="w-11 h-11 rounded-xl flex items-center justify-center mb-5 flex-shrink-0"
-                    style={{ background: f.glow, border: `1px solid ${f.color}22` }}
+                    className="w-10 h-10 rounded-lg flex items-center justify-center mb-5 flex-shrink-0"
+                    style={{ background: f.color + '18', border: `1px solid ${f.color}35` }}
                   >
                     <Icon size={18} style={{ color: f.color }} />
                   </div>
 
-                  <p className="text-[11px] font-semibold uppercase tracking-wider mb-2" style={{ color: f.color }}>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] mb-2" style={{ color: f.color }}>
                     {f.label}
                   </p>
                   <p
-                    className="text-[18px] font-bold mb-3 leading-snug tracking-[-0.02em]"
-                    style={{ color: 'rgba(255,255,255,0.88)' }}
+                    className="text-[20px] font-normal mb-3 leading-snug"
+                    style={{ color: colors.ink }}
                   >
                     {f.tagline}
                   </p>
-                  <p className="text-[13px] leading-relaxed flex-1" style={{ color: 'rgba(255,255,255,0.36)' }}>
+                  <p className="text-[14px] leading-relaxed flex-1" style={{ color: colors.body_muted }}>
                     {f.desc}
                   </p>
-                  <div className="mt-5 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                    <span className="text-[10px] font-mono" style={{ color: 'rgba(255,255,255,0.18)' }}>
-                      Unlocks · {f.detail}
+                  <div className="mt-5 pt-4" style={{ borderTop: `1px solid ${colors.hairline}` }}>
+                    <span className="text-[11px]" style={{ color: colors.muted }}>
+                      {f.detail}
                     </span>
                   </div>
                 </motion.div>
@@ -469,19 +388,15 @@ const STEPS = [
 
 function HowItWorksSection() {
   return (
-    <section className="relative py-28 px-6">
+    <section className="relative py-24 px-6 rounded-3xl" style={{ background: colors.deepGreen, margin: '60px 24px' }}>
       <div className="max-w-4xl mx-auto">
         <Reveal>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] mb-4 text-center" style={{ color: '#D97706' }}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] mb-4 text-center" style={{ color: colors.coral }}>
             How it works
           </p>
           <h2
-            className="text-[32px] md:text-[46px] font-bold text-center leading-[1.1] tracking-[-0.03em] mb-20"
-            style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.48) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[48px] md:text-[60px] font-normal text-center leading-[1] tracking-[-0.02em] mb-20"
+            style={{ color: colors.canvas }}
           >
             Simple to start.<br />Profound over time.
           </h2>
@@ -490,34 +405,32 @@ function HowItWorksSection() {
         <div className="relative">
           {/* Connecting line */}
           <div
-            className="absolute left-[27px] top-10 bottom-10 w-px hidden md:block"
-            style={{ background: 'linear-gradient(180deg, #D97706, #A78BFA, #34D399)' }}
+            className="absolute left-7 top-10 bottom-10 w-px hidden md:block"
+            style={{ background: `${colors.canvas}22` }}
           />
 
           <div className="space-y-10">
             {STEPS.map((step, i) => (
-              <Reveal key={step.n} delay={i * 0.15}>
+              <Reveal key={step.n} delay={i * 0.12}>
                 <div className="flex items-start gap-8">
                   {/* Step number bubble */}
                   <div
-                    className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 font-mono text-[13px] font-bold relative z-10"
+                    className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 font-normal text-[18px] relative z-10 flex-shrink-0"
                     style={{
-                      background: `rgba(6,6,10,1)`,
-                      border: `1px solid ${step.color}55`,
-                      color: step.color,
-                      boxShadow: `0 0 24px ${step.color}25`,
+                      background: colors.canvas,
+                      color: colors.deepGreen,
                     }}
                   >
                     {step.n}
                   </div>
-                  <div className="pt-3.5">
+                  <div className="pt-2">
                     <p
-                      className="text-[20px] font-bold mb-2 tracking-[-0.02em]"
-                      style={{ color: 'rgba(255,255,255,0.88)' }}
+                      className="text-[20px] font-normal mb-1 leading-snug"
+                      style={{ color: colors.canvas }}
                     >
                       {step.label}
                     </p>
-                    <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.36)' }}>
+                    <p className="text-[15px] leading-relaxed" style={{ color: `${colors.canvas}cc` }}>
                       {step.desc}
                     </p>
                   </div>
@@ -534,39 +447,31 @@ function HowItWorksSection() {
 // ─── Privacy promise ──────────────────────────────────────────────────────────
 function PrivacySection() {
   return (
-    <section className="relative py-20 px-6">
+    <section className="relative py-20 px-6" style={{ background: colors.canvas }}>
       <Reveal>
         <div
-          className="max-w-3xl mx-auto rounded-3xl p-10 md:p-14 text-center relative overflow-hidden"
+          className="max-w-3xl mx-auto rounded-2xl p-10 md:p-14 text-center relative overflow-hidden"
           style={{
-            background: 'linear-gradient(135deg, rgba(217,119,6,0.07) 0%, rgba(6,6,10,0) 60%)',
-            border: '1px solid rgba(217,119,6,0.15)',
+            background: colors.softStone,
+            border: `1px solid ${colors.hairline}`,
           }}
         >
-          <div
-            className="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.12) 0%, transparent 70%)' }}
-          />
           <img
             src="/icon.jpeg"
             alt="Orivane"
-            className="w-14 h-14 rounded-2xl object-cover mx-auto mb-6"
-            style={{ border: '1px solid rgba(255,255,255,0.08)', opacity: 0.9 }}
+            className="w-14 h-14 rounded-lg object-cover mx-auto mb-6"
+            style={{ border: `1px solid ${colors.hairline}` }}
           />
-          <p className="text-[13px] font-semibold uppercase tracking-[0.18em] mb-4" style={{ color: '#D97706' }}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] mb-4" style={{ color: colors.deepGreen }}>
             Your mind belongs to you
           </p>
           <h3
-            className="text-[28px] md:text-[36px] font-bold mb-5 tracking-[-0.03em] leading-snug"
-            style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.55) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[36px] md:text-[48px] font-normal mb-6 tracking-[-0.02em] leading-snug"
+            style={{ color: colors.ink }}
           >
             Everything stays on your device.
           </h3>
-          <p className="text-[15px] leading-relaxed max-w-xl mx-auto" style={{ color: 'rgba(255,255,255,0.38)' }}>
+          <p className="text-[16px] leading-relaxed max-w-2xl mx-auto" style={{ color: colors.body_muted }}>
             Orivane processes all your reflections locally. No cloud training. No data sold.
             No human ever reads your writing. The most personal intelligence engine ever built
             is also the most private.
@@ -595,41 +500,37 @@ const QUOTES = [
 
 function TestimonialsSection() {
   return (
-    <section className="relative py-28 px-6">
+    <section className="relative py-24 px-6" style={{ background: colors.canvas }}>
       <div className="max-w-5xl mx-auto mb-20">
-        <div className="h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent)' }} />
+        <div className="h-px" style={{ background: colors.hairline }} />
       </div>
 
       <div className="max-w-5xl mx-auto">
         <Reveal>
           <h2
-            className="text-[28px] md:text-[38px] font-bold text-center leading-[1.15] tracking-[-0.03em] mb-14"
-            style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.45) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[42px] md:text-[60px] font-normal text-center leading-[1] tracking-[-0.02em] mb-16"
+            style={{ color: colors.ink }}
           >
             Early readers.<br />Real reflections.
           </h2>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {QUOTES.map((q, i) => (
             <Reveal key={i} delay={i * 0.1}>
               <div
-                className="rounded-2xl p-6 h-full flex flex-col justify-between"
+                className="rounded-lg p-6 h-full flex flex-col justify-between"
                 style={{
-                  background: 'rgba(255,255,255,0.022)',
-                  border: '1px solid rgba(255,255,255,0.06)',
+                  background: colors.paleBlue,
+                  border: `1px solid ${colors.hairline}`,
                 }}
               >
                 {/* Quote mark */}
-                <div className="text-[36px] leading-none mb-4" style={{ color: 'rgba(217,119,6,0.35)', fontFamily: 'Georgia, serif' }}>"</div>
-                <p className="text-[14px] leading-relaxed flex-1 mb-6" style={{ color: 'rgba(255,255,255,0.52)' }}>
+                <div className="text-[36px] leading-none mb-3" style={{ color: colors.actionBlue, fontFamily: 'Georgia, serif' }}>"</div>
+                <p className="text-[15px] leading-relaxed flex-1 mb-4" style={{ color: colors.body_muted }}>
                   {q.text}
                 </p>
-                <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.22)' }}>{q.author}</p>
+                <p className="text-[11px]" style={{ color: colors.muted }}>{q.author}</p>
               </div>
             </Reveal>
           ))}
@@ -642,44 +543,34 @@ function TestimonialsSection() {
 // ─── Final CTA ────────────────────────────────────────────────────────────────
 function FinalCTA({ onCTA }: { onCTA: () => void }) {
   return (
-    <section className="relative py-32 px-6">
+    <section className="relative py-24 px-6" style={{ background: colors.canvas }}>
       <Reveal>
         <div className="text-center max-w-2xl mx-auto">
           <img
             src="/icon.jpeg"
             alt="Orivane"
-            className="w-16 h-16 rounded-2xl object-cover mx-auto mb-8"
-            style={{
-              border: '1px solid rgba(255,255,255,0.09)',
-              boxShadow: '0 0 48px rgba(217,119,6,0.25)',
-            }}
+            className="w-16 h-16 rounded-lg object-cover mx-auto mb-8"
+            style={{ border: `1px solid ${colors.hairline}` }}
           />
           <h2
-            className="text-[36px] md:text-[52px] font-bold leading-[1.08] tracking-[-0.04em] mb-6"
-            style={{
-              background: 'linear-gradient(170deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.50) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[48px] md:text-[64px] font-normal leading-[1] tracking-[-0.03em] mb-6"
+            style={{ color: colors.ink }}
           >
-            Most people never understand<br />what drives them.
+            Most people never<br />understand what drives them.
           </h2>
-          <p className="text-[16px] leading-relaxed mb-10" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          <p className="text-[16px] leading-relaxed mb-10" style={{ color: colors.body_muted }}>
             You already know something is off. Orivane helps you see exactly what it is.
           </p>
           <motion.button
             onClick={onCTA}
-            whileHover={{ scale: 1.04, boxShadow: '0 0 64px rgba(217,119,6,0.6)' }}
-            whileTap={{ scale: 0.97 }}
-            className="inline-flex items-center gap-3 px-8 py-4 rounded-xl text-[16px] font-semibold text-white"
-            style={{
-              background: 'linear-gradient(135deg, #D97706 0%, #B45309 100%)',
-              boxShadow: '0 0 40px rgba(217,119,6,0.45)',
-            }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full text-[15px] font-medium text-white"
+            style={{ background: colors.primary }}
           >
             Open Orivane <ArrowRight size={16} />
           </motion.button>
-          <p className="mt-4 text-[12px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
+          <p className="mt-4 text-[12px]" style={{ color: colors.muted }}>
             Free to use · No account required to start
           </p>
         </div>
@@ -701,7 +592,6 @@ function ProWaitlistSection() {
       setError('Please enter a valid email address.')
       return
     }
-    // Store locally — no backend yet
     try {
       const existing: string[] = JSON.parse(localStorage.getItem('orivane_waitlist') ?? '[]')
       if (!existing.includes(trimmed)) {
@@ -713,50 +603,36 @@ function ProWaitlistSection() {
   }
 
   return (
-    <section className="relative py-24 px-6">
+    <section className="relative py-24 px-6" style={{ background: colors.canvas }}>
       <Reveal>
         <div
-          className="max-w-2xl mx-auto rounded-3xl p-10 md:p-14 text-center relative overflow-hidden"
+          className="max-w-2xl mx-auto rounded-2xl p-10 md:p-14 text-center relative overflow-hidden"
           style={{
-            background: 'linear-gradient(135deg, rgba(217,119,6,0.06) 0%, rgba(6,6,10,0) 70%)',
-            border: '1px solid rgba(217,119,6,0.14)',
+            background: colors.paleBlue,
+            border: `1px solid ${colors.hairline}`,
           }}
         >
-          {/* Corner glow */}
-          <div
-            className="pointer-events-none absolute -top-16 -left-16 w-56 h-56 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.10) 0%, transparent 70%)' }}
-          />
-          <div
-            className="pointer-events-none absolute -bottom-16 -right-16 w-56 h-56 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.07) 0%, transparent 70%)' }}
-          />
-
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-6"
-            style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.22)' }}>
+            style={{ background: `${colors.actionBlue}15`, border: `1px solid ${colors.actionBlue}35` }}>
             <motion.div
               className="w-1.5 h-1.5 rounded-full"
-              style={{ background: '#D97706' }}
+              style={{ background: colors.actionBlue }}
               animate={{ opacity: [0.5, 1, 0.5] }}
               transition={{ duration: 1.8, repeat: Infinity }}
             />
-            <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: '#D97706' }}>
+            <span className="text-[11px] font-semibold tracking-wider uppercase" style={{ color: colors.actionBlue }}>
               Pro · Early Access
             </span>
           </div>
 
           <h2
-            className="text-[28px] md:text-[38px] font-bold leading-[1.1] tracking-[-0.03em] mb-4"
-            style={{
-              background: 'linear-gradient(170deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.52) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[32px] md:text-[44px] font-normal leading-[1.1] tracking-[-0.02em] mb-4"
+            style={{ color: colors.ink }}
           >
             Be first when Pro unlocks.
           </h2>
-          <p className="text-[15px] leading-relaxed mb-8" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          <p className="text-[15px] leading-relaxed mb-8" style={{ color: colors.body_muted }}>
             Pro features — deeper simulations, advanced blind spot analysis, team models — are coming.
             Join the waitlist and you will be first to know.
           </p>
@@ -772,14 +648,14 @@ function ProWaitlistSection() {
               >
                 <div
                   className="w-12 h-12 rounded-full flex items-center justify-center"
-                  style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.25)' }}
+                  style={{ background: `${colors.actionBlue}18`, border: `1px solid ${colors.actionBlue}35` }}
                 >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(52,211,153,0.9)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={colors.actionBlue} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </div>
-                <p className="text-[16px] font-semibold" style={{ color: 'rgba(255,255,255,0.82)' }}>You're on the list.</p>
-                <p className="text-[13px]" style={{ color: 'rgba(255,255,255,0.32)' }}>
+                <p className="text-[16px] font-medium" style={{ color: colors.ink }}>You're on the list.</p>
+                <p className="text-[13px]" style={{ color: colors.muted }}>
                   We'll reach out when Pro access opens. No spam, ever.
                 </p>
               </motion.div>
@@ -796,24 +672,20 @@ function ProWaitlistSection() {
                   value={email}
                   onChange={e => { setEmail(e.target.value); setError('') }}
                   placeholder="your@email.com"
-                  className="flex-1 px-4 py-3 rounded-xl text-[14px] outline-none transition-all duration-200"
+                  className="flex-1 px-4 py-3 rounded-lg text-[14px] outline-none transition-all duration-200"
                   style={{
-                    background:   'rgba(255,255,255,0.04)',
-                    border:       `1px solid ${error ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.09)'}`,
-                    color:        'rgba(255,255,255,0.82)',
-                    caretColor:   '#D97706',
+                    background: colors.canvas,
+                    border: `1px solid ${error ? colors.error : colors.hairline}`,
+                    color: colors.ink,
+                    caretColor: colors.actionBlue,
                   }}
                 />
                 <motion.button
                   type="submit"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                  className="px-6 py-3 rounded-xl text-[14px] font-semibold whitespace-nowrap"
-                  style={{
-                    background:  'linear-gradient(135deg, #D97706, #B45309)',
-                    color:       'white',
-                    boxShadow:   '0 0 24px rgba(217,119,6,0.3)',
-                  }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="px-6 py-3 rounded-lg text-[14px] font-medium whitespace-nowrap text-white"
+                  style={{ background: colors.primary }}
                 >
                   Join Waitlist
                 </motion.button>
@@ -822,11 +694,11 @@ function ProWaitlistSection() {
           </AnimatePresence>
 
           {error && (
-            <p className="mt-3 text-[12px]" style={{ color: 'rgba(248,113,113,0.8)' }}>{error}</p>
+            <p className="mt-3 text-[12px]" style={{ color: colors.error }}>{error}</p>
           )}
 
           {!submitted && (
-            <p className="mt-4 text-[11px]" style={{ color: 'rgba(255,255,255,0.16)' }}>
+            <p className="mt-4 text-[11px]" style={{ color: colors.muted }}>
               No credit card · No commitment · Just an email
             </p>
           )}
@@ -893,27 +765,23 @@ const SOCIAL_LINKS: SocialLink[] = [
 
 function CommunitySection() {
   return (
-    <section className="relative py-24 px-6">
+    <section className="relative py-24 px-6" style={{ background: colors.canvas }}>
       <div className="max-w-5xl mx-auto mb-20">
-        <div className="h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent)' }} />
+        <div className="h-px" style={{ background: colors.hairline }} />
       </div>
 
       <div className="max-w-4xl mx-auto">
         <Reveal>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] mb-4 text-center" style={{ color: '#D97706' }}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] mb-4 text-center" style={{ color: colors.deepGreen }}>
             Community
           </p>
           <h2
-            className="text-[30px] md:text-[42px] font-bold text-center leading-[1.12] tracking-[-0.03em] mb-5"
-            style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.90) 0%, rgba(255,255,255,0.48) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className="text-[42px] md:text-[56px] font-normal text-center leading-[1] tracking-[-0.02em] mb-6"
+            style={{ color: colors.ink }}
           >
             Follow the build.
           </h2>
-          <p className="text-[15px] text-center mb-14" style={{ color: 'rgba(255,255,255,0.30)' }}>
+          <p className="text-[15px] text-center mb-14" style={{ color: colors.body_muted }}>
             We share updates, insights, and early access drops across these channels.
           </p>
         </Reveal>
@@ -925,34 +793,34 @@ function CommunitySection() {
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                whileHover={{ y: -5, boxShadow: `0 20px 60px rgba(0,0,0,0.6)` }}
+                whileHover={{ y: -3 }}
                 whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="group flex items-center gap-4 px-5 py-4 rounded-2xl cursor-pointer block"
+                transition={{ duration: 0.25 }}
+                className="group flex items-center gap-4 px-5 py-4 rounded-lg cursor-pointer block"
                 style={{
-                  background: 'rgba(255,255,255,0.025)',
-                  border: '1px solid rgba(255,255,255,0.07)',
+                  background: colors.softStone,
+                  border: `1px solid ${colors.hairline}`,
                   textDecoration: 'none',
                 }}
               >
                 <div
-                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-300"
+                  className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300"
                   style={{ background: `${link.color}18`, color: link.color, border: `1px solid ${link.color}30` }}
                 >
                   {link.icon}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                  <p className="text-[13px] font-medium" style={{ color: colors.ink }}>
                     {link.label}
                   </p>
-                  <p className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                  <p className="text-[11px] truncate" style={{ color: colors.muted }}>
                     {link.handle}
                   </p>
                 </div>
                 <ArrowRight
                   size={13}
                   className="ml-auto flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  style={{ color: 'rgba(255,255,255,0.40)' }}
+                  style={{ color: colors.muted }}
                 />
               </motion.a>
             </Reveal>
@@ -966,20 +834,20 @@ function CommunitySection() {
 // ─── Footer ───────────────────────────────────────────────────────────────────
 function Footer() {
   return (
-    <footer className="relative py-12 px-6" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+    <footer className="relative py-12 px-6" style={{ borderTop: `1px solid ${colors.hairline}`, background: colors.canvas }}>
       <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-3">
           <img
             src="/icon.jpeg"
             alt="Orivane"
-            className="w-8 h-8 rounded-xl object-cover"
-            style={{ border: '1px solid rgba(255,255,255,0.08)', opacity: 0.75 }}
+            className="w-8 h-8 rounded-lg object-cover"
+            style={{ border: `1px solid ${colors.hairline}` }}
           />
           <div>
-            <p className="text-[13px] font-semibold" style={{ color: 'rgba(255,255,255,0.55)', letterSpacing: '-0.01em' }}>
+            <p className="text-[13px] font-medium" style={{ color: colors.ink, letterSpacing: '-0.01em' }}>
               Orivane
             </p>
-            <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+            <p className="text-[10px]" style={{ color: colors.muted }}>
               See the patterns shaping you
             </p>
           </div>
@@ -992,8 +860,8 @@ function Footer() {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: 'rgba(255,255,255,0.28)' }}
-              className="hover:text-white/60 transition-colors duration-150"
+              style={{ color: colors.muted }}
+              className="hover:text-gray-800 transition-colors duration-150"
             >
               {link.label === 'X (Twitter)' ? (
                 <Twitter size={14} />
@@ -1008,7 +876,7 @@ function Footer() {
           ))}
         </div>
 
-        <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
+        <p className="text-[11px]" style={{ color: colors.muted }}>
           © {new Date().getFullYear()} Orivane. All rights reserved.
         </p>
       </div>
@@ -1041,10 +909,9 @@ export default function Landing() {
     <div
       ref={containerRef}
       className="relative h-full overflow-y-auto overflow-x-hidden scrollbar-none"
-      style={{ background: '#06060A', color: 'white' }}
+      style={{ background: colors.canvas, color: colors.ink }}
     >
       <ScrollProgress containerRef={containerRef} />
-      <AmbientOrbs />
 
       <Nav onCTA={handleCTA} />
 
