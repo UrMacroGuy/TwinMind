@@ -71,8 +71,8 @@ function AppInner() {
       <FeedbackWidget />
 
       <Routes>
-        {/* Public routes — visible without auth */}
-        <Route path="/"        element={<Landing />} />
+        {/* Public routes — landing is now the static HTML page */}
+        <Route path="/"        element={<Navigate to="/dashboard" replace />} />
 
         {/* Protected routes */}
         <Route path="/" element={<Layout />}>
