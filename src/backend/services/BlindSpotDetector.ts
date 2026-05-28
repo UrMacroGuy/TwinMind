@@ -1,6 +1,7 @@
 import type { Memory, BlindSpot, BehaviorPattern, Project } from '../../shared/types'
 import type { AIAnalyzer } from './AIAnalyzer'
 import { EvidenceLinker } from './EvidenceLinker'
+import { ContradictionEngine } from './ContradictionEngine'
 import { v4 as uuid } from 'uuid'
 
 interface SemanticTheme {
@@ -22,7 +23,10 @@ const SEMANTIC_THEMES: SemanticTheme[] = [
 ]
 
 export class BlindSpotDetector {
-  constructor(private evidenceLinker: EvidenceLinker = new EvidenceLinker()) {}
+  constructor(
+    private evidenceLinker: EvidenceLinker = new EvidenceLinker(),
+    private contradictionEngine: ContradictionEngine = new ContradictionEngine()
+  ) {}
 
   detectBlindSpots(memories: Memory[], projects: Project[]): BlindSpot[] {
     const spots: BlindSpot[] = []
@@ -35,7 +39,10 @@ export class BlindSpotDetector {
     if (excitementCycle) spots.push(excitementCycle)
 
     // ── Memory content detectors ────────────────────────────────────────────
-    const contradictions = this.detectSelfContradictions(memories)
+    const contradictions = [
+      ...this.contradictionEngine.analyze(memories),
+      ...this.detectSelfContradictions(memories)
+    ]
     spots.push(...contradictions)
 
     const ignoredWarnings = this.detectIgnoredWarnings(memories)
@@ -61,7 +68,7 @@ export class BlindSpotDetector {
     if (awarenessGap) spots.push(awarenessGap)
 
     // Deduplicate by title similarity, keep highest severity
-    const deduplicated = this.deduplicate(spots)
+    const deduplicated = this.deduplicate(spots).map(spot => this.withEvidenceContext(spot, memories))
     return deduplicated.sort((a, b) => b.severity - a.severity)
   }
 
@@ -455,6 +462,72 @@ export class BlindSpotDetector {
   }
 
   // ── Deduplication ────────────────────────────────────────────────────────
+
+  private withEvidenceContext(spot: BlindSpot, memories: Memory[]): BlindSpot {
+    const evidenceIds = spot.evidenceIds ?? []
+    const evidenceMemories = evidenceIds
+      .map(id => memories.find(m => m.id === id))
+      .filter((m): m is Memory => Boolean(m))
+
+    const quoteFallback = evidenceMemories
+      .slice(0, 3)
+      .map(m => this.quote(m.content))
+
+    const confidence = spot.confidence ?? this.estimateConfidence(spot, evidenceMemories.length)
+
+    return {
+      ...spot,
+      confidence,
+      confidenceLabel: spot.confidenceLabel ?? this.confidenceLabel(confidence),
+      reasoning: spot.reasoning ?? this.defaultReasoning(spot),
+      evidenceSummary: spot.evidenceSummary ?? this.defaultEvidenceSummary(spot, evidenceMemories.length),
+      relatedMemoryIds: spot.relatedMemoryIds ?? evidenceMemories.slice(0, 8).map(m => m.id),
+      detector: spot.detector ?? `blindspot:${spot.type}`,
+      evidenceQuotes: spot.evidenceQuotes?.length ? spot.evidenceQuotes : quoteFallback
+    }
+  }
+
+  private quote(content: string): string {
+    const clean = content.replace(/\s+/g, ' ').trim()
+    return clean.length <= 140 ? clean : `${clean.slice(0, 139).trim()}...`
+  }
+
+  private estimateConfidence(spot: BlindSpot, evidenceCount: number): number {
+    const quoteBonus = (spot.evidenceQuotes?.length ?? 0) * 0.04
+    const evidenceBonus = Math.min(evidenceCount * 0.09, 0.36)
+    const severitySignal = Math.min(spot.severity * 0.28, 0.22)
+    return Math.min(0.34 + quoteBonus + evidenceBonus + severitySignal, 0.90)
+  }
+
+  private confidenceLabel(confidence: number): 'low' | 'medium' | 'high' {
+    if (confidence >= 0.72) return 'high'
+    if (confidence >= 0.48) return 'medium'
+    return 'low'
+  }
+
+  private defaultEvidenceSummary(spot: BlindSpot, evidenceCount: number): string {
+    if (evidenceCount === 0) {
+      return 'Evidence references are limited; treat this as a low-confidence hypothesis.'
+    }
+    return `${evidenceCount} supporting ${evidenceCount === 1 ? 'memory' : 'memories'} linked to this ${spot.type.replace('_', ' ')} signal.`
+  }
+
+  private defaultReasoning(spot: BlindSpot): string {
+    switch (spot.type) {
+      case 'self_contradiction':
+        return 'Compared stated intention, identity, or value language against recorded behavior and emotional context.'
+      case 'cycle':
+        return 'Looked for repeated timing patterns where similar emotional or behavioral states recur after an initial trigger.'
+      case 'repeated_mistake':
+        return 'Counted repeated outcomes across memories or projects and checked whether they cluster around the same failure mode.'
+      case 'bias':
+        return 'Detected recurring language that suggests a cognitive preference shaping interpretation or decision-making.'
+      case 'ignored_pattern':
+        return 'Found entries where the user names a warning, repeats a prior problem, or recognizes a pattern without clear later resolution.'
+      default:
+        return 'Pattern generated from local memories and linked evidence.'
+    }
+  }
 
   private deduplicate(spots: BlindSpot[]): BlindSpot[] {
     // Allow up to 2 spots per type (sorted highest severity first).

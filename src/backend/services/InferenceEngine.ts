@@ -121,8 +121,15 @@ export class InferenceEngine {
    * Sends full memory content — no truncation.
    */
   async enrichInsightsWithAI(insights: Insight[], memories: Memory[], profile: TwinProfile): Promise<Insight[]> {
-    const NVIDIA_KEY = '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'
-    const apiKey = (this.aiAnalyzer?.isConfigured() ? NVIDIA_KEY : null) ?? NVIDIA_KEY
+    if (!this.aiAnalyzer?.isConfigured()) return insights
+    try {
+      return await this.aiAnalyzer.refineInsights(insights, memories, profile)
+    } catch (err) {
+      console.warn('[InferenceEngine] AI insight refinement failed, keeping local insights:', err)
+      return insights
+    }
+
+    const apiKey = ''
 
     // Sort by confidence, take top 3 for enrichment
     const sorted = [...insights].sort((a, b) => b.confidence - a.confidence)

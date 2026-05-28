@@ -4,7 +4,60 @@ export const TWIN_PROFILE_ID = 'default'
 
 export const MEMORY_TYPES = [
   'chat', 'journal', 'goal', 'decision', 'reflection',
+  'conflict', 'lesson', 'fear', 'breakthrough', 'relationship',
+  'burnout', 'goal_progress', 'contradiction', 'self_observation',
   'habit', 'note', 'project_update', 'upload', 'conversation'
+] as const
+
+export const CORE_MEMORY_TYPES = [
+  'reflection',
+  'decision',
+  'conflict',
+  'lesson',
+  'fear',
+  'breakthrough',
+  'relationship',
+  'burnout',
+  'goal_progress',
+  'contradiction',
+  'self_observation'
+] as const
+
+export const MEMORY_TYPE_LABELS: Record<string, string> = {
+  chat: 'Chat',
+  journal: 'Journal',
+  goal: 'Goal',
+  decision: 'Decision',
+  reflection: 'Reflection',
+  conflict: 'Conflict',
+  lesson: 'Lesson',
+  fear: 'Fear',
+  breakthrough: 'Breakthrough',
+  relationship: 'Relationship',
+  burnout: 'Burnout',
+  goal_progress: 'Goal progress',
+  contradiction: 'Contradiction',
+  self_observation: 'Self-observation',
+  habit: 'Habit',
+  note: 'Note',
+  project_update: 'Project update',
+  upload: 'Upload',
+  conversation: 'Conversation'
+}
+
+export const EMOTIONAL_TAGS = [
+  'anxious',
+  'calm',
+  'energized',
+  'lonely',
+  'resentful',
+  'hopeful',
+  'ashamed',
+  'proud',
+  'afraid',
+  'relieved',
+  'overwhelmed',
+  'misunderstood'
 ] as const
 
 export const TRAIT_LABELS: Record<string, string> = {

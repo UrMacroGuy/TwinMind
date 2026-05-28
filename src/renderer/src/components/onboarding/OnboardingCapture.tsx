@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowRight, Brain, CheckCircle2 } from 'lucide-react'
+import { ArrowRight, Brain, CheckCircle2, Mail, User } from 'lucide-react'
 import type { MemoryType } from '../../../../shared/types'
 import {
   buildPsychProfile,
@@ -78,7 +78,7 @@ const BUILD_STEPS = [
 
 // ── Phase type ──────────────────────────────────────────────────────────────
 
-type Phase = 'welcome' | 'question' | 'building'
+type Phase = 'welcome' | 'question' | 'building' | 'capture-email' | 'capture-name'
 
 interface Props {
   onComplete: () => void
@@ -526,6 +526,135 @@ function BuildingScreen({ onDone }: { onDone: () => void }) {
   )
 }
 
+// ── Capture screen (email / name) ────────────────────────────────────────────
+
+function CaptureScreen({
+  type, title, subtitle, placeholder, onNext, onSkip,
+}: {
+  type: 'email' | 'name'
+  title: string
+  subtitle: string
+  placeholder: string
+  onNext: (value: string) => void
+  onSkip: () => void
+}) {
+  const [value, setValue] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const t = setTimeout(() => inputRef.current?.focus(), 200)
+    return () => clearTimeout(t)
+  }, [])
+
+  const canSubmit = value.trim().length >= 1
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && canSubmit) onNext(value.trim())
+  }
+
+  return (
+    <motion.div
+      key={`capture-${type}`}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -16 }}
+      transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+      className="w-full max-w-[440px] mx-auto px-6 flex flex-col items-center text-center"
+    >
+      {/* Icon orb */}
+      <motion.div
+        className="w-16 h-16 rounded-2xl mb-8 flex items-center justify-center"
+        style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.25)' }}
+        animate={{ scale: [1, 1.04, 1], boxShadow: ['0 0 0px rgba(217,119,6,0)', '0 0 20px rgba(217,119,6,0.12)', '0 0 0px rgba(217,119,6,0)'] }}
+        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        {type === 'email'
+          ? <Mail size={24} className="text-amber-400" />
+          : <User size={24} className="text-amber-400" />
+        }
+      </motion.div>
+
+      <motion.h2
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.08 }}
+        className="text-[28px] md:text-[32px] font-bold mb-3 leading-tight"
+        style={{ color: 'rgba(255,255,255,0.9)', letterSpacing: '-0.03em' }}
+      >
+        {title}
+      </motion.h2>
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.15 }}
+        className="text-[13px] leading-relaxed mb-9 max-w-[320px]"
+        style={{ color: 'rgba(255,255,255,0.32)' }}
+      >
+        {subtitle}
+      </motion.p>
+
+      {/* Input */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.22 }}
+        className="w-full"
+      >
+        <div
+          className="rounded-2xl transition-all duration-200"
+          style={{
+            background: 'rgba(255,255,255,0.025)',
+            border: `1px solid ${canSubmit ? 'rgba(217,119,6,0.35)' : 'rgba(255,255,255,0.07)'}`,
+            boxShadow: canSubmit ? '0 0 20px rgba(217,119,6,0.06)' : 'none',
+          }}
+        >
+          <input
+            ref={inputRef}
+            type={type === 'email' ? 'email' : 'text'}
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            autoComplete={type === 'email' ? 'email' : 'given-name'}
+            className="w-full bg-transparent px-5 py-4 text-[16px] text-center outline-none"
+            style={{ color: 'rgba(255,255,255,0.85)', caretColor: AMBER }}
+          />
+        </div>
+        <style>{`input::placeholder { color: rgba(255,255,255,0.18); text-align: center; }`}</style>
+
+        <motion.button
+          onClick={() => canSubmit && onNext(value.trim())}
+          disabled={!canSubmit}
+          whileHover={canSubmit ? { scale: 1.02, y: -1 } : {}}
+          whileTap={canSubmit ? { scale: 0.97 } : {}}
+          className="mt-4 w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-[14px] font-semibold transition-all duration-200"
+          style={canSubmit ? {
+            background: 'linear-gradient(135deg, rgba(180,83,9,0.9), rgba(217,119,6,1))',
+            color: 'rgba(255,255,255,0.95)',
+            boxShadow: '0 0 24px rgba(217,119,6,0.3)',
+          } : {
+            background: 'rgba(255,255,255,0.05)',
+            color: 'rgba(255,255,255,0.22)',
+          }}
+        >
+          <span>Continue</span>
+          <ArrowRight size={14} />
+        </motion.button>
+
+        <button
+          onClick={onSkip}
+          className="mt-4 text-[11px] transition-colors"
+          style={{ color: 'rgba(255,255,255,0.16)' }}
+          onMouseEnter={e => ((e.target as HTMLElement).style.color = 'rgba(255,255,255,0.38)')}
+          onMouseLeave={e => ((e.target as HTMLElement).style.color = 'rgba(255,255,255,0.16)')}
+        >
+          Skip for now
+        </button>
+      </motion.div>
+    </motion.div>
+  )
+}
+
 // ── Main component ───────────────────────────────────────────────────────────
 
 export default function OnboardingCapture({ onComplete }: Props) {
@@ -556,15 +685,27 @@ export default function OnboardingCapture({ onComplete }: Props) {
     if (Object.keys(answers).length > 0) {
       savePsychProfile(buildPsychProfile(answers))
     }
-    localStorage.setItem(ONBOARDING_KEY, '1')
-    setExiting(true)
-    setTimeout(onComplete, 500)
+    completeOnboarding()
   }
 
-  const handleBuildDone = () => {
+  const completeOnboarding = () => {
     localStorage.setItem(ONBOARDING_KEY, '1')
     setExiting(true)
     setTimeout(onComplete, 400)
+  }
+
+  const handleBuildDone = () => {
+    setPhase('capture-email')
+  }
+
+  const handleEmailCapture = (email: string) => {
+    if (email) localStorage.setItem('orivane_user_email', email)
+    setPhase('capture-name')
+  }
+
+  const handleNameCapture = (name: string) => {
+    if (name) localStorage.setItem('orivane_user_name', name)
+    completeOnboarding()
   }
 
   return (
@@ -603,6 +744,28 @@ export default function OnboardingCapture({ onComplete }: Props) {
             )}
             {phase === 'building' && (
               <BuildingScreen key="building" onDone={handleBuildDone} />
+            )}
+            {phase === 'capture-email' && (
+              <CaptureScreen
+                key="capture-email"
+                type="email"
+                title="What's your email?"
+                subtitle="We'll use it to sync your model in the future. Nothing promotional — ever."
+                placeholder="you@example.com"
+                onNext={handleEmailCapture}
+                onSkip={() => handleEmailCapture('')}
+              />
+            )}
+            {phase === 'capture-name' && (
+              <CaptureScreen
+                key="capture-name"
+                type="name"
+                title="What should we call you?"
+                subtitle="Orivane will use your name throughout the experience."
+                placeholder="Your first name"
+                onNext={handleNameCapture}
+                onSkip={() => handleNameCapture('')}
+              />
             )}
           </AnimatePresence>
         </motion.div>

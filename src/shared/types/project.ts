@@ -59,7 +59,7 @@ export interface ProjectPattern {
 export interface KnowledgeNode {
   id: string
   label: string
-  type: 'goal' | 'habit' | 'project' | 'belief' | 'person' | 'skill' | 'outcome' | 'memory'
+  type: 'goal' | 'habit' | 'project' | 'belief' | 'person' | 'skill' | 'outcome' | 'memory' | 'emotional_cluster' | 'unresolved_loop' | 'identity_anchor' | 'value_conflict'
   weight: number
   metadata: Record<string, unknown>
   createdAt: number
