@@ -45,7 +45,7 @@ export function useNotifications(): void {
         changed = true
         sendNotification(
           `🎯 ${milestone} memories reached!`,
-          `You've added ${milestone} memories to TwinMind — your twin is getting sharper.`,
+          `You've added ${milestone} memories to Orivane — your model is getting sharper.`,
           `milestone-${milestone}`
         )
         break // one notification per render cycle
@@ -66,7 +66,7 @@ export function useNotifications(): void {
 
     sendNotification(
       `🔍 Blind spot${blindSpots.length > 1 ? 's' : ''} detected`,
-      `Your twin found ${blindSpots.length} blind spot${blindSpots.length > 1 ? 's' : ''}. Check the Blind Spots page.`,
+      `Orivane detected ${blindSpots.length} blind spot${blindSpots.length > 1 ? 's' : ''}. Check the Blind Spots page.`,
       'blindspot-daily'
     )
   }, [profile, notifyBlindSpot])
@@ -82,7 +82,7 @@ export function useNotifications(): void {
     const t = setTimeout(() => {
       sendNotification(
         '🌅 Daily reflection',
-        "What's on your mind today? Add a memory to keep your twin growing.",
+        "What's on your mind today? Add a reflection to keep your model growing.",
         'daily-prompt'
       )
     }, 4000)

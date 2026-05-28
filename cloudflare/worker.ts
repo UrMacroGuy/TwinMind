@@ -20,6 +20,8 @@ export interface Env {
   // Optional: set CLERK_PUBLISHABLE_KEY in wrangler.toml [vars] to enable
   // full JWT signature verification. Leave unset to trust the JWT payload.
   CLERK_PUBLISHABLE_KEY?: string
+  // Required for license key management. Set via: wrangler secret put ADMIN_SECRET
+  ADMIN_SECRET?: string
 }
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
@@ -43,6 +45,16 @@ function json(data: unknown, status = 200) {
 
 function err(msg: string, status = 400) {
   return json({ error: msg }, status)
+}
+
+// ── License key helpers ───────────────────────────────────────────────────────
+
+const KEY_PATTERN = /^TWIN-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/
+
+function generateKey(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  const seg   = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+  return `TWIN-${seg()}-${seg()}-${seg()}-${seg()}`
 }
 
 // ── JWT helpers ───────────────────────────────────────────────────────────────
@@ -429,6 +441,65 @@ export default {
 
     if (path === '/api/health') {
       return json({ ok: true, ts: Date.now() })
+    }
+
+    // ── License: admin key creation ───────────────────────────────────────────
+    // POST /api/admin/keys  { plan, email? }
+    // Header: X-Admin-Secret: <ADMIN_SECRET>
+    // Returns: { key, plan }
+
+    if (path === '/api/admin/keys' && method === 'POST') {
+      const secret = request.headers.get('X-Admin-Secret')
+      if (!secret || secret !== env.ADMIN_SECRET) return err('Unauthorized', 401)
+
+      const b = await request.json() as { plan?: string; email?: string }
+      const VALID_PLANS = ['monthly', 'yearly', 'lifetime']
+      if (!b.plan || !VALID_PLANS.includes(b.plan)) {
+        return err('plan must be monthly | yearly | lifetime')
+      }
+
+      const key = generateKey()
+      await env.DB.prepare(
+        'INSERT INTO licenses (key, plan, email, created_at) VALUES (?, ?, ?, ?)'
+      ).bind(key, b.plan, b.email ?? '', Date.now()).run()
+
+      return json({ key, plan: b.plan })
+    }
+
+    // ── License: activate a key ────────────────────────────────────────────────
+    // POST /api/keys/activate  { key, device_id? }
+    // Returns: { ok, plan? } or { ok: false, reason }
+
+    if (path === '/api/keys/activate' && method === 'POST') {
+      const b = await request.json() as { key?: string; device_id?: string }
+      const key = (b.key ?? '').trim().toUpperCase()
+
+      if (!KEY_PATTERN.test(key)) {
+        return json({ ok: false, reason: 'Invalid key format. Expected TWIN-XXXX-XXXX-XXXX-XXXX.' })
+      }
+
+      type LicenseRow = { plan: string; activated_at: number | null; device_id: string | null }
+      const row = await env.DB.prepare(
+        'SELECT plan, activated_at, device_id FROM licenses WHERE key = ?'
+      ).bind(key).first<LicenseRow>()
+
+      if (!row) {
+        return json({ ok: false, reason: 'Key not found. Double-check or contact pratyushdave80@gmail.com' })
+      }
+
+      if (row.activated_at !== null) {
+        // Same device re-activating (e.g. after a reinstall) — allow it
+        if (b.device_id && row.device_id === b.device_id) {
+          return json({ ok: true, plan: row.plan })
+        }
+        return json({ ok: false, reason: 'This key has already been activated on another device. Contact pratyushdave80@gmail.com for a replacement.' })
+      }
+
+      await env.DB.prepare(
+        'UPDATE licenses SET activated_at = ?, device_id = ? WHERE key = ?'
+      ).bind(Date.now(), b.device_id ?? null, key).run()
+
+      return json({ ok: true, plan: row.plan })
     }
 
     return json({ error: 'not found' }, 404)

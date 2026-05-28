@@ -65,17 +65,17 @@ export default function CommandPalette() {
 
   const ITEMS: PaletteItem[] = useMemo(() => [
     {
-      id: 'dashboard', label: 'Dashboard', description: 'Twin insights and overview',
+      id: 'dashboard', label: 'Dashboard', description: 'Psychological insights and overview',
       icon: LayoutDashboard, group: 'navigate', shortcut: '⌘1',
       action: () => go('/dashboard')
     },
     {
-      id: 'twin', label: 'Twin Profile', description: 'Personality dimensions and traits',
+      id: 'twin', label: 'Self Model', description: 'Personality dimensions and traits',
       icon: User, group: 'navigate', shortcut: '⌘2',
       action: () => go('/twin')
     },
     {
-      id: 'memories', label: 'Memory Timeline', description: 'Browse and filter your memories',
+      id: 'memories', label: 'Reflections', description: 'Browse and filter your reflections',
       icon: Clock, group: 'navigate', shortcut: '⌘3',
       action: () => go('/memories')
     },
@@ -85,7 +85,7 @@ export default function CommandPalette() {
       action: () => go('/future')
     },
     {
-      id: 'past', label: 'Past Simulator', description: 'Revisit past decisions with your twin',
+      id: 'past', label: 'Past Simulator', description: 'Revisit past decisions with your model',
       icon: Rewind, group: 'navigate', shortcut: '⌘5',
       action: () => go('/past')
     },
@@ -100,27 +100,27 @@ export default function CommandPalette() {
       action: () => go('/blindspots')
     },
     {
-      id: 'graph', label: 'Knowledge Graph', description: 'Living map of your goals and beliefs',
+      id: 'graph', label: 'Mind Map', description: 'Living map of your goals and beliefs',
       icon: Network, group: 'navigate', shortcut: '⌘8',
       action: () => go('/graph')
     },
     {
-      id: 'guide', label: 'How It Works', description: 'Learn about the TwinMind engine',
+      id: 'guide', label: 'How It Works', description: 'Learn about the Orivane engine',
       icon: BookOpen, group: 'navigate',
       action: () => go('/guide')
     },
     {
-      id: 'settings', label: 'Settings', description: 'Configure TwinMind and manage data',
+      id: 'settings', label: 'Settings', description: 'Configure Orivane and manage data',
       icon: Settings, group: 'navigate', shortcut: '⌘9',
       action: () => go('/settings')
     },
     {
-      id: 'add-memory', label: 'Add Memory', description: 'Capture a journal, goal, or decision',
+      id: 'add-memory', label: 'Add Reflection', description: 'Capture a journal, goal, or decision',
       icon: Plus, group: 'action',
       action: () => { document.getElementById('add-memory-btn')?.click(); close() }
     },
     {
-      id: 'recompute', label: 'Recompute Twin', description: 'Rebuild personality profile from all memories',
+      id: 'recompute', label: 'Refresh Analysis', description: 'Rebuild personality profile from all reflections',
       icon: RefreshCw, group: 'action',
       action: () => { recompute(); close() }
     },

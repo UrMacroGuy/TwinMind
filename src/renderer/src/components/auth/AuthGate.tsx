@@ -33,11 +33,11 @@ function SignInPage() {
         >
           <Brain className="w-5 h-5 text-indigo-400" />
         </div>
-        <span className="text-xl font-semibold text-white/85 tracking-tight">TwinMind</span>
+        <span className="text-xl font-semibold text-white/85 tracking-tight">Orivane</span>
       </div>
 
       <p className="text-white/40 text-sm mb-8 text-center max-w-xs leading-relaxed">
-        Sign in to sync your memories and twin profile across all your devices.
+        Sign in to sync your reflections and psychological model across all your devices.
       </p>
 
       {/* Clerk sign-in widget */}
@@ -169,7 +169,7 @@ export function AuthGate({ children }: Props) {
 
   if (!isLoaded)   return <LoadingScreen label="Loading…" />
   if (!isSignedIn) return <SignInPage />
-  if (!apiReady)   return <LoadingScreen label="Syncing your twin…" />
+  if (!apiReady)   return <LoadingScreen label="Loading your model…" />
 
   return <>{children}</>
 }

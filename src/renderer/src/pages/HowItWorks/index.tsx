@@ -23,8 +23,8 @@ const HOW_IT_WORKS = [
     step_n: '02'
   },
   {
-    step: 'Twin thinks',
-    detail: 'Evidence-weighted personality, blind spots, growth trajectory, knowledge graph.',
+    step: 'Model thinks',
+    detail: 'Evidence-weighted personality, blind spots, growth trajectory, mind map.',
     icon: Sparkles,
     step_n: '03'
   }
@@ -33,14 +33,14 @@ const HOW_IT_WORKS = [
 const FEATURES = [
   {
     icon: Brain,
-    color: 'text-violet-400',
-    bg: 'bg-violet-950/40',
-    glow: '140, 139, 250',
-    title: 'Twin Profile',
+    color: 'text-amber-400',
+    bg: 'bg-amber-950/40',
+    glow: '217, 119, 6',
+    title: 'Self Model',
     description:
       'Builds your personality across 8 dimensions — discipline, curiosity, risk tolerance, creativity, and more. Each score is calculated from real patterns in your actual writing.',
     path: '/twin',
-    badge: '5 memories'
+    badge: '5 reflections'
   },
   {
     icon: Eye,
@@ -49,9 +49,9 @@ const FEATURES = [
     glow: '248, 113, 113',
     title: 'Blind Spot Detection',
     description:
-      'Detects repeated mistakes, ignored warnings, novelty bias, and abandonment cycles. Every blind spot is backed by exact quoted sentences from your memories.',
+      'Detects repeated mistakes, ignored warnings, novelty bias, and abandonment cycles. Every blind spot is backed by exact quoted sentences from your reflections.',
     path: '/blindspots',
-    badge: '10 memories'
+    badge: '10 reflections'
   },
   {
     icon: Zap,
@@ -62,35 +62,35 @@ const FEATURES = [
     description:
       'Uses your goals, current trajectory, and historical behavior to model possible futures. Not predictions — probability-weighted scenarios grounded in your actual patterns.',
     path: '/future',
-    badge: '15 memories'
+    badge: '15 reflections'
   },
   {
     icon: Clock,
     color: 'text-emerald-400',
     bg: 'bg-emerald-950/40',
     glow: '52, 211, 153',
-    title: 'Memory Timeline',
+    title: 'Reflections',
     description:
       'Auto-detects project milestones, habit shifts, growth accelerations, and decision clusters. Your personal history as an explorable, evidence-linked timeline.',
     path: '/memories',
-    badge: '8 memories'
+    badge: '8 reflections'
   },
   {
     icon: Network,
     color: 'text-amber-400',
     bg: 'bg-amber-950/40',
     glow: '251, 191, 36',
-    title: 'Knowledge Graph',
+    title: 'Mind Map',
     description:
       'Maps relationships between your goals, projects, habits, and beliefs as a living neural graph. See how different areas of your life connect and influence each other.',
     path: '/graph',
-    badge: '10 memories'
+    badge: '10 reflections'
   },
   {
     icon: FolderOpen,
-    color: 'text-blue-400',
-    bg: 'bg-blue-950/40',
-    glow: '96, 165, 250',
+    color: 'text-teal-400',
+    bg: 'bg-teal-950/40',
+    glow: '45, 212, 191',
     title: 'Projects',
     description:
       'Track active projects alongside your memories. The engine detects health, completion patterns, and whether your focus matches your stated goals.',
@@ -102,10 +102,10 @@ const FEATURES = [
 const STEPS = [
   {
     number: '01',
-    title: 'Write your first memory',
+    title: 'Write your first reflection',
     description:
       'A journal entry, recent thought, or observation about yourself. It can be short. Every word teaches the engine something.',
-    action: 'Open Memory',
+    action: 'Open Reflections',
     path: '/memories'
   },
   {
@@ -114,7 +114,7 @@ const STEPS = [
     description:
       'What are you trying to achieve right now? Goals give the engine context to measure progress, detect gaps, and calculate completion rates.',
     action: 'Add a goal',
-    path: '/memories'
+    path: '/goals'
   },
   {
     number: '03',
@@ -126,10 +126,10 @@ const STEPS = [
   },
   {
     number: '04',
-    title: 'Watch your Twin emerge',
+    title: 'Watch your model emerge',
     description:
-      'After 5 memories, personality traits appear. After 10, blind spots surface. After 15, your future simulator activates. The Twin earns its understanding.',
-    action: 'View Twin',
+      'After 5 reflections, personality traits appear. After 10, blind spots surface. After 15, your future simulator activates. The model earns its understanding.',
+    action: 'View Self Model',
     path: '/twin'
   }
 ]
@@ -144,7 +144,7 @@ const MEMORY_TYPES: [string, string][] = [
   ['Project update', 'Progress note on something you are building'],
   ['Conversation',   'A key insight from talking with someone'],
   ['Upload',         'Imported document, note, or transcript'],
-  ['Chat',           'Saved twin conversation thread']
+  ['Chat',           'Saved reflection conversation thread']
 ]
 
 // ─── Section wrapper with scroll-trigger ──────────────────────────────────────
@@ -220,7 +220,7 @@ export default function HowItWorks() {
             >
               <BookOpen size={10} className="text-white/30" />
             </motion.div>
-            <span className="text-[10px] text-white/28 tracking-wide">How TwinMind works</span>
+            <span className="text-[10px] text-white/28 tracking-wide">How Orivane works</span>
           </motion.div>
 
           <h1 className="text-[38px] font-bold leading-[1.12] mb-5">
@@ -248,7 +248,7 @@ export default function HowItWorks() {
             transition={{ delay: 0.22 }}
             className="text-[14px] text-white/35 leading-relaxed max-w-[500px] mb-8"
           >
-            TwinMind reads your memories — journals, goals, decisions, habits — and builds a living model of how you think, what drives you, and where your patterns are taking you.
+            Orivane reads your reflections — journals, goals, decisions, habits — and builds a living psychological model of how you think, what drives you, and where your patterns are taking you.
           </motion.p>
 
           <motion.div
@@ -258,7 +258,7 @@ export default function HowItWorks() {
             className="pl-4 border-l border-white/[0.07]"
           >
             <p className="text-[12px] text-white/20 leading-relaxed max-w-[460px]">
-              Nothing is invented. Every insight has a source. Every score is calculated from real patterns in your actual writing. Your Twin earns its understanding — it doesn't guess.
+              Nothing is invented. Every insight has a source. Every score is calculated from real patterns in your actual writing. Orivane earns its understanding — it doesn't guess.
             </p>
           </motion.div>
         </motion.section>
@@ -266,7 +266,7 @@ export default function HowItWorks() {
         {/* ── Engine ───────────────────────────────────────────────────────── */}
         <ScrollReveal>
           <SectionLabel>The engine</SectionLabel>
-          <SectionTitle>Three steps, one Twin</SectionTitle>
+          <SectionTitle>Three steps, one model</SectionTitle>
           <div className="mt-7 flex items-stretch gap-0">
             {HOW_IT_WORKS.map((item, i) => {
               const Icon = item.icon
@@ -302,9 +302,9 @@ export default function HowItWorks() {
         {/* ── Features ─────────────────────────────────────────────────────── */}
         <ScrollReveal>
           <SectionLabel>Features</SectionLabel>
-          <SectionTitle>What your Twin can do</SectionTitle>
+          <SectionTitle>What your model can do</SectionTitle>
           <SectionDescription>
-            Each capability unlocks progressively as you add more memories. The more context, the sharper the model.
+            Each capability unlocks progressively as you add more reflections. The more context, the sharper the model.
           </SectionDescription>
 
           <div className="mt-7 grid grid-cols-2 gap-3">
@@ -397,7 +397,7 @@ export default function HowItWorks() {
           <SectionLabel>Memory types</SectionLabel>
           <SectionTitle>What to write</SectionTitle>
           <SectionDescription>
-            TwinMind supports 10 memory types. Each teaches the engine something different about how you think and what drives you.
+            Orivane supports 10 memory types. Each teaches the engine something different about how you think and what drives you.
           </SectionDescription>
 
           <div className="mt-7 rounded-xl border border-white/[0.055] bg-white/[0.015] overflow-hidden relative">
@@ -442,7 +442,7 @@ export default function HowItWorks() {
               <div>
                 <h3 className="text-[14px] font-semibold text-white/55 mb-2">Evidence-first, always</h3>
                 <p className="text-[12px] text-white/26 leading-relaxed max-w-[480px]">
-                  TwinMind never invents insights. Every confidence score is calculated from real evidence. Every pattern is detected from real memories. Every blind spot has quoted sentences backing it up. If there isn't enough data, the system says so — it doesn't guess.
+                  Orivane never invents insights. Every confidence score is calculated from real evidence. Every pattern is detected from real memories. Every blind spot has quoted sentences backing it up. If there isn't enough data, the system says so — it doesn't guess.
                 </p>
               </div>
             </div>

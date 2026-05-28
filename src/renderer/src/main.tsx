@@ -19,16 +19,16 @@ async function bootstrap() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ;(window as any).api = await buildWebApi()
       }
-      console.info('[TwinMind] API initialized successfully')
+      console.info('[Orivane] API initialized successfully')
     } catch (err) {
-      console.error('[TwinMind] Primary API init failed, trying fallback:', err)
+      console.error('[Orivane] Primary API init failed, trying fallback:', err)
       try {
         const { buildWebApi } = await import('./lib/webApi')
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ;(window as any).api = await buildWebApi()
-        console.info('[TwinMind] Fallback WebApi initialized')
+        console.info('[Orivane] Fallback WebApi initialized')
       } catch (fallbackErr) {
-        console.error('[TwinMind] All API initializations failed:', fallbackErr)
+        console.error('[Orivane] All API initializations failed:', fallbackErr)
       }
     }
   }

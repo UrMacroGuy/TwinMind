@@ -18,14 +18,13 @@ import {
 import { useState } from 'react'
 import Modal from '@components/ui/Modal'
 import MemoryForm from '@components/memory/MemoryForm'
-import { useLicenseStore } from '@store/licenseStore'
 
 // ── Nav items shown directly in the bar ──────────────────────────────────────
 const BOTTOM_NAV = [
-  { path: '/dashboard', icon: LayoutDashboard, label: 'Home'   },
-  { path: '/memories',  icon: Clock,           label: 'Memory' },
+  { path: '/dashboard', icon: LayoutDashboard, label: 'Home'    },
+  { path: '/memories',  icon: Clock,           label: 'Reflect' },
   // centre slot = ⊕ add button
-  { path: '/twin',      icon: User,            label: 'Twin'   },
+  { path: '/twin',      icon: User,            label: 'Profile' },
   // right-most = More (not a NavLink — opens sheet)
 ]
 
@@ -35,28 +34,27 @@ const MORE_PATHS = new Set([
   '/goals', '/digest', '/projects', '/settings', '/guide',
 ])
 
-// Feature rows — each gets a coloured icon tile (iOS-style)
+// Feature rows — each gets a coloured icon tile (iOS-style). All free on mobile.
 const MORE_FEATURES = [
-  { path: '/chat',       icon: MessageSquare, label: 'Chat with Twin',  pro: true,  iconBg: 'rgba(139,92,246,0.18)',  iconColor: 'text-violet-400' },
-  { path: '/future',     icon: Zap,           label: 'Future Self',      pro: true,  iconBg: 'rgba(34,211,238,0.15)',  iconColor: 'text-cyan-400'   },
-  { path: '/blindspots', icon: Eye,           label: 'Blind Spots',      pro: true,  iconBg: 'rgba(248,113,113,0.15)', iconColor: 'text-red-400'    },
-  { path: '/graph',      icon: Network,       label: 'Knowledge Graph',  pro: true,  iconBg: 'rgba(251,191,36,0.15)', iconColor: 'text-amber-400'  },
-  { path: '/goals',      icon: Target,        label: 'Goals',            pro: false, iconBg: 'rgba(52,211,153,0.15)', iconColor: 'text-emerald-400'},
-  { path: '/digest',     icon: Sparkles,      label: 'Weekly Digest',    pro: true,  iconBg: 'rgba(99,102,241,0.18)', iconColor: 'text-indigo-400' },
-  { path: '/projects',   icon: Layers,        label: 'Projects',         pro: false, iconBg: 'rgba(251,146,60,0.15)', iconColor: 'text-orange-400' },
+  { path: '/chat',       icon: MessageSquare, label: 'Reflect',          iconBg: 'rgba(217,119,6,0.18)',  iconColor: 'text-amber-400'  },
+  { path: '/future',     icon: Zap,           label: 'Futures',          iconBg: 'rgba(34,211,238,0.15)', iconColor: 'text-cyan-400'   },
+  { path: '/blindspots', icon: Eye,           label: 'Blind Spots',      iconBg: 'rgba(248,113,113,0.15)',iconColor: 'text-red-400'    },
+  { path: '/graph',      icon: Network,       label: 'Mind Map',         iconBg: 'rgba(251,191,36,0.15)', iconColor: 'text-yellow-400' },
+  { path: '/goals',      icon: Target,        label: 'Goals',            iconBg: 'rgba(52,211,153,0.15)', iconColor: 'text-emerald-400'},
+  { path: '/digest',     icon: Sparkles,      label: 'Insights',         iconBg: 'rgba(99,102,241,0.18)', iconColor: 'text-indigo-400' },
+  { path: '/projects',   icon: Layers,        label: 'Projects',         iconBg: 'rgba(251,146,60,0.15)', iconColor: 'text-orange-400' },
 ]
 
 // Secondary links at the bottom of the sheet
 const MORE_APP = [
-  { path: '/settings', icon: Settings, label: 'Settings'     },
-  { path: '/guide',    icon: BookOpen, label: 'How It Works' },
+  { path: '/settings', icon: Settings, label: 'Settings' },
+  { path: '/guide',    icon: BookOpen, label: 'Guide'    },
 ]
 
 // ── More Sheet ───────────────────────────────────────────────────────────────
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const navigate   = useNavigate()
-  const { isPro }  = useLicenseStore()
+  const navigate = useNavigate()
 
   const go = (path: string) => { onClose(); navigate(path) }
 
@@ -64,25 +62,25 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     <AnimatePresence>
       {open && (
         <>
-          {/* Backdrop */}
+          {/* Backdrop — z-[65] sits above FeedbackWidget button (z-[60]) */}
           <motion.div
             key="bd"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-sm md:hidden"
             onClick={onClose}
           />
 
-          {/* Sheet */}
+          {/* Sheet — z-[75] above FeedbackWidget button, below FeedbackWidget modal */}
           <motion.div
             key="sheet"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-            className="fixed bottom-0 left-0 right-0 z-50 md:hidden rounded-t-[28px] overflow-hidden"
+            className="fixed bottom-0 left-0 right-0 z-[75] md:hidden rounded-t-[28px] overflow-hidden"
             style={{
               backgroundColor: 'rgba(9,9,9,0.98)',
               borderTop:  '1px solid rgba(255,255,255,0.09)',
@@ -105,7 +103,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
               {/* Feature list — single column, iOS-style icon tiles */}
               <div className="space-y-1 mb-4">
-                {MORE_FEATURES.map(({ path, icon: Icon, label, pro, iconBg, iconColor }) => (
+                {MORE_FEATURES.map(({ path, icon: Icon, label, iconBg, iconColor }) => (
                   <motion.button
                     key={path}
                     onClick={() => go(path)}
@@ -123,13 +121,6 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <span className="text-[14px] text-white/68 font-medium flex-1 leading-tight">
                       {label}
                     </span>
-
-                    {/* Pro badge — only when not subscribed */}
-                    {pro && !isPro && (
-                      <span className="text-[8px] font-bold text-violet-400/90 bg-violet-500/10 border border-violet-500/20 px-1.5 py-0.5 rounded-full flex-shrink-0">
-                        PRO
-                      </span>
-                    )}
 
                     <ChevronRight size={14} className="text-white/18 flex-shrink-0" />
                   </motion.button>
@@ -193,7 +184,7 @@ function NavTab({ path, icon: Icon, label }: { path: string; icon: typeof Settin
             animate={{ opacity: 1, scale: 1 }}
             exit={{   opacity: 0, scale: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#0071e3]"
+            className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#D97706]"
           />
         )}
       </AnimatePresence>
@@ -232,7 +223,7 @@ export default function BottomNav() {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.90 }}
             className="w-12 h-12 rounded-full flex items-center justify-center shadow-lg shadow-black/40"
-            style={{ background: '#0071e3' }}
+            style={{ background: '#D97706' }}
           >
             <Plus size={22} className="text-white" />
           </motion.button>
@@ -261,15 +252,15 @@ export default function BottomNav() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{   opacity: 0, scale: 0 }}
                 transition={{ duration: 0.2 }}
-                className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#0071e3]"
+                className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#D97706]"
               />
             )}
           </AnimatePresence>
         </button>
       </nav>
 
-      {/* Add Memory modal */}
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Memory" width="md">
+      {/* Add Reflection modal */}
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Reflection" width="md">
         <MemoryForm onSaved={() => setAddOpen(false)} />
       </Modal>
 

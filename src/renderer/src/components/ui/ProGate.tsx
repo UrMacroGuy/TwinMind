@@ -15,13 +15,13 @@ interface ProGateProps {
 const FEATURE_LABELS: Record<ProFeature, string> = {
   future_self:          'Future Self Simulator',
   past_self:            'Past Self Simulator',
-  knowledge_graph:      'Knowledge Graph',
+  knowledge_graph:      'Mind Map',
   blind_spots_full:     'Blind Spot Detection',
   goal_tracker:         'Goal Tracker',
   advanced_insights:    'Advanced Insights',
   unlimited_memories:   'Unlimited Memories',
   unlimited_projects:   'Unlimited Projects',
-  twin_chat:            'Chat with Your Twin',
+  twin_chat:            'Reflect with Your Model',
 }
 
 export default function ProGate({ feature, title, description, icon, children }: ProGateProps) {

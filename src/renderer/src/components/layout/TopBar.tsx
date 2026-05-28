@@ -9,14 +9,17 @@ import { useTwinStore } from '@store/twinStore'
 
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard':  'Dashboard',
-  '/twin':       'Twin Profile',
-  '/memories':   'Memory Timeline',
-  '/future':     'Future Self',
+  '/twin':       'Self Model',
+  '/memories':   'Reflections',
+  '/goals':      'Goals',
+  '/digest':     'Insights',
+  '/future':     'Futures',
   '/past':       'Past Self',
+  '/chat':       'Reflect',
   '/projects':   'Projects',
   '/blindspots': 'Blind Spots',
-  '/graph':      'Knowledge Graph',
-  '/guide':      'How It Works',
+  '/graph':      'Mind Map',
+  '/guide':      'Guide',
   '/settings':   'Settings',
   '/pricing':    'Upgrade to Pro',
 }
@@ -49,7 +52,7 @@ export default function TopBar() {
   const timerRef = useRef<ReturnType<typeof setTimeout>>()
   const cancelledRef = useRef(false)
 
-  const title       = PAGE_TITLES[location.pathname] ?? 'TwinMind'
+  const title       = PAGE_TITLES[location.pathname] ?? 'Orivane'
   const accentColor = PAGE_ACCENT_COLOR[location.pathname] ?? 'rgba(255,255,255,0.55)'
 
   // Adaptive polling: fast when active, slow when idle
@@ -131,7 +134,7 @@ export default function TopBar() {
           <motion.button
             onClick={() => recompute()}
             disabled={isRecomputing}
-            title="Recompute twin"
+            title="Refresh Analysis"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.94 }}
             className="hidden sm:flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] text-white/25 hover:text-white/55 hover:bg-white/[0.04] disabled:opacity-25 transition-all duration-150"
@@ -159,15 +162,15 @@ export default function TopBar() {
             whileHover={{ scale: 1.02, y: -0.5 }}
             whileTap={{ scale: 0.96 }}
             className="relative flex items-center gap-1.5 px-3 py-[7px] rounded-[8px] text-[12px] font-medium text-white transition-all duration-150"
-            style={{ background: '#0071e3' }}
+            style={{ background: '#D97706' }}
           >
             <Plus size={11} />
-            <span className="hidden sm:inline">Add Memory</span>
+            <span className="hidden sm:inline">Add Reflection</span>
           </motion.button>
         </div>
       </header>
 
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Memory" width="md">
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Reflection" width="md">
         <MemoryForm onSaved={() => setAddOpen(false)} />
       </Modal>
     </>

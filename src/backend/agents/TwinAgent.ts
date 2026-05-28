@@ -657,7 +657,8 @@ Respond ONLY with this JSON (no markdown):
     message: string,
     history: Array<{ role: 'user' | 'assistant'; content: string }>,
     profile: TwinProfile,
-    memories: Memory[]
+    memories: Memory[],
+    userContext = ''   // secret psychological profile from onboarding (never shown in UI)
   ): Promise<string> {
     try {
       // Always attempt NVIDIA if configured, fall back to template on any failure
@@ -680,7 +681,7 @@ Respond ONLY with this JSON (no markdown):
           const memoryBlock = this.synthesizeContext(relevant)
 
           const systemPrompt = `You are a razor-sharp personal advisor who knows this person intimately through their journals, habits, goals, and life experiences. You give direct, warm, insightful advice in the second person ("you tend to…", "for you…", "given your…"). You are their smartest friend, not a therapist or a bot.
-
+${userContext ? `\nWHO THIS PERSON IS (their own words, from intake):\n${userContext}\n` : ''}
 PERSONALITY SNAPSHOT:
 ${traitContext || 'Still building profile — treat them as a thoughtful, growth-oriented person.'}
 

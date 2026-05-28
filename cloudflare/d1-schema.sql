@@ -95,3 +95,14 @@ CREATE TABLE IF NOT EXISTS kv_store (
   value TEXT NOT NULL,
   PRIMARY KEY (session_id, key)
 );
+
+-- License keys issued to buyers
+-- Run: wrangler d1 execute twinmind-db --command "$(cat cloudflare/d1-schema.sql | grep -A20 'CREATE TABLE IF NOT EXISTS licenses')"
+CREATE TABLE IF NOT EXISTS licenses (
+  key          TEXT    PRIMARY KEY,  -- TWIN-XXXX-XXXX-XXXX-XXXX
+  plan         TEXT    NOT NULL,     -- monthly | yearly | lifetime
+  email        TEXT    NOT NULL DEFAULT '',
+  created_at   INTEGER NOT NULL,
+  activated_at INTEGER,              -- null = not yet used
+  device_id    TEXT                  -- set on first activation for re-install detection
+);

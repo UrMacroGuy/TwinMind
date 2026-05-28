@@ -33,13 +33,13 @@ function MemoryThresholdGate({ count }: { count: number }) {
         <div className="relative w-28 h-28 mx-auto mb-8">
           <motion.div
             className="absolute inset-0 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(56,189,248,0.2) 0%, transparent 70%)' }}
+            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.18) 0%, transparent 70%)' }}
             animate={{ scale: [1, 1.18, 1], opacity: [0.5, 0.9, 0.5] }}
             transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.div
             className="absolute rounded-full"
-            style={{ inset: '-6px', border: '1px dashed rgba(56,189,248,0.2)' }}
+            style={{ inset: '-6px', border: '1px dashed rgba(217,119,6,0.20)' }}
             animate={{ rotate: 360 }}
             transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
           />
@@ -47,20 +47,20 @@ function MemoryThresholdGate({ count }: { count: number }) {
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center"
               style={{
-                background: 'linear-gradient(135deg, rgba(56,189,248,0.15) 0%, rgba(139,92,246,0.12) 100%)',
-                border: '1px solid rgba(56,189,248,0.25)',
+                background: 'linear-gradient(135deg, rgba(217,119,6,0.16) 0%, rgba(245,158,11,0.10) 100%)',
+                border: '1px solid rgba(217,119,6,0.25)',
               }}
             >
-              <Brain size={20} className="text-sky-400/80" />
+              <Brain size={20} className="text-amber-400/80" />
             </div>
           </div>
         </div>
 
         <h3 className="text-[18px] font-semibold text-white/80 mb-3 tracking-tight">
-          Your twin needs more memories
+          Your model needs more reflections
         </h3>
         <p className="text-[13px] text-white/32 leading-relaxed mb-6">
-          Add {needed} more {needed === 1 ? 'memory' : 'memories'} so your twin has enough to give you
+          Add {needed} more {needed === 1 ? 'reflection' : 'reflections'} so your model has enough to give you
           meaningful, realistic answers — not generic ones.
         </p>
 
@@ -73,7 +73,7 @@ function MemoryThresholdGate({ count }: { count: number }) {
           <div className="h-[3px] bg-white/[0.05] rounded-full overflow-hidden">
             <motion.div
               className="h-full rounded-full"
-              style={{ background: 'linear-gradient(90deg, rgba(56,189,248,0.7), rgba(139,92,246,0.8))' }}
+              style={{ background: 'linear-gradient(90deg, rgba(180,83,9,0.8), rgba(217,119,6,0.95))' }}
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
@@ -106,19 +106,19 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
         <div
           className="w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center mb-0.5"
           style={{
-            background: 'linear-gradient(135deg, rgba(139,92,246,0.25) 0%, rgba(56,189,248,0.15) 100%)',
-            border: '1px solid rgba(139,92,246,0.25)',
+            background: 'linear-gradient(135deg, rgba(217,119,6,0.20) 0%, rgba(245,158,11,0.12) 100%)',
+            border: '1px solid rgba(217,119,6,0.30)',
           }}
         >
           <motion.div
-            animate={{ opacity: [0.5, 1, 0.5] }}
+            animate={{ opacity: [0.6, 1, 0.6] }}
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
           >
             <span
               className="text-[10px] font-bold"
-              style={{ background: 'linear-gradient(135deg, #c4b5fd 0%, #7dd3fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+              style={{ background: 'linear-gradient(135deg, #FCD34D 0%, #D97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
             >
-              T
+              O
             </span>
           </motion.div>
         </div>
@@ -163,15 +163,15 @@ function ThinkingBubble() {
       <div
         className="w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center"
         style={{
-          background: 'linear-gradient(135deg, rgba(139,92,246,0.25) 0%, rgba(56,189,248,0.15) 100%)',
-          border: '1px solid rgba(139,92,246,0.25)',
+          background: 'linear-gradient(135deg, rgba(217,119,6,0.20) 0%, rgba(245,158,11,0.12) 100%)',
+          border: '1px solid rgba(217,119,6,0.28)',
         }}
       >
         <span
           className="text-[10px] font-bold"
-          style={{ background: 'linear-gradient(135deg, #c4b5fd 0%, #7dd3fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          style={{ background: 'linear-gradient(135deg, #FCD34D 0%, #D97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
         >
-          T
+          O
         </span>
       </div>
       <div
@@ -211,9 +211,9 @@ export default function TwinChat() {
   return (
     <ProGate
       feature="twin_chat"
-      title="Chat with Your Twin"
-      description="Unlock the ability to have a real conversation with your twin — it responds as you, drawing from your memories and personality."
-      icon={<MessageSquare size={20} className="text-violet-400/80" />}
+      title="Reflect with Your Model"
+      description="Unlock the ability to have a reflective conversation with your psychological model — it responds based on your actual writing, personality, and patterns."
+      icon={<MessageSquare size={20} className="text-amber-400/80" />}
     >
       <TwinChatInner />
     </ProGate>
@@ -221,7 +221,9 @@ export default function TwinChat() {
 }
 
 function TwinChatInner() {
-  const memories = useMemoryStore(s => s.memories)
+  const allMemories = useMemoryStore(s => s.memories)
+  // Exclude onboarding-seeded entries from counts and context (they were never user reflections)
+  const memories = allMemories.filter(m => (m as any).source !== 'onboarding')
   const profile  = useTwinStore(s => s.profile)
 
   const [messages,   setMessages]  = useState<ChatMessage[]>([])
@@ -329,11 +331,11 @@ function TwinChatInner() {
           <div
             className="relative w-8 h-8 rounded-[10px] flex items-center justify-center flex-shrink-0"
             style={{
-              background: 'linear-gradient(145deg, rgba(37,99,235,0.28) 0%, rgba(59,130,246,0.18) 100%)',
-              border: '1px solid rgba(59,130,246,0.28)',
+              background: 'linear-gradient(145deg, rgba(217,119,6,0.22) 0%, rgba(245,158,11,0.14) 100%)',
+              border: '1px solid rgba(217,119,6,0.32)',
             }}
           >
-            <span className="relative z-10 text-[11px] font-bold" style={{ color: 'rgba(147,197,253,0.92)' }}>T</span>
+            <span className="relative z-10 text-[11px] font-bold" style={{ background: 'linear-gradient(135deg, #FCD34D 0%, #D97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>O</span>
             {/* Live indicator */}
             <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-black flex items-center justify-center">
               <motion.div
@@ -344,7 +346,7 @@ function TwinChatInner() {
             </div>
           </div>
           <div>
-            <p className="text-[12.5px] font-semibold text-white/72 leading-none" style={{ letterSpacing: '-0.02em' }}>Your Twin</p>
+            <p className="text-[12.5px] font-semibold text-white/72 leading-none" style={{ letterSpacing: '-0.02em' }}>Self Model</p>
             <p className="text-[10.5px] text-white/25 mt-0.5">
               {profile ? `${profile.evidenceCount} memories · ${Math.round(profile.confidence * 100)}% confidence` : 'Loading...'}
             </p>
@@ -414,7 +416,7 @@ function TwinChatInner() {
             <div className="relative mb-8">
               <motion.div
                 className="w-20 h-20 rounded-full"
-                style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.18) 0%, transparent 70%)' }}
+                style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.14) 0%, transparent 70%)' }}
                 animate={{ scale: [1, 1.2, 1], opacity: [0.6, 1, 0.6] }}
                 transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
               />
@@ -422,18 +424,18 @@ function TwinChatInner() {
                 <div
                   className="w-12 h-12 rounded-2xl flex items-center justify-center"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(139,92,246,0.2) 0%, rgba(56,189,248,0.12) 100%)',
-                    border: '1px solid rgba(139,92,246,0.25)',
+                    background: 'linear-gradient(135deg, rgba(217,119,6,0.16) 0%, rgba(245,158,11,0.10) 100%)',
+                    border: '1px solid rgba(217,119,6,0.22)',
                   }}
                 >
-                  <MessageSquare size={18} className="text-violet-400/70" />
+                  <MessageSquare size={18} className="text-amber-400/70" />
                 </div>
               </div>
             </div>
 
             <p className="text-[15px] font-semibold text-white/55 mb-1.5 tracking-tight">Talk to yourself</p>
             <p className="text-[12px] text-white/22 text-center max-w-[260px] mb-8 leading-relaxed">
-              Your twin responds <em>as you</em> — drawing from your {memories.length} memories and personality profile.
+              Reflect deeply — drawing from your {memories.length} reflections and psychological profile.
             </p>
 
             {/* Starter prompts */}
@@ -501,8 +503,8 @@ function TwinChatInner() {
           className="flex items-end gap-3 rounded-[14px] px-4 py-3 transition-all duration-200"
           style={{
             background: 'rgba(255,255,255,0.032)',
-            border: `1px solid ${input.length > 0 ? 'rgba(59,130,246,0.30)' : 'rgba(255,255,255,0.065)'}`,
-            boxShadow: input.length > 0 ? '0 0 0 1px rgba(37,99,235,0.10), 0 0 20px rgba(37,99,235,0.06)' : 'none',
+            border: `1px solid ${input.length > 0 ? 'rgba(217,119,6,0.35)' : 'rgba(255,255,255,0.065)'}`,
+            boxShadow: input.length > 0 ? '0 0 20px rgba(217,119,6,0.06)' : 'none',
           }}
         >
           <textarea
@@ -510,7 +512,7 @@ function TwinChatInner() {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask your twin anything…"
+            placeholder="Reflect on anything…"
             disabled={thinking}
             rows={1}
             className="flex-1 bg-transparent text-[13px] text-white/78 placeholder-white/18 resize-none outline-none leading-relaxed min-h-[22px] max-h-[120px] disabled:opacity-50"
@@ -529,8 +531,8 @@ function TwinChatInner() {
             whileTap={input.trim() && !thinking ? { scale: 0.93 } : {}}
             className="flex-shrink-0 w-7 h-7 rounded-[9px] flex items-center justify-center transition-all duration-200"
             style={input.trim() && !thinking ? {
-              background: 'rgba(37,99,235,0.90)',
-              boxShadow: '0 0 14px rgba(37,99,235,0.25)',
+              background: 'linear-gradient(135deg, rgba(180,83,9,0.9), rgba(217,119,6,1))',
+              boxShadow: '0 0 14px rgba(217,119,6,0.30)',
             } : {
               background: 'rgba(255,255,255,0.05)',
             }}

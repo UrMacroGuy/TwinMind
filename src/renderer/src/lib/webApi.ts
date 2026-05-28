@@ -114,7 +114,7 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
         memRepo.link(fromId, toId)
         persistBrowserDb()
       },
-      getIndexerStatus: async () => ({ indexed: 0, total: 0, running: false })
+      getIndexerStatus: async () => ({ queued: 0, processed: 0, running: false, lastRun: Date.now() })
     },
 
     twin: {
@@ -136,9 +136,10 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
       },
       getThinkingStyle: async () => null, // not implemented in browser
       chat: async (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) => {
-        const profile  = twinRepo.get()
-        const memories = memRepo.findAll()
-        return twinAgent.chatWithTwin(message, history, profile, memories)
+        const profile     = twinRepo.get()
+        const memories    = memRepo.findAll()
+        const userContext = localStorage.getItem('orivane_psych_profile_v1') ?? ''
+        return twinAgent.chatWithTwin(message, history, profile, memories, userContext)
       }
     },
 
@@ -163,7 +164,11 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
         const projects = projectRepo.findAll()
         return blindSpotDetector.detectBlindSpotsWithAI(memories, projects, aiAnalyzer)
       },
-      getPatterns: async () => [], // patterns not implemented in browser inference engine
+      getPatterns: async () => {
+        const memories = memRepo.findAll()
+        const projects = projectRepo.findAll()
+        return blindSpotDetector.extractBehaviorPatterns(memories, projects)
+      },
       configureNvidia: async (config: { apiKey: string; enabled: boolean }) => {
         aiAnalyzer.configure(config.apiKey)
         twinAgent.setNvidiaConfig(config)

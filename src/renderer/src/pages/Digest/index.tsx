@@ -129,7 +129,7 @@ function DigestCard({ digest, isLatest, index = 0 }: { digest: WeeklyDigest; isL
       >
         <div className="flex items-center gap-3">
           {isLatest && (
-            <div className="w-1.5 h-1.5 rounded-full bg-sky-400/70" />
+            <div className="w-1.5 h-1.5 rounded-full bg-amber-400/80" />
           )}
           <div>
             <p className="text-[13px] font-semibold text-white/75">
@@ -172,12 +172,12 @@ function DigestCard({ digest, isLatest, index = 0 }: { digest: WeeklyDigest; isL
 
               {/* Personal recommendation */}
               {digest.personalRecommendation && (
-                <div className="flex gap-3 px-3 py-3 rounded-xl bg-sky-950/30 border border-sky-500/[0.15]">
-                  <div className="w-6 h-6 rounded-lg bg-sky-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Target size={11} className="text-sky-400/70" />
+                <div className="flex gap-3 px-3 py-3 rounded-xl bg-amber-950/20 border border-amber-500/[0.14]">
+                  <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Target size={11} className="text-amber-400/75" />
                   </div>
                   <div>
-                    <p className="text-[9.5px] text-sky-400/50 uppercase tracking-wider font-semibold mb-1">Next Week Focus</p>
+                    <p className="text-[9.5px] text-amber-400/55 uppercase tracking-wider font-semibold mb-1">Next Week Focus</p>
                     <p className="text-[12px] text-white/55 leading-relaxed">{digest.personalRecommendation}</p>
                   </div>
                 </div>
@@ -190,7 +190,7 @@ function DigestCard({ digest, isLatest, index = 0 }: { digest: WeeklyDigest; isL
                   <p className="text-[10px] text-white/25 mt-0.5">Memories</p>
                 </div>
                 <div className="rounded-lg bg-white/[0.025] px-3 py-2.5 text-center">
-                  <p className="text-[18px] font-mono font-semibold text-sky-400/70 tabular-nums">{digest.streakDays}</p>
+                  <p className="text-[18px] font-mono font-semibold text-amber-400/75 tabular-nums">{digest.streakDays}</p>
                   <p className="text-[10px] text-white/25 mt-0.5">Day streak</p>
                 </div>
                 <div className="rounded-lg bg-white/[0.025] px-3 py-2.5 text-center">
@@ -225,8 +225,8 @@ function DigestCard({ digest, isLatest, index = 0 }: { digest: WeeklyDigest; isL
               {/* Focus areas for next week */}
               {digest.focusAreas && digest.focusAreas.length > 0 && (
                 <div className="flex gap-3">
-                  <div className="w-6 h-6 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <TrendingUp size={11} className="text-violet-400/70" />
+                  <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <TrendingUp size={11} className="text-amber-400/70" />
                   </div>
                   <div>
                     <p className="text-[9.5px] text-violet-400/50 uppercase tracking-wider font-semibold mb-1.5">Active Themes</p>
@@ -331,7 +331,7 @@ function EmptyDigest() {
       </div>
       <p className="text-[13px] font-medium text-white/40 mb-1.5">No digests yet</p>
       <p className="text-[11px] text-white/22 max-w-xs leading-relaxed">
-        Generate your first weekly digest to see a summary of your memories, patterns, and insights from the past 7 days.
+        Generate your first insights digest to see a summary of your reflections, patterns, and growth from the past 7 days.
       </p>
     </div>
   )
@@ -371,22 +371,35 @@ export default function Digest() {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-none">
-      <div className="p-6 space-y-6 max-w-3xl mx-auto">
 
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="flex items-center justify-between"
-        >
+      {/* ── Cinematic header ── */}
+      <div className="relative overflow-hidden px-6 pt-6 pb-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <div className="pointer-events-none absolute -top-8 -right-8 w-40 h-28 rounded-full opacity-18"
+          style={{ background: 'radial-gradient(ellipse, rgba(217,119,6,0.30) 0%, transparent 70%)' }}
+        />
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+          style={{ background: 'linear-gradient(90deg, rgba(217,119,6,0.25) 0%, transparent 55%)' }}
+        />
+        <div className="flex items-center justify-between relative">
           <div>
-            <h2 className="text-[15px] font-semibold text-white/82 flex items-center gap-2">
-              <BookOpen size={14} className="text-white/30" />
-              Weekly Digest
-            </h2>
-            <p className="text-[11px] text-white/25 mt-0.5">
-              Your memories, themes, and insights from the last 7 days.
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="p-1.5 rounded-lg bg-amber-950/40">
+                <BookOpen size={13} className="text-amber-400/80" />
+              </div>
+              <h2
+                className="text-[18px] font-bold"
+                style={{
+                  background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.55) 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  letterSpacing: '-0.03em',
+                }}
+              >
+                Insights Digest
+              </h2>
+            </div>
+            <p className="text-[11.5px] text-white/30">
+              Weekly summary of your reflections, themes, and growth
             </p>
           </div>
           <motion.button
@@ -394,7 +407,12 @@ export default function Digest() {
             disabled={generating}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-1.5 text-[11px] text-white/28 hover:text-white/60 transition-colors px-3 py-1.5 rounded-lg border border-white/[0.06] hover:border-white/[0.10] disabled:opacity-50"
+            className="flex items-center gap-1.5 text-[11px] transition-all px-3 py-1.5 rounded-lg border disabled:opacity-50"
+            style={{
+              color: 'rgba(217,119,6,0.80)',
+              background: 'rgba(217,119,6,0.08)',
+              border: '1px solid rgba(217,119,6,0.18)',
+            }}
           >
             <motion.div
               animate={{ rotate: generating ? 360 : 0 }}
@@ -404,7 +422,10 @@ export default function Digest() {
             </motion.div>
             {generating ? 'Generating…' : digests.length === 0 ? 'Generate digest' : 'Regenerate'}
           </motion.button>
-        </motion.div>
+        </div>
+      </div>
+
+      <div className="p-6 space-y-6 max-w-3xl mx-auto">
 
         {/* Streak banner */}
         {digests[0]?.streakDays >= 3 && (

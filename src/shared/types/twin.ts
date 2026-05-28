@@ -37,15 +37,47 @@ export interface BehaviorPattern {
   type: 'recurring' | 'cycle' | 'trigger' | 'tendency'
 }
 
+export type EvidenceConfidence = 'low' | 'medium' | 'high'
+
 export interface BlindSpot {
   id: string
   title: string
   description: string
   type: 'repeated_mistake' | 'ignored_pattern' | 'self_contradiction' | 'bias' | 'cycle'
   severity: number        // 0.0–1.0
+  confidence?: number
+  confidenceLabel?: EvidenceConfidence
+  reasoning?: string
+  evidenceSummary?: string
+  relatedMemoryIds?: string[]
+  detector?: string
   evidenceIds: string[]
   evidenceQuotes?: string[]  // key quotes from EvidenceLinker
   detectedAt: number
+}
+
+export interface ContradictionSignal {
+  id: string
+  title: string
+  statedValue: string
+  observedPattern: string
+  reasoning: string
+  confidence: number
+  confidenceLabel: EvidenceConfidence
+  evidenceIds: string[]
+  createdAt: number
+}
+
+export interface LongitudinalSignal {
+  id: string
+  title: string
+  metric: 'emotional_drift' | 'motivation_cycle' | 'discipline_shift' | 'burnout_phase' | 'social_shift' | 'optimism_change'
+  direction: 'rising' | 'falling' | 'volatile' | 'stable'
+  description: string
+  confidence: number
+  evidenceIds: string[]
+  firstSeen: number
+  lastSeen: number
 }
 
 export interface ThinkingStyleScore {

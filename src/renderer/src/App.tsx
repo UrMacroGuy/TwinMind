@@ -2,12 +2,13 @@ import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import Layout from '@components/layout/Layout'
 import Landing from '@pages/Landing'
-import Pricing from '@pages/Pricing'
+// import Pricing from '@pages/Pricing'  // hidden — payment disabled
 import Dashboard from '@pages/Dashboard'
 import TwinProfile from '@pages/TwinProfile'
 import MemoryTimeline from '@pages/MemoryTimeline'
 import FutureSimulator from '@pages/FutureSimulator'
 import TwinChat from '@pages/TwinChat'
+import TwinTalk from '@pages/TwinTalk'
 import Projects from '@pages/Projects'
 import BlindSpots from '@pages/BlindSpots'
 import KnowledgeGraphPage from '@pages/KnowledgeGraph'
@@ -15,7 +16,9 @@ import Goals from '@pages/Goals'
 import Digest from '@pages/Digest'
 import Settings from '@pages/Settings'
 import HowItWorks from '@pages/HowItWorks'
+import Contact from '@pages/Contact'
 import OnboardingCapture, { shouldShowOnboarding } from '@components/onboarding/OnboardingCapture'
+import FeedbackWidget from '@components/ui/FeedbackWidget'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
@@ -64,10 +67,12 @@ function AppInner() {
         <OnboardingCapture onComplete={() => setShowOnboarding(false)} />
       )}
 
+      {/* Feedback widget — floating button present on every page */}
+      <FeedbackWidget />
+
       <Routes>
-        {/* Public routes — visible without auth */}
-        <Route path="/"        element={<Landing />} />
-        <Route path="/pricing" element={<Pricing />} />
+        {/* Public routes — landing is now the static HTML page */}
+        <Route path="/"        element={<Navigate to="/dashboard" replace />} />
 
         {/* Protected routes */}
         <Route path="/" element={<Layout />}>
@@ -81,7 +86,9 @@ function AppInner() {
           <Route path="graph"      element={<KnowledgeGraphPage />} />
           <Route path="goals"      element={<Goals />} />
           <Route path="digest"     element={<Digest />} />
+          <Route path="twintalk"   element={<TwinTalk />} />
           <Route path="guide"      element={<HowItWorks />} />
+          <Route path="contact"    element={<Contact />} />
           <Route path="settings"   element={<Settings />} />
         </Route>
 

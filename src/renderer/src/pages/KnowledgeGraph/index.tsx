@@ -38,8 +38,8 @@ function InsightIcon({ type }: { type: GraphInsight['type'] }) {
     case 'strength':       return <TrendingUp size={11} className="text-emerald-400/80" />
     case 'gap':            return <Target size={11} className="text-amber-400/80" />
     case 'conflict':       return <AlertTriangle size={11} className="text-red-400/80" />
-    case 'pattern':        return <GitBranch size={11} className="text-sky-400/80" />
-    case 'recommendation': return <Lightbulb size={11} className="text-violet-400/80" />
+    case 'pattern':        return <GitBranch size={11} className="text-amber-400/80" />
+    case 'recommendation': return <Lightbulb size={11} className="text-amber-300/80" />
     default:               return <Info size={11} className="text-white/40" />
   }
 }
@@ -49,8 +49,8 @@ function insightBorderColor(type: GraphInsight['type']): string {
     case 'strength':       return 'border-emerald-500/20'
     case 'gap':            return 'border-amber-500/20'
     case 'conflict':       return 'border-red-500/20'
-    case 'pattern':        return 'border-sky-500/20'
-    case 'recommendation': return 'border-violet-500/20'
+    case 'pattern':        return 'border-amber-500/20'
+    case 'recommendation': return 'border-amber-500/20'
     default:               return 'border-white/[0.05]'
   }
 }
@@ -68,11 +68,11 @@ function ValuePropBanner({ onDismiss }: { onDismiss: () => void }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex gap-3">
-          <div className="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <Network size={13} className="text-sky-400/80" />
+          <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <Network size={13} className="text-amber-400/80" />
           </div>
           <div>
-            <p className="text-[12px] font-semibold text-white/75 mb-1">What is the Knowledge Graph?</p>
+            <p className="text-[12px] font-semibold text-white/75 mb-1">What is the Mind Map?</p>
             <p className="text-[11px] text-white/40 leading-relaxed max-w-lg">
               A map of how your goals, habits, skills, beliefs, and projects actually connect in your life.
               Unlike a list of memories, the graph shows you <span className="text-white/60">what drives what</span> —
@@ -111,8 +111,8 @@ function AnalysisPanel({ analysis, onReanalyze, analyzing }: {
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/[0.02] transition-colors"
       >
         <div className="flex items-center gap-2.5">
-          <div className="w-5 h-5 rounded-md bg-sky-500/10 flex items-center justify-center">
-            <Sparkles size={10} className="text-sky-400/80" />
+          <div className="w-5 h-5 rounded-md bg-amber-500/10 flex items-center justify-center">
+            <Sparkles size={10} className="text-amber-400/80" />
           </div>
           <span className="text-[12px] font-semibold text-white/65">Graph Analysis</span>
           <span className="text-[10px] text-white/20">
@@ -364,7 +364,7 @@ function DetailPanel({
         {/* AI Explanation */}
         <div className="px-4 pt-3.5 pb-3">
           <p className="text-[9px] font-semibold uppercase tracking-widest text-white/20 mb-2 flex items-center gap-1.5">
-            <Sparkles size={8} className="text-sky-400/60" />
+            <Sparkles size={8} className="text-amber-400/60" />
             Insight
           </p>
           {explaining ? (
@@ -381,7 +381,7 @@ function DetailPanel({
           ) : (
             <button
               onClick={handleExplain}
-              className="text-[10px] text-sky-400/50 hover:text-sky-400/80 transition-colors"
+              className="text-[10px] text-amber-400/50 hover:text-amber-400/80 transition-colors"
             >
               Get insight →
             </button>
@@ -493,9 +493,9 @@ function AnalyzingOverlay() {
       <motion.div
         animate={{ rotate: 360 }}
         transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
-        className="w-8 h-8 rounded-full border border-white/10 border-t-sky-400/60"
+        className="w-8 h-8 rounded-full border border-white/10 border-t-amber-400/60"
       />
-      <p className="text-[12px] text-white/45">NVIDIA is analyzing your knowledge graph…</p>
+      <p className="text-[12px] text-white/45">NVIDIA is analyzing your mind map…</p>
       <p className="text-[10px] text-white/25">Extracting connections, conflicts, and patterns</p>
     </motion.div>
   )
@@ -633,11 +633,37 @@ export default function KnowledgeGraphPage() {
   return (
     <ProGate
       feature="knowledge_graph"
-      title="Knowledge Graph"
-      description="Visualize how your projects, goals, memories, habits, and beliefs interconnect in a living, explorable graph."
+      title="Mind Map"
+      description="Visualize how your projects, goals, reflections, habits, and beliefs interconnect in a living, explorable map."
       icon={<Network size={20} className="text-amber-400/80" />}
     >
       <div className="flex flex-col h-full overflow-hidden">
+
+        {/* Cinematic header */}
+        <div className="relative overflow-hidden px-5 pt-4 pb-3.5 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+          <div className="pointer-events-none absolute -top-6 -left-6 w-40 h-24 rounded-full opacity-25"
+            style={{ background: 'radial-gradient(ellipse, rgba(217,119,6,0.45) 0%, transparent 70%)' }}
+          />
+          <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+            style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(217,119,6,0.35) 30%, rgba(217,119,6,0.12) 65%, transparent 100%)' }}
+          />
+          <div className="relative flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+              style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.22)' }}
+            >
+              <Network size={13} className="text-amber-400/80" />
+            </div>
+            <div>
+              <h2
+                className="text-[13.5px] font-semibold leading-none"
+                style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.52) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+              >
+                Mind Map
+              </h2>
+              <p className="text-[10px] text-white/25 mt-0.5">Neural graph of your life's connections</p>
+            </div>
+          </div>
+        </div>
 
         {/* Value prop banner */}
         <AnimatePresence>
@@ -685,7 +711,7 @@ export default function KnowledgeGraphPage() {
                     animate={{ rotate: autoBuilding ? 360 : 0 }}
                     transition={{ duration: 1, repeat: autoBuilding ? Infinity : 0, ease: 'linear' }}
                   >
-                    <Zap size={11} className={autoBuilding ? 'text-sky-400' : ''} />
+                    <Zap size={11} className={autoBuilding ? 'text-amber-400' : ''} />
                   </motion.div>
                   {autoBuilding ? 'Analyzing…' : 'Auto-Analyze'}
                 </motion.button>
@@ -703,7 +729,7 @@ export default function KnowledgeGraphPage() {
                   <motion.button
                     onClick={handleReanalyze} disabled={analyzing}
                     whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.97 }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] text-sky-400/50 hover:text-sky-400/80 hover:bg-sky-950/20 border border-sky-900/15 hover:border-sky-900/30 transition-all disabled:opacity-40"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] text-amber-400/50 hover:text-amber-400/80 hover:bg-amber-950/20 border border-amber-900/15 hover:border-amber-900/30 transition-all disabled:opacity-40"
                   >
                     <Sparkles size={11} />
                     {analyzing ? 'Analyzing…' : 'Analyze'}
@@ -810,10 +836,10 @@ export default function KnowledgeGraphPage() {
               <div className="flex items-center justify-center h-full">
                 <EmptyState
                   icon={<Network size={32} />}
-                  title="Knowledge graph is empty"
-                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your memories — then NVIDIA maps how they connect."
+                  title="Mind map is empty"
+                  description="Click Auto-Analyze to extract your goals, habits, skills, people, and beliefs from your reflections — then NVIDIA maps how they connect."
                   actions={[
-                    { label: 'Auto-Analyze', description: 'Build the graph and get insights from your memories', onClick: handleAutoBuild },
+                    { label: 'Auto-Analyze', description: 'Build the map and get insights from your reflections', onClick: handleAutoBuild },
                     { label: 'Add a node manually', description: 'Manually add a goal, habit, or belief', onClick: () => setAddNodeOpen(true) }
                   ]}
                 />

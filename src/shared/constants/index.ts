@@ -4,7 +4,60 @@ export const TWIN_PROFILE_ID = 'default'
 
 export const MEMORY_TYPES = [
   'chat', 'journal', 'goal', 'decision', 'reflection',
+  'conflict', 'lesson', 'fear', 'breakthrough', 'relationship',
+  'burnout', 'goal_progress', 'contradiction', 'self_observation',
   'habit', 'note', 'project_update', 'upload', 'conversation'
+] as const
+
+export const CORE_MEMORY_TYPES = [
+  'reflection',
+  'decision',
+  'conflict',
+  'lesson',
+  'fear',
+  'breakthrough',
+  'relationship',
+  'burnout',
+  'goal_progress',
+  'contradiction',
+  'self_observation'
+] as const
+
+export const MEMORY_TYPE_LABELS: Record<string, string> = {
+  chat: 'Chat',
+  journal: 'Journal',
+  goal: 'Goal',
+  decision: 'Decision',
+  reflection: 'Reflection',
+  conflict: 'Conflict',
+  lesson: 'Lesson',
+  fear: 'Fear',
+  breakthrough: 'Breakthrough',
+  relationship: 'Relationship',
+  burnout: 'Burnout',
+  goal_progress: 'Goal progress',
+  contradiction: 'Contradiction',
+  self_observation: 'Self-observation',
+  habit: 'Habit',
+  note: 'Note',
+  project_update: 'Project update',
+  upload: 'Upload',
+  conversation: 'Conversation'
+}
+
+export const EMOTIONAL_TAGS = [
+  'anxious',
+  'calm',
+  'energized',
+  'lonely',
+  'resentful',
+  'hopeful',
+  'ashamed',
+  'proud',
+  'afraid',
+  'relieved',
+  'overwhelmed',
+  'misunderstood'
 ] as const
 
 export const TRAIT_LABELS: Record<string, string> = {
@@ -90,7 +143,10 @@ export const IPC_CHANNELS = {
 
   TWIN_CHAT: 'twin:chat',
 
-  TWIN_REFRESH_INSIGHTS: 'twin:refresh-insights'
+  TWIN_REFRESH_INSIGHTS: 'twin:refresh-insights',
+
+  TWINTALK_CHAT:      'twintalk:chat',
+  TWINTALK_OPEN_FILE: 'twintalk:open-file',
 } as const
 
 export const CONFIDENCE_THRESHOLDS = {
@@ -115,3 +171,6 @@ export const NVIDIA_API_KEY_STORAGE_KEY = 'tm:nvidia_api_key'
 
 // IPC channel for sending NVIDIA config from renderer → main
 export const INFERENCE_CONFIGURE_NVIDIA = 'inference:configure-nvidia'
+
+// ── Google Gemini (Twin Talk) ─────────────────────────────────────────────────
+export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash'

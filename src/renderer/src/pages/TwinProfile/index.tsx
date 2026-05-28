@@ -12,14 +12,14 @@ import type { PersonalityTraits } from '../../../../shared/types'
 // ── Trait gradient palette ─────────────────────────────────────────────────────
 
 const TRAIT_PALETTE = [
-  { bar: 'from-violet-500/50 to-violet-400/80',  dot: 'bg-violet-400',  glow: 'rgba(167,139,250,0.6)' },
-  { bar: 'from-sky-500/50 to-sky-400/80',        dot: 'bg-sky-400',     glow: 'rgba(56,189,248,0.6)'  },
-  { bar: 'from-emerald-500/50 to-emerald-400/80',dot: 'bg-emerald-400', glow: 'rgba(52,211,153,0.6)'  },
-  { bar: 'from-amber-500/50 to-amber-400/80',    dot: 'bg-amber-400',   glow: 'rgba(251,191,36,0.6)'  },
-  { bar: 'from-rose-500/50 to-rose-400/80',      dot: 'bg-rose-400',    glow: 'rgba(251,113,133,0.6)' },
-  { bar: 'from-indigo-500/50 to-indigo-400/80',  dot: 'bg-indigo-400',  glow: 'rgba(129,140,248,0.6)' },
-  { bar: 'from-cyan-500/50 to-cyan-400/80',      dot: 'bg-cyan-400',    glow: 'rgba(34,211,238,0.6)'  },
-  { bar: 'from-orange-500/50 to-orange-400/80',  dot: 'bg-orange-400',  glow: 'rgba(251,146,60,0.6)'  },
+  { bar: 'from-amber-500/50 to-amber-400/80',    dot: 'bg-amber-400',   glow: 'rgba(251,191,36,0.45)'  },
+  { bar: 'from-emerald-500/50 to-emerald-400/80',dot: 'bg-emerald-400', glow: 'rgba(52,211,153,0.45)'  },
+  { bar: 'from-sky-500/50 to-sky-400/80',        dot: 'bg-sky-400',     glow: 'rgba(56,189,248,0.45)'  },
+  { bar: 'from-rose-500/50 to-rose-400/80',      dot: 'bg-rose-400',    glow: 'rgba(251,113,133,0.45)' },
+  { bar: 'from-cyan-500/50 to-cyan-400/80',      dot: 'bg-cyan-400',    glow: 'rgba(34,211,238,0.45)'  },
+  { bar: 'from-orange-500/50 to-orange-400/80',  dot: 'bg-orange-400',  glow: 'rgba(251,146,60,0.45)'  },
+  { bar: 'from-violet-500/50 to-violet-400/80',  dot: 'bg-violet-400',  glow: 'rgba(167,139,250,0.45)' },
+  { bar: 'from-indigo-500/50 to-indigo-400/80',  dot: 'bg-indigo-400',  glow: 'rgba(129,140,248,0.45)' },
 ]
 
 // ── TraitCard ─────────────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@ function TraitCard({
         <div className="flex items-center gap-2">
           <div
             className={`w-1.5 h-1.5 rounded-full ${palette.dot} flex-shrink-0`}
-            style={{ boxShadow: `0 0 6px ${palette.glow}` }}
+            style={{ boxShadow: `0 0 4px ${palette.glow}` }}
           />
           <span className="text-[12.5px] text-white/72 font-medium">{label}</span>
         </div>
@@ -123,8 +123,8 @@ export default function TwinProfile() {
         <EmptyState
           icon={<User size={36} />}
           title="Profile not built yet"
-          description="Add memories — journal entries, goals, decisions, reflections — and your twin will build a personality profile grounded in real evidence."
-          actions={[{ label: 'Add your first memory', description: 'Journal entry, goal, or decision to get started' }]}
+          description="Add reflections — journal entries, goals, decisions — and Orivane will build a psychological profile grounded in real evidence."
+          actions={[{ label: 'Add your first reflection', description: 'Journal entry, goal, or decision to get started' }]}
         />
       </div>
     )
@@ -150,14 +150,16 @@ export default function TwinProfile() {
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           className="relative rounded-2xl overflow-hidden border border-white/[0.07]"
           style={{
-            background: 'linear-gradient(135deg, rgba(30,10,60,0.85) 0%, rgba(10,20,50,0.85) 60%, rgba(10,30,40,0.75) 100%)',
+            background: 'linear-gradient(135deg, rgba(20,10,4,0.92) 0%, rgba(8,8,14,0.95) 60%, rgba(6,8,12,0.90) 100%)',
           }}
         >
-          {/* Ambient gradient blobs */}
-          <div className="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full opacity-30"
-            style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.4) 0%, transparent 70%)' }} />
-          <div className="pointer-events-none absolute -bottom-8 right-8 w-32 h-32 rounded-full opacity-20"
-            style={{ background: 'radial-gradient(circle, rgba(56,189,248,0.4) 0%, transparent 70%)' }} />
+          {/* Amber ambient glow */}
+          <div className="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full opacity-25"
+            style={{ background: 'radial-gradient(circle, rgba(217,119,6,0.35) 0%, transparent 70%)' }} />
+          <div className="pointer-events-none absolute -bottom-8 right-8 w-32 h-32 rounded-full opacity-15"
+            style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.25) 0%, transparent 70%)' }} />
+          <div className="pointer-events-none absolute top-0 left-0 right-0 h-px"
+            style={{ background: 'linear-gradient(90deg, rgba(217,119,6,0.3) 0%, transparent 50%)' }} />
 
           <div className="relative flex items-start gap-4 md:gap-6 p-4 md:p-6">
             {/* Confidence ring */}
@@ -177,15 +179,15 @@ export default function TwinProfile() {
                   <h2
                     className="text-[18px] font-bold mb-0.5"
                     style={{
-                      background: 'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(200,180,255,0.85) 100%)',
+                      background: 'linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.60) 100%)',
                       WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
                       letterSpacing: '-0.03em'
                     }}
                   >
-                    Twin Profile
+                    Self Model
                   </h2>
                   <p className="text-[11.5px] text-white/30">
-                    {profile.evidenceCount} memories indexed · Updated {updatedDate}
+                    {profile.evidenceCount} reflections indexed · Updated {updatedDate}
                   </p>
                 </div>
                 <button
@@ -206,7 +208,8 @@ export default function TwinProfile() {
                     <span className="text-[12.5px] text-white/72 font-medium">{topDriver.label}</span>
                     <div className="flex-1 max-w-[140px] h-1 bg-white/[0.05] rounded-full overflow-hidden">
                       <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-violet-500/60 to-violet-400/85"
+                        className="h-full rounded-full"
+                        style={{ background: 'linear-gradient(90deg, rgba(217,119,6,0.55) 0%, rgba(251,191,36,0.85) 100%)' }}
                         initial={{ width: 0 }}
                         animate={{ width: `${topDriver.strength * 100}%` }}
                         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.4 }}
@@ -223,10 +226,10 @@ export default function TwinProfile() {
           {/* Stats strip */}
           <div className="relative border-t border-white/[0.06] grid grid-cols-2 md:grid-cols-4 divide-x divide-white/[0.05]">
             {[
-              { icon: <Brain size={11} />,    label: 'evidence',  value: String(profile.evidenceCount),              color: 'text-violet-400/70' },
-              { icon: <TrendingUp size={11} />, label: 'growth',  value: `${profile.growthScore}/100`,               color: 'text-emerald-400/70' },
-              { icon: <Zap size={11} />,       label: 'drivers',  value: String(profile.motivationDrivers.length),   color: 'text-amber-400/70'  },
-              { icon: <Shield size={11} />,    label: 'patterns', value: String(profile.behaviorPatterns.length),    color: 'text-sky-400/70'    },
+              { icon: <Brain size={11} />,    label: 'evidence',  value: String(profile.evidenceCount),              color: 'text-amber-400/75'   },
+              { icon: <TrendingUp size={11} />, label: 'growth',  value: `${profile.growthScore}/100`,               color: 'text-emerald-400/75' },
+              { icon: <Zap size={11} />,       label: 'drivers',  value: String(profile.motivationDrivers.length),   color: 'text-amber-300/70'   },
+              { icon: <Shield size={11} />,    label: 'patterns', value: String(profile.behaviorPatterns.length),    color: 'text-white/50'       },
             ].map((s, i) => (
               <div key={i} className="flex items-center gap-2 px-5 py-3">
                 <span className={s.color}>{s.icon}</span>
