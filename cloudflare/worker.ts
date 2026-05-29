@@ -296,6 +296,12 @@ export default {
             (id, session_id, name, description, status, phase, excitement_score,
              phase_history, tags, started_at, updated_at, ended_at)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET
+            name=excluded.name, description=excluded.description,
+            status=excluded.status, phase=excluded.phase,
+            excitement_score=excluded.excitement_score,
+            phase_history=excluded.phase_history, tags=excluded.tags,
+            updated_at=excluded.updated_at, ended_at=excluded.ended_at
         `).bind(
           b.id, b.session_id, b.name ?? '', b.description ?? '',
           b.status ?? 'active', b.phase ?? 'ideation', b.excitement_score ?? 0.5,
