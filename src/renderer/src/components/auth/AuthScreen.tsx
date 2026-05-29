@@ -32,9 +32,11 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
         return
       }
 
-      // After login/register, pull remote data so this device is up to date
-      if (auth.userId) {
-        sync.configure({ sessionId: auth.userId, enabled: true }).then(() => sync.syncNow())
+      // After login/register, configure sync with the freshly-set userId.
+      // auth.userId from the render closure is stale (still null) — read from store directly.
+      const freshUserId = useAuthStore.getState().userId
+      if (freshUserId) {
+        sync.configure({ sessionId: freshUserId, enabled: true }).then(() => sync.syncNow())
       }
 
       onDone()

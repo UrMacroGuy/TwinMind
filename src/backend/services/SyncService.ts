@@ -6,8 +6,8 @@
  *  • Pull: on startup and on manual trigger, fetch all records for this email from the
  *    Worker and upsert them into the local DB (last-write-wins by updated_at).
  *
- * Identity: the user's email is used as the `session_id` in the Worker — no separate
- * account registration needed. Two devices using the same email share the same data.
+ * Identity: the user's UUID (from auth) is used as the `session_id` in the Worker.
+ * Two devices signed into the same account will share the same data.
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'fs'
@@ -18,7 +18,7 @@ import { join } from 'path'
 export interface SyncConfig {
   enabled:      boolean
   workerUrl:    string   // e.g. https://orivane.<sub>.workers.dev
-  sessionId:    string   // user email — used as Worker session_id
+  sessionId:    string   // user UUID — used as Worker session_id
   lastPushedAt: number
   lastPulledAt: number
 }
@@ -69,7 +69,7 @@ export class SyncService {
   // ── Guards ───────────────────────────────────────────────────────────────────
 
   get isReady(): boolean {
-    return this.config.enabled && this.config.sessionId.includes('@')
+    return this.config.enabled && this.config.sessionId.length > 0
   }
 
   // ── HTTP helpers ─────────────────────────────────────────────────────────────

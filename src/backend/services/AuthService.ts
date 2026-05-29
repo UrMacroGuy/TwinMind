@@ -39,7 +39,7 @@ export class AuthService {
   private persist(): void {
     try {
       if (this.session) writeFileSync(this.path, JSON.stringify(this.session), 'utf-8')
-      else if (existsSync(this.path)) writeFileSync(this.path, '', 'utf-8')
+      else if (existsSync(this.path)) writeFileSync(this.path, 'null', 'utf-8')
     } catch { /* ignore */ }
   }
 
