@@ -477,6 +477,35 @@ export default {
       return json({ ok: true, ts: Date.now() })
     }
 
+    // ── Waitlist ───────────────────────────────────────────────────────────────
+    // POST /api/waitlist  { email, source? }   — public, no auth required
+    // GET  /api/waitlist                       — admin only (X-Admin-Secret)
+
+    if (path === '/api/waitlist') {
+      if (method === 'POST') {
+        const b = await request.json() as { email?: string; source?: string }
+        const email = (b.email ?? '').trim().toLowerCase()
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return err('Valid email required')
+        }
+        await env.DB.prepare(`
+          INSERT INTO waitlist (email, signed_up_at, source)
+          VALUES (?, ?, ?)
+          ON CONFLICT(email) DO NOTHING
+        `).bind(email, Date.now(), b.source ?? 'landing').run()
+        return json({ ok: true })
+      }
+
+      if (method === 'GET') {
+        const secret = request.headers.get('X-Admin-Secret')
+        if (!secret || secret !== env.ADMIN_SECRET) return err('Unauthorized', 401)
+        const rows = await env.DB.prepare(
+          'SELECT email, signed_up_at, source FROM waitlist ORDER BY signed_up_at DESC'
+        ).all()
+        return json({ count: rows.results.length, emails: rows.results })
+      }
+    }
+
     // ── Auth: register ────────────────────────────────────────────────────────
     // POST /api/auth/register  { username, password }
     // → { ok, token, user_id, username }

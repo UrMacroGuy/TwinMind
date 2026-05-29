@@ -118,6 +118,17 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sess_user_id ON sessions(user_id);
 
+-- ── Waitlist ──────────────────────────────────────────────────────────────────
+-- Emails collected from the landing page "Join Waitlist" form.
+-- View: Cloudflare Dashboard → D1 → twinmind-db → Console
+--   SELECT * FROM waitlist ORDER BY signed_up_at DESC;
+CREATE TABLE IF NOT EXISTS waitlist (
+  email        TEXT    PRIMARY KEY COLLATE NOCASE,
+  signed_up_at INTEGER NOT NULL,
+  source       TEXT    NOT NULL DEFAULT 'landing'   -- landing | other
+);
+CREATE INDEX IF NOT EXISTS idx_waitlist_ts ON waitlist(signed_up_at DESC);
+
 -- License keys issued to buyers
 -- Run: wrangler d1 execute twinmind-db --command "$(cat cloudflare/d1-schema.sql | grep -A20 'CREATE TABLE IF NOT EXISTS licenses')"
 CREATE TABLE IF NOT EXISTS licenses (
