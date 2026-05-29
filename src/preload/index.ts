@@ -155,13 +155,11 @@ contextBridge.exposeInMainWorld('windowControls', {
   isMaximized: () => ipcRenderer.invoke('window:isMaximized')
 })
 
-// ── Auth ──────────────────────────────────────────────────────────────────────
-contextBridge.exposeInMainWorld('authApi', {
-  check:    ()                             => ipcRenderer.invoke('auth:check'),
-  register: (username: string, pw: string) => ipcRenderer.invoke('auth:register', username, pw),
-  login:    (username: string, pw: string) => ipcRenderer.invoke('auth:login',    username, pw),
-  logout:   ()                             => ipcRenderer.invoke('auth:logout'),
-  session:  ()                             => ipcRenderer.invoke('auth:session'),
+// ── Sync code — unique identifier for this device's D1 data bucket ───────────
+// Use window.syncCodeApi.get() to read the code, .set(code) to adopt another.
+contextBridge.exposeInMainWorld('syncCodeApi', {
+  get: ()              => ipcRenderer.invoke('sync:getCode'),
+  set: (code: string)  => ipcRenderer.invoke('sync:setCode', code),
 })
 
 // ── Sync (multi-device) ───────────────────────────────────────────────────────

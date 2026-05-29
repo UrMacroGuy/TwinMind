@@ -26,10 +26,9 @@ import { registerGoalHandlers } from './ipc/goalHandlers'
 import { registerDigestHandlers } from './ipc/digestHandlers'
 import { registerTwinTalkHandlers } from './ipc/twinTalkHandlers'
 import { registerSyncHandlers } from './ipc/syncHandlers'
-import { registerAuthHandlers } from './ipc/authHandlers'
 import { GeminiService } from '../backend/services/GeminiService'
 import { SyncService } from '../backend/services/SyncService'
-import { AuthService } from '../backend/services/AuthService'
+import { SyncCodeService } from '../backend/services/SyncCodeService'
 
 // Stored reference so IPC handlers always target the right window,
 // even on frameless builds where getFocusedWindow() can return null.
@@ -196,8 +195,10 @@ app.whenReady().then(async () => {
   // ── AI services (configured from safeStorage after app.getPath is ready) ─
   const aiAnalyzer = new AIAnalyzer()
   const userData   = app.getPath('userData')
-  const syncService = new SyncService(userData)
-  const authService = new AuthService(userData)
+  const syncService    = new SyncService(userData)
+  const syncCodeService = new SyncCodeService(userData)
+  // Auto-configure sync with this device's unique code — no login required
+  syncService.configure({ sessionId: syncCodeService.getCode(), enabled: true })
   // Use stored key if present, otherwise fall back to the built-in default key
   const DEFAULT_NVIDIA_KEY = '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'
   const storedKey  = loadApiKey(userData) || DEFAULT_NVIDIA_KEY
@@ -214,8 +215,7 @@ app.whenReady().then(async () => {
   twinAgent.setNvidiaConfig({ apiKey: storedKey, enabled: true })
 
   registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer, syncService)
-  registerSyncHandlers(syncService, memRepo, projectRepo, backgroundIndexer, inferenceEngine)
-  registerAuthHandlers(authService, syncService)
+  registerSyncHandlers(syncService, memRepo, projectRepo, backgroundIndexer, inferenceEngine, syncCodeService)
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
   registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector, inferenceEngine, aiAnalyzer)
   registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder)
