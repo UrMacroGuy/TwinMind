@@ -482,8 +482,8 @@ export default {
 
       if (!username || username.length < 3)
         return json({ ok: false, error: 'Username must be at least 3 characters' })
-      if (!/^[a-zA-Z0-9_.-]+$/.test(username))
-        return json({ ok: false, error: 'Username may only contain letters, numbers, _ . -' })
+      if (!/^[a-zA-Z0-9 _.-]+$/.test(username))
+        return json({ ok: false, error: 'Username may only contain letters, numbers, spaces, _ . -' })
       if (!password || password.length < 6)
         return json({ ok: false, error: 'Password must be at least 6 characters' })
 
