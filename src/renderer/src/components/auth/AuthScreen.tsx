@@ -17,9 +17,23 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState('')
 
+  const USERNAME_RE = /^[a-zA-Z0-9_.-]+$/
   const canSubmit = username.trim().length >= 1 && password.length >= 1
 
+  // Client-side validation — mirrors the server rules so users get instant feedback
+  const validate = (): string | null => {
+    const u = username.trim()
+    if (u.length < 3)              return 'Username must be at least 3 characters'
+    if (!USERNAME_RE.test(u))      return 'Username may only contain letters, numbers, _ . -'
+    if (tab === 'register' && password.length < 6)
+                                   return 'Password must be at least 6 characters'
+    return null
+  }
+
   const submit = async () => {
+    const validationError = validate()
+    if (validationError) { setError(validationError); return }
+
     setError('')
     setLoading(true)
     try {
@@ -42,7 +56,7 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
       onDone()
     } catch (e) {
       console.error('[AuthScreen] submit error:', e)
-      setError('Something went wrong. Please try again.')
+      setError('Could not connect. Check your internet and try again.')
     } finally {
       setLoading(false)
     }
@@ -126,6 +140,9 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
                 onFocus={e  => e.currentTarget.style.borderColor = 'rgba(217,119,6,0.5)'}
                 onBlur={e   => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}
               />
+              {tab === 'register' && (
+                <p className="text-[10px] text-white/18 mt-1">Letters, numbers, _ . - only. No spaces.</p>
+              )}
             </div>
 
             {/* Password */}
