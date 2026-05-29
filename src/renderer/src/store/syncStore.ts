@@ -8,7 +8,7 @@ import { create } from 'zustand'
 export interface SyncConfig {
   enabled:      boolean
   workerUrl:    string
-  sessionId:    string   // user email
+  sessionId:    string   // oriv sync code (e.g. oriv-a1b2-c3d4-e5f6-f7a8)
   lastPushedAt: number
   lastPulledAt: number
 }

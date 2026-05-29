@@ -197,8 +197,14 @@ app.whenReady().then(async () => {
   const userData   = app.getPath('userData')
   const syncService    = new SyncService(userData)
   const syncCodeService = new SyncCodeService(userData)
-  // Auto-configure sync with this device's unique code — no login required
-  syncService.configure({ sessionId: syncCodeService.getCode(), enabled: true })
+  // Wire the sync code as the session identity.
+  // Preserve the user's enabled/disabled preference — only default to enabled on first install
+  // (detected by an empty sessionId in the saved config, meaning no config file existed yet).
+  const existingSync = syncService.getConfig()
+  syncService.configure({
+    sessionId: syncCodeService.getCode(),
+    ...(existingSync.sessionId === '' ? { enabled: true } : {}),
+  })
   // Use stored key if present, otherwise fall back to the built-in default key
   const DEFAULT_NVIDIA_KEY = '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'
   const storedKey  = loadApiKey(userData) || DEFAULT_NVIDIA_KEY

@@ -736,17 +736,13 @@ function SyncSection() {
 
       {/* ── Enable toggle ── */}
       <Card>
-        <div className="divide-y divide-white/[0.04]">
-          <SettingRow
+        <div className="px-5 divide-y divide-white/[0.04]">
+          <Toggle
             label="Enable auto-sync"
             sub="Push every write to the cloud and pull on startup."
-          >
-            <Toggle
-              label="" sub=""
-              enabled={sync.enabled}
-              onToggle={() => sync.configure({ enabled: !sync.enabled })}
-            />
-          </SettingRow>
+            enabled={sync.enabled}
+            onToggle={() => sync.configure({ enabled: !sync.enabled })}
+          />
         </div>
       </Card>
 
