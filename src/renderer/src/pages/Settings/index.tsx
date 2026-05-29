@@ -623,8 +623,10 @@ function SyncSection() {
 
   const doSync = async () => {
     const { pushed, imported } = await sync.syncNow()
-    if (!sync.syncError) toast.success(`Synced — ${pushed} pushed, ${imported} imported`)
-    else toast.error(sync.syncError)
+    // sync.syncError from the render closure is stale — read fresh state after the await
+    const err = useSyncStore.getState().syncError
+    if (!err) toast.success(`Synced — ${pushed} pushed, ${imported} imported`)
+    else toast.error(err)
   }
 
   const fmtTime = (ts: number) =>
@@ -819,7 +821,7 @@ export default function Settings() {
     }
   }
 
-  const sharedProps = { profile, memories, isRecomputing, recompute, toast, s, navigate, restartTutorial }
+  const sharedProps = { profile, memories, isRecomputing, recompute, toast, s, navigate, restartTutorial, auth }
 
   return (
     <div className="h-full flex overflow-hidden">
