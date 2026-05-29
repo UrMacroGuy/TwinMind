@@ -2,6 +2,11 @@ import { v4 as uuid } from 'uuid'
 import type { SqlDatabase } from '../database/types'
 import type { Project, CreateProjectInput, UpdateProjectInput } from '../../shared/types'
 
+function safeJsonParse<T>(raw: unknown, fallback: T): T {
+  if (raw == null) return fallback
+  try { return JSON.parse(raw as string) as T } catch { return fallback }
+}
+
 function rowToProject(row: Record<string, unknown>): Project {
   return {
     id: row.id as string,
@@ -10,8 +15,8 @@ function rowToProject(row: Record<string, unknown>): Project {
     status: row.status as Project['status'],
     phase: row.phase as Project['phase'],
     excitementScore: row.excitement_score as number,
-    phaseHistory: JSON.parse(row.phase_history as string),
-    tags: JSON.parse(row.tags as string),
+    phaseHistory: safeJsonParse<Project['phaseHistory']>(row.phase_history, []),
+    tags: safeJsonParse<string[]>(row.tags, []),
     startedAt: row.started_at as number,
     updatedAt: row.updated_at as number,
     endedAt: row.ended_at as number | undefined

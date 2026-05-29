@@ -33,13 +33,14 @@ export class MemoryRepository {
     const id = uuid()
     this.db.prepare(`
       INSERT INTO memories (id, content, type, importance, emotion_score, confidence, tags, source, metadata, linked_memory_ids, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, 1.0, ?, ?, ?, '[]', ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?)
     `).run(
       id,
       input.content,
       input.type,
       input.importance ?? 0.5,
       input.emotionScore ?? 0,
+      input.confidence ?? 1.0,
       JSON.stringify(input.tags ?? []),
       input.source ?? 'manual',
       JSON.stringify(input.metadata ?? {}),
