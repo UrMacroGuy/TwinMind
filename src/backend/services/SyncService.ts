@@ -25,7 +25,7 @@ export interface SyncConfig {
 
 const DEFAULTS: SyncConfig = {
   enabled:      false,
-  workerUrl:    '',
+  workerUrl:    'https://orivane.pages.dev',
   sessionId:    '',
   lastPushedAt: 0,
   lastPulledAt: 0,
@@ -69,9 +69,7 @@ export class SyncService {
   // ── Guards ───────────────────────────────────────────────────────────────────
 
   get isReady(): boolean {
-    return this.config.enabled &&
-      this.config.workerUrl.startsWith('http') &&
-      this.config.sessionId.includes('@')
+    return this.config.enabled && this.config.sessionId.includes('@')
   }
 
   // ── HTTP helpers ─────────────────────────────────────────────────────────────

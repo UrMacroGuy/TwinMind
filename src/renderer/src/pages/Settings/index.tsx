@@ -600,20 +600,20 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
 function SyncSection() {
   const sync  = useSyncStore()
   const toast = useToast()
-
-  const [url,   setUrl]   = useState(sync.workerUrl)
-  const [email, setEmail] = useState(sync.sessionId)
+  const [email, setEmail] = useState('')
 
   // Load config from main process on mount
-  useEffect(() => { sync.load().then(() => { setUrl(sync.workerUrl); setEmail(sync.sessionId) }) }, [])
+  useEffect(() => {
+    sync.load().then(() => setEmail(sync.sessionId))
+  }, [])
 
-  const save = () => {
-    sync.configure({ workerUrl: url.trim(), sessionId: email.trim().toLowerCase() })
-    toast.success('Sync settings saved')
+  const save = async () => {
+    await sync.configure({ sessionId: email.trim().toLowerCase() })
+    toast.success('Email saved')
   }
 
   const test = async () => {
-    await sync.configure({ workerUrl: url.trim(), sessionId: email.trim().toLowerCase() })
+    await sync.configure({ sessionId: email.trim().toLowerCase() })
     await sync.test()
   }
 
@@ -635,7 +635,7 @@ function SyncSection() {
         <div className="divide-y divide-white/[0.04]">
           <SettingRow
             label="Enable sync"
-            sub="Mirror your reflections, projects, and twin across all your devices via Cloudflare."
+            sub="Mirror all your reflections and projects across devices in real time."
           >
             <Toggle
               label=""
@@ -647,32 +647,22 @@ function SyncSection() {
         </div>
       </Card>
 
-      {/* Config */}
+      {/* Email identity */}
       <div>
-        <SubLabel>Connection</SubLabel>
+        <SubLabel>Identity</SubLabel>
         <Card>
-          <div className="px-5 py-4 space-y-4">
-            <div>
-              <p className="text-[11px] text-white/35 mb-1.5">Your email (used as your identity)</p>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2 text-[13px] text-white/70 placeholder-white/20 outline-none focus:border-amber-500/40 transition-colors"
-              />
-            </div>
-            <div>
-              <p className="text-[11px] text-white/35 mb-1.5">Cloudflare Worker URL</p>
-              <input
-                type="url"
-                value={url}
-                onChange={e => setUrl(e.target.value)}
-                placeholder="https://orivane.<sub>.workers.dev"
-                className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2 text-[13px] text-white/70 placeholder-white/20 outline-none focus:border-amber-500/40 transition-colors"
-              />
-            </div>
-            <div className="flex items-center gap-2 pt-1">
+          <div className="px-5 py-4 space-y-3">
+            <p className="text-[11px] text-white/35">
+              Your email is your sync identity — any device signed in with the same email shares your data automatically.
+            </p>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2 text-[13px] text-white/70 placeholder-white/20 outline-none focus:border-amber-500/40 transition-colors"
+            />
+            <div className="flex items-center gap-2">
               <motion.button
                 onClick={save}
                 whileTap={{ scale: 0.97 }}
@@ -690,16 +680,13 @@ function SyncSection() {
               </motion.button>
             </div>
 
-            {/* Test result */}
             {sync.testResult && (
               <div className={`flex items-center gap-2 text-[11px] px-3 py-2 rounded-lg ${
                 sync.testResult.ok
                   ? 'bg-emerald-500/8 border border-emerald-500/15 text-emerald-400/80'
                   : 'bg-red-500/8 border border-red-500/15 text-red-400/80'
               }`}>
-                {sync.testResult.ok
-                  ? <Wifi size={11} />
-                  : <WifiOff size={11} />}
+                {sync.testResult.ok ? <Wifi size={11} /> : <WifiOff size={11} />}
                 {sync.testResult.ok
                   ? `Connected — ${sync.testResult.latencyMs}ms`
                   : sync.testResult.error}
@@ -717,7 +704,7 @@ function SyncSection() {
             <div className="flex items-center justify-between gap-4 mb-3">
               <div>
                 <p className="text-[13px] text-white/58 font-medium mb-0.5">Bidirectional sync</p>
-                <p className="text-[11px] text-white/25">Push all local data, then pull any remote changes.</p>
+                <p className="text-[11px] text-white/25">Push local data up, pull remote changes down.</p>
               </div>
               <motion.button
                 onClick={doSync}
@@ -736,7 +723,6 @@ function SyncSection() {
               </motion.button>
             </div>
 
-            {/* Timestamps */}
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: 'Last pushed', ts: sync.lastPushedAt },
@@ -758,15 +744,11 @@ function SyncSection() {
         </Card>
       </div>
 
-      {/* How it works note */}
       <div className="flex items-start gap-3 px-4 py-4 rounded-xl border border-white/[0.05] bg-white/[0.015]">
         <Cloud size={12} className="text-white/20 mt-0.5 flex-shrink-0" />
-        <div>
-          <p className="text-[12px] font-medium text-white/40 mb-1">How it works</p>
-          <p className="text-[11px] text-white/22 leading-relaxed">
-            Your email is used as your private identity key — no account needed. Data is stored in your own Cloudflare D1 database under your Worker. Two devices using the same email automatically share data.
-          </p>
-        </div>
+        <p className="text-[11px] text-white/22 leading-relaxed">
+          Sync runs on <span className="text-white/40">orivane.pages.dev</span> — your data stays in your own Cloudflare D1 database. No third-party storage. Two devices, same email, same data.
+        </p>
       </div>
     </div>
   )
