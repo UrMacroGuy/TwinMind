@@ -14,6 +14,7 @@ import { useMemoryStore } from '@store/memoryStore'
 import { useTutorialStore } from '@store/tutorialStore'
 import { useToast } from '@store/toastStore'
 import { useSyncStore } from '@store/syncStore'
+import { useAuthStore } from '@store/authStore'
 import {
   useSettingsStore,
   type InferenceLevel,
@@ -550,6 +551,22 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
         <SubLabel>Help &amp; Reset</SubLabel>
         <Card className="mb-4">
           <div className="divide-y divide-white/[0.04]">
+            {/* Account row */}
+            <div className="flex items-center justify-between px-5 py-4">
+              <div>
+                <p className="text-[13px] text-white/58 font-medium">
+                  Signed in as <span className="text-amber-400/80">@{auth.username}</span>
+                </p>
+                <p className="text-[11px] text-white/22 mt-0.5">Your data syncs across all devices using this account.</p>
+              </div>
+              <motion.button
+                onClick={async () => { await auth.logout(); navigate('/') }}
+                whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] text-white/40 hover:text-red-400/70 border border-white/[0.06] hover:border-red-900/40 hover:bg-red-950/10 transition-all"
+              >
+                Sign out
+              </motion.button>
+            </div>
             <div className="flex items-center justify-between px-5 py-4">
               <div>
                 <p className="text-[13px] text-white/58 font-medium">Restart onboarding</p>
@@ -598,24 +615,11 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
 // ── Section: Sync ─────────────────────────────────────────────────────────────
 
 function SyncSection() {
-  const sync  = useSyncStore()
+  const sync = useSyncStore()
+  const auth = useAuthStore()
   const toast = useToast()
-  const [email, setEmail] = useState('')
 
-  // Load config from main process on mount
-  useEffect(() => {
-    sync.load().then(() => setEmail(sync.sessionId))
-  }, [])
-
-  const save = async () => {
-    await sync.configure({ sessionId: email.trim().toLowerCase() })
-    toast.success('Email saved')
-  }
-
-  const test = async () => {
-    await sync.configure({ sessionId: email.trim().toLowerCase() })
-    await sync.test()
-  }
+  useEffect(() => { sync.load() }, [])
 
   const doSync = async () => {
     const { pushed, imported } = await sync.syncNow()
@@ -630,16 +634,32 @@ function SyncSection() {
     <div className="space-y-6">
       <SectionTitle>Multi-Device Sync</SectionTitle>
 
+      {/* Account identity */}
+      <Card>
+        <div className="px-5 py-4 flex items-center gap-3">
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-[13px] font-bold"
+            style={{ background: 'rgba(217,119,6,0.15)', color: '#D97706', border: '1px solid rgba(217,119,6,0.25)' }}
+          >
+            {(auth.username ?? '?')[0].toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-white/75">@{auth.username}</p>
+            <p className="text-[11px] text-white/28 truncate">All devices signed into this account share your data</p>
+          </div>
+          <div className="ml-auto flex-shrink-0 w-2 h-2 rounded-full bg-emerald-400/70" title="Connected" />
+        </div>
+      </Card>
+
       {/* Enable toggle */}
       <Card>
         <div className="divide-y divide-white/[0.04]">
           <SettingRow
-            label="Enable sync"
-            sub="Mirror all your reflections and projects across devices in real time."
+            label="Enable auto-sync"
+            sub="Push every write to the cloud instantly and pull on startup."
           >
             <Toggle
-              label=""
-              sub=""
+              label="" sub=""
               enabled={sync.enabled}
               onToggle={() => sync.configure({ enabled: !sync.enabled })}
             />
@@ -647,68 +667,19 @@ function SyncSection() {
         </div>
       </Card>
 
-      {/* Email identity */}
-      <div>
-        <SubLabel>Identity</SubLabel>
-        <Card>
-          <div className="px-5 py-4 space-y-3">
-            <p className="text-[11px] text-white/35">
-              Your email is your sync identity — any device signed in with the same email shares your data automatically.
-            </p>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full bg-white/[0.04] border border-white/[0.07] rounded-lg px-3 py-2 text-[13px] text-white/70 placeholder-white/20 outline-none focus:border-amber-500/40 transition-colors"
-            />
-            <div className="flex items-center gap-2">
-              <motion.button
-                onClick={save}
-                whileTap={{ scale: 0.97 }}
-                className="px-4 py-1.5 rounded-lg text-[12px] font-medium text-white/75 border border-white/10 hover:border-white/20 hover:text-white/90 transition-all"
-              >
-                Save
-              </motion.button>
-              <motion.button
-                onClick={test}
-                disabled={sync.isSyncing}
-                whileTap={{ scale: 0.97 }}
-                className="px-4 py-1.5 rounded-lg text-[12px] font-medium text-amber-400/80 border border-amber-500/20 hover:border-amber-500/40 transition-all disabled:opacity-40"
-              >
-                {sync.isSyncing ? 'Testing…' : 'Test connection'}
-              </motion.button>
-            </div>
-
-            {sync.testResult && (
-              <div className={`flex items-center gap-2 text-[11px] px-3 py-2 rounded-lg ${
-                sync.testResult.ok
-                  ? 'bg-emerald-500/8 border border-emerald-500/15 text-emerald-400/80'
-                  : 'bg-red-500/8 border border-red-500/15 text-red-400/80'
-              }`}>
-                {sync.testResult.ok ? <Wifi size={11} /> : <WifiOff size={11} />}
-                {sync.testResult.ok
-                  ? `Connected — ${sync.testResult.latencyMs}ms`
-                  : sync.testResult.error}
-              </div>
-            )}
-          </div>
-        </Card>
-      </div>
-
       {/* Manual sync */}
       <div>
-        <SubLabel>Sync now</SubLabel>
+        <SubLabel>Manual sync</SubLabel>
         <Card>
           <div className="px-5 py-4">
-            <div className="flex items-center justify-between gap-4 mb-3">
+            <div className="flex items-center justify-between gap-4 mb-4">
               <div>
-                <p className="text-[13px] text-white/58 font-medium mb-0.5">Bidirectional sync</p>
-                <p className="text-[11px] text-white/25">Push local data up, pull remote changes down.</p>
+                <p className="text-[13px] text-white/58 font-medium mb-0.5">Sync now</p>
+                <p className="text-[11px] text-white/25">Push all local data up, then pull any remote changes down.</p>
               </div>
               <motion.button
                 onClick={doSync}
-                disabled={sync.isSyncing || !sync.enabled}
+                disabled={sync.isSyncing}
                 whileTap={{ scale: 0.96 }}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12px] font-medium disabled:opacity-35 transition-all"
                 style={{ background: '#D97706', color: '#fff' }}
@@ -747,7 +718,7 @@ function SyncSection() {
       <div className="flex items-start gap-3 px-4 py-4 rounded-xl border border-white/[0.05] bg-white/[0.015]">
         <Cloud size={12} className="text-white/20 mt-0.5 flex-shrink-0" />
         <p className="text-[11px] text-white/22 leading-relaxed">
-          Sync runs on <span className="text-white/40">orivane.pages.dev</span> — your data stays in your own Cloudflare D1 database. No third-party storage. Two devices, same email, same data.
+          Powered by <span className="text-white/40">orivane.pages.dev</span> — data lives in Cloudflare D1, keyed to your account. Sign into any device with your username to access everything.
         </p>
       </div>
     </div>
@@ -775,7 +746,8 @@ export default function Settings() {
   const { memories, loadMemories } = useMemoryStore()
   const { restart: restartTutorial } = useTutorialStore()
   const toast = useToast()
-  const s = useSettingsStore()
+  const s    = useSettingsStore()
+  const auth = useAuthStore()
   const navigate = useNavigate()
 
   const [activeSection, setActiveSection] = useState<SectionId>('model')

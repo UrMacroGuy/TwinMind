@@ -26,8 +26,10 @@ import { registerGoalHandlers } from './ipc/goalHandlers'
 import { registerDigestHandlers } from './ipc/digestHandlers'
 import { registerTwinTalkHandlers } from './ipc/twinTalkHandlers'
 import { registerSyncHandlers } from './ipc/syncHandlers'
+import { registerAuthHandlers } from './ipc/authHandlers'
 import { GeminiService } from '../backend/services/GeminiService'
 import { SyncService } from '../backend/services/SyncService'
+import { AuthService } from '../backend/services/AuthService'
 
 // Stored reference so IPC handlers always target the right window,
 // even on frameless builds where getFocusedWindow() can return null.
@@ -195,6 +197,7 @@ app.whenReady().then(async () => {
   const aiAnalyzer = new AIAnalyzer()
   const userData   = app.getPath('userData')
   const syncService = new SyncService(userData)
+  const authService = new AuthService(userData)
   // Use stored key if present, otherwise fall back to the built-in default key
   const DEFAULT_NVIDIA_KEY = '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'
   const storedKey  = loadApiKey(userData) || DEFAULT_NVIDIA_KEY
@@ -212,6 +215,7 @@ app.whenReady().then(async () => {
 
   registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer, syncService)
   registerSyncHandlers(syncService, memRepo, projectRepo, backgroundIndexer, inferenceEngine)
+  registerAuthHandlers(authService, syncService)
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
   registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector, inferenceEngine, aiAnalyzer)
   registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder)

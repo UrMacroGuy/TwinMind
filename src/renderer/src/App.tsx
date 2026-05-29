@@ -18,11 +18,14 @@ import Settings from '@pages/Settings'
 import HowItWorks from '@pages/HowItWorks'
 import Contact from '@pages/Contact'
 import OnboardingCapture, { shouldShowOnboarding } from '@components/onboarding/OnboardingCapture'
+import AuthScreen from '@components/auth/AuthScreen'
 import FeedbackWidget from '@components/ui/FeedbackWidget'
 import { useAppStore } from '@store/appStore'
 import { useTwinStore } from '@store/twinStore'
 import { useLicenseStore } from '@store/licenseStore'
 import { useSettingsStore } from '@store/settingsStore'
+import { useAuthStore } from '@store/authStore'
+import { useSyncStore } from '@store/syncStore'
 
 // Maps themeMode → --bg-base CSS variable value
 const THEME_COLORS: Record<string, string> = {
@@ -40,6 +43,8 @@ function AppInner() {
   const loadProfile = useTwinStore(s => s.loadProfile)
   const syncLicense = useLicenseStore(s => s.syncFromFile)
   const themeMode   = useSettingsStore(s => s.themeMode)
+  const auth        = useAuthStore()
+  const sync        = useSyncStore()
 
   const [showOnboarding, setShowOnboarding] = useState(false)
 
@@ -49,17 +54,38 @@ function AppInner() {
     document.documentElement.style.setProperty('--bg-base', color)
   }, [themeMode])
 
+  // Step 1: check auth first, then load app data
   useEffect(() => {
-    Promise.all([syncLicense(), loadProfile()]).finally(() => setReady(true))
+    auth.check().then(() => {
+      Promise.all([syncLicense(), loadProfile()]).finally(() => setReady(true))
+    })
   }, [])
 
-  // Once the API is ready, check if onboarding is needed
+  // Step 2: once ready and authed, pull remote data + check onboarding
   useEffect(() => {
-    if (!ready) return
+    if (!ready || !auth.authed) return
+    // Pull latest data from cloud
+    sync.load().then(() => sync.syncNow())
+    // Show onboarding if first launch
     shouldShowOnboarding().then(needed => {
       if (needed) setShowOnboarding(true)
     })
-  }, [ready])
+  }, [ready, auth.authed])
+
+  // Show auth screen while checking or when not authenticated
+  if (auth.isChecking) return null   // brief flash — main window is already dark
+
+  if (!auth.authed) {
+    return (
+      <AuthScreen
+        onDone={() => {
+          // Re-run app init after login
+          Promise.all([syncLicense(), loadProfile()]).finally(() => setReady(true))
+          sync.load().then(() => sync.syncNow())
+        }}
+      />
+    )
+  }
 
   return (
     <>

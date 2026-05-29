@@ -113,6 +113,15 @@ const api = {
   }
 }
 
+// ── Auth ──────────────────────────────────────────────────────────────────────
+contextBridge.exposeInMainWorld('authApi', {
+  check:    ()                                  => ipcRenderer.invoke('auth:check'),
+  register: (username: string, pw: string)      => ipcRenderer.invoke('auth:register', username, pw),
+  login:    (username: string, pw: string)      => ipcRenderer.invoke('auth:login',    username, pw),
+  logout:   ()                                  => ipcRenderer.invoke('auth:logout'),
+  session:  ()                                  => ipcRenderer.invoke('auth:session'),
+})
+
 // ── Sync (multi-device) ────────────────────────────────────────────────────────
 const syncApi = {
   getConfig:  ()                    => ipcRenderer.invoke('sync:getConfig'),

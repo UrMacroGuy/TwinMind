@@ -47,6 +47,34 @@ function err(msg: string, status = 400) {
   return json({ error: msg }, status)
 }
 
+// ── PBKDF2 password helpers ───────────────────────────────────────────────────
+
+const PBKDF2_ITERATIONS = 100_000
+
+async function hashPassword(password: string, salt: string): Promise<string> {
+  const enc  = new TextEncoder()
+  const key  = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: enc.encode(salt), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    key, 256
+  )
+  return btoa(String.fromCharCode(...new Uint8Array(bits)))
+}
+
+async function verifyPassword(password: string, salt: string, storedHash: string): Promise<boolean> {
+  const hash = await hashPassword(password, salt)
+  return hash === storedHash
+}
+
+function randomToken(): string {
+  const bytes = new Uint8Array(32)
+  crypto.getRandomValues(bytes)
+  return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c] ?? c))
+}
+
+// 90-day session lifetime
+const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000
+
 // ── License key helpers ───────────────────────────────────────────────────────
 
 const KEY_PATTERN = /^TWIN-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/
@@ -441,6 +469,106 @@ export default {
 
     if (path === '/api/health') {
       return json({ ok: true, ts: Date.now() })
+    }
+
+    // ── Auth: register ────────────────────────────────────────────────────────
+    // POST /api/auth/register  { username, password }
+    // → { ok, token, user_id, username }
+
+    if (path === '/api/auth/register' && method === 'POST') {
+      const b = await request.json() as { username?: string; password?: string }
+      const username = (b.username ?? '').trim()
+      const password = b.password ?? ''
+
+      if (!username || username.length < 3)
+        return json({ ok: false, error: 'Username must be at least 3 characters' })
+      if (!/^[a-zA-Z0-9_.-]+$/.test(username))
+        return json({ ok: false, error: 'Username may only contain letters, numbers, _ . -' })
+      if (!password || password.length < 6)
+        return json({ ok: false, error: 'Password must be at least 6 characters' })
+
+      // Check uniqueness
+      const existing = await env.DB.prepare('SELECT id FROM users WHERE username=? COLLATE NOCASE').bind(username).first()
+      if (existing) return json({ ok: false, error: 'Username is already taken' })
+
+      const id   = crypto.randomUUID()
+      const salt = crypto.randomUUID()
+      const hash = await hashPassword(password, salt)
+      const now  = Date.now()
+
+      await env.DB.prepare(
+        'INSERT INTO users (id, username, password_hash, salt, created_at) VALUES (?,?,?,?,?)'
+      ).bind(id, username, hash, salt, now).run()
+
+      const token     = randomToken()
+      const expiresAt = now + SESSION_TTL_MS
+      await env.DB.prepare(
+        'INSERT INTO sessions (token, user_id, username, created_at, expires_at) VALUES (?,?,?,?,?)'
+      ).bind(token, id, username, now, expiresAt).run()
+
+      return json({ ok: true, token, user_id: id, username })
+    }
+
+    // ── Auth: login ───────────────────────────────────────────────────────────
+    // POST /api/auth/login  { username, password }
+    // → { ok, token, user_id, username }
+
+    if (path === '/api/auth/login' && method === 'POST') {
+      const b = await request.json() as { username?: string; password?: string }
+      const username = (b.username ?? '').trim()
+      const password = b.password ?? ''
+
+      type UserRow = { id: string; password_hash: string; salt: string }
+      const user = await env.DB.prepare(
+        'SELECT id, password_hash, salt FROM users WHERE username=? COLLATE NOCASE'
+      ).bind(username).first<UserRow>()
+
+      if (!user) return json({ ok: false, error: 'Invalid username or password' })
+
+      const valid = await verifyPassword(password, user.salt, user.password_hash)
+      if (!valid) return json({ ok: false, error: 'Invalid username or password' })
+
+      const token     = randomToken()
+      const now       = Date.now()
+      const expiresAt = now + SESSION_TTL_MS
+      await env.DB.prepare(
+        'INSERT INTO sessions (token, user_id, username, created_at, expires_at) VALUES (?,?,?,?,?)'
+      ).bind(token, user.id, username, now, expiresAt).run()
+
+      return json({ ok: true, token, user_id: user.id, username })
+    }
+
+    // ── Auth: verify token ────────────────────────────────────────────────────
+    // GET /api/auth/me
+    // Header: X-Auth-Token: <token>
+    // → { ok, user_id, username }
+
+    if (path === '/api/auth/me' && method === 'GET') {
+      const token = request.headers.get('X-Auth-Token') ?? ''
+      if (!token) return json({ ok: false, error: 'No token' }, 401)
+
+      type SessionRow = { user_id: string; username: string; expires_at: number }
+      const session = await env.DB.prepare(
+        'SELECT user_id, username, expires_at FROM sessions WHERE token=?'
+      ).bind(token).first<SessionRow>()
+
+      if (!session) return json({ ok: false, error: 'Invalid token' }, 401)
+      if (session.expires_at < Date.now()) {
+        await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(token).run()
+        return json({ ok: false, error: 'Session expired' }, 401)
+      }
+
+      return json({ ok: true, user_id: session.user_id, username: session.username })
+    }
+
+    // ── Auth: logout ──────────────────────────────────────────────────────────
+    // POST /api/auth/logout
+    // Header: X-Auth-Token: <token>
+
+    if (path === '/api/auth/logout' && method === 'POST') {
+      const token = request.headers.get('X-Auth-Token') ?? ''
+      if (token) await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(token).run()
+      return json({ ok: true })
     }
 
     // ── License: admin key creation ───────────────────────────────────────────

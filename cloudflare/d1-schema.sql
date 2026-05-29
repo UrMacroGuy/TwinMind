@@ -96,6 +96,28 @@ CREATE TABLE IF NOT EXISTS kv_store (
   PRIMARY KEY (session_id, key)
 );
 
+-- ── Accounts ──────────────────────────────────────────────────────────────────
+-- Users: username + PBKDF2-hashed password.
+-- user.id becomes the session_id for all data tables.
+CREATE TABLE IF NOT EXISTS users (
+  id            TEXT PRIMARY KEY,          -- UUID, used as session_id in data tables
+  username      TEXT UNIQUE NOT NULL COLLATE NOCASE,
+  password_hash TEXT NOT NULL,             -- PBKDF2-SHA256, base64
+  salt          TEXT NOT NULL,             -- random UUID, base64
+  created_at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username COLLATE NOCASE);
+
+-- Sessions: opaque tokens that map back to a user.
+CREATE TABLE IF NOT EXISTS sessions (
+  token      TEXT    PRIMARY KEY,
+  user_id    TEXT    NOT NULL REFERENCES users(id),
+  username   TEXT    NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL              -- epoch ms; 90-day lifetime
+);
+CREATE INDEX IF NOT EXISTS idx_sess_user_id ON sessions(user_id);
+
 -- License keys issued to buyers
 -- Run: wrangler d1 execute twinmind-db --command "$(cat cloudflare/d1-schema.sql | grep -A20 'CREATE TABLE IF NOT EXISTS licenses')"
 CREATE TABLE IF NOT EXISTS licenses (
