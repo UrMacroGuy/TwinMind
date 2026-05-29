@@ -15,14 +15,30 @@ import type { MemoryRepository } from '../../backend/repositories/MemoryReposito
 import type { ProjectRepository } from '../../backend/repositories/ProjectRepository'
 import type { BackgroundIndexer } from '../../backend/services/BackgroundIndexer'
 import type { InferenceEngine } from '../../backend/services/InferenceEngine'
+import { SyncCodeService } from '../../backend/services/SyncCodeService'
 
 export function registerSyncHandlers(
-  sync:      SyncService,
-  memRepo:   MemoryRepository,
-  projRepo:  ProjectRepository,
-  indexer:   BackgroundIndexer,
-  inference: InferenceEngine,
+  sync:        SyncService,
+  memRepo:     MemoryRepository,
+  projRepo:    ProjectRepository,
+  indexer:     BackgroundIndexer,
+  inference:   InferenceEngine,
+  codeService: SyncCodeService,
 ): void {
+
+  // ── Sync code — unique device identifier / D1 session key ──────────────────
+
+  ipcMain.handle('sync:getCode', () => codeService.getCode())
+
+  ipcMain.handle('sync:setCode', (_e, newCode: string) => {
+    if (!SyncCodeService.isValid(newCode)) {
+      return { ok: false, error: 'Invalid code format. Expected oriv-xxxx-xxxx-xxxx-xxxx' }
+    }
+    const normalized = newCode.trim().toLowerCase()
+    codeService.setCode(normalized)
+    sync.configure({ sessionId: normalized, enabled: true })
+    return { ok: true }
+  })
 
   // ── Get / set config ────────────────────────────────────────────────────────
 

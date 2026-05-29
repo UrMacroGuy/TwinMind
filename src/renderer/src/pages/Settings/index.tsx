@@ -6,7 +6,7 @@ import {
   HardDrive, Shield, Database, Activity, BookOpen,
   Brain, Bell, Layers,
   Palette, Zap, ChevronRight, AlertTriangle,
-  Cloud, Wifi, WifiOff,
+  Cloud, Wifi, WifiOff, Copy, Check, Loader2,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTwinStore } from '@store/twinStore'
@@ -14,7 +14,6 @@ import { useMemoryStore } from '@store/memoryStore'
 import { useTutorialStore } from '@store/tutorialStore'
 import { useToast } from '@store/toastStore'
 import { useSyncStore } from '@store/syncStore'
-import { useAuthStore } from '@store/authStore'
 import {
   useSettingsStore,
   type InferenceLevel,
@@ -551,22 +550,6 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
         <SubLabel>Help &amp; Reset</SubLabel>
         <Card className="mb-4">
           <div className="divide-y divide-white/[0.04]">
-            {/* Account row */}
-            <div className="flex items-center justify-between px-5 py-4">
-              <div>
-                <p className="text-[13px] text-white/58 font-medium">
-                  Signed in as <span className="text-amber-400/80">@{auth.username}</span>
-                </p>
-                <p className="text-[11px] text-white/22 mt-0.5">Your data syncs across all devices using this account.</p>
-              </div>
-              <motion.button
-                onClick={async () => { await auth.logout(); navigate('/') }}
-                whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] text-white/40 hover:text-red-400/70 border border-white/[0.06] hover:border-red-900/40 hover:bg-red-950/10 transition-all"
-              >
-                Sign out
-              </motion.button>
-            </div>
             <div className="flex items-center justify-between px-5 py-4">
               <div>
                 <p className="text-[13px] text-white/58 font-medium">Restart onboarding</p>
@@ -614,16 +597,53 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
 
 // ── Section: Sync ─────────────────────────────────────────────────────────────
 
+type SyncCodeApi = { get: () => Promise<string>; set: (c: string) => Promise<{ ok: boolean; error?: string }> }
+const syncCodeApi = () => (window as unknown as { syncCodeApi: SyncCodeApi }).syncCodeApi
+
 function SyncSection() {
-  const sync = useSyncStore()
-  const auth = useAuthStore()
+  const sync  = useSyncStore()
   const toast = useToast()
 
-  useEffect(() => { sync.load() }, [])
+  const [myCode,    setMyCode]    = useState('')
+  const [inputCode, setInputCode] = useState('')
+  const [copied,    setCopied]    = useState(false)
+  const [adopting,  setAdopting]  = useState(false)
+
+  useEffect(() => {
+    sync.load()
+    syncCodeApi().get().then(c => setMyCode(c.toUpperCase()))
+  }, [])
+
+  const copyCode = () => {
+    if (!myCode) return
+    navigator.clipboard.writeText(myCode).catch(() => {})
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  const adoptCode = async () => {
+    const trimmed = inputCode.trim().toUpperCase()
+    if (!/^ORIV-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/i.test(trimmed)) {
+      toast.error('Invalid format — should look like ORIV-XXXX-XXXX-XXXX-XXXX')
+      return
+    }
+    if (trimmed === myCode) { toast.warning("That's already your sync code"); return }
+    setAdopting(true)
+    try {
+      const res = await syncCodeApi().set(trimmed)
+      if (!res.ok) { toast.error(res.error ?? 'Failed to adopt code'); return }
+      setMyCode(trimmed)
+      setInputCode('')
+      const { pushed, imported } = await sync.syncNow()
+      const err = useSyncStore.getState().syncError
+      if (!err) toast.success(`Code adopted — ${pushed} pushed, ${imported} pulled`)
+      else toast.error(err)
+    } catch { toast.error('Something went wrong. Try again.') }
+    finally { setAdopting(false) }
+  }
 
   const doSync = async () => {
     const { pushed, imported } = await sync.syncNow()
-    // sync.syncError from the render closure is stale — read fresh state after the await
     const err = useSyncStore.getState().syncError
     if (!err) toast.success(`Synced — ${pushed} pushed, ${imported} imported`)
     else toast.error(err)
@@ -634,31 +654,87 @@ function SyncSection() {
 
   return (
     <div className="space-y-6">
-      <SectionTitle>Multi-Device Sync</SectionTitle>
+      <div>
+        <SectionTitle>Multi-Device Sync</SectionTitle>
+        <p className="text-[12px] text-white/25 mt-1">Keep your data in sync across all devices — no account required.</p>
+      </div>
 
-      {/* Account identity */}
-      <Card>
-        <div className="px-5 py-4 flex items-center gap-3">
-          <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-[13px] font-bold"
-            style={{ background: 'rgba(217,119,6,0.15)', color: '#D97706', border: '1px solid rgba(217,119,6,0.25)' }}
-          >
-            {(auth.username ?? '?')[0].toUpperCase()}
+      {/* ── Your sync code ── */}
+      <div>
+        <SubLabel>Your Sync Code</SubLabel>
+        <Card>
+          <div className="p-5">
+            <p className="text-[11px] text-white/30 mb-4 leading-relaxed">
+              This is your unique identifier. Enter it on any other device to pull all your data there.
+            </p>
+            <div className="flex items-center gap-2">
+              <div
+                className="flex-1 font-mono text-[14px] tracking-[0.10em] text-white/80 bg-white/[0.04] border border-white/[0.07] rounded-xl px-4 py-3 select-all"
+              >
+                {myCode || '—'}
+              </div>
+              <motion.button
+                onClick={copyCode}
+                whileTap={{ scale: 0.92 }}
+                className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
+                title={copied ? 'Copied!' : 'Copy code'}
+              >
+                <AnimatePresence mode="wait">
+                  {copied ? (
+                    <motion.div key="check" initial={{ scale: 0.6 }} animate={{ scale: 1 }} exit={{ scale: 0.6 }}>
+                      <Check size={13} className="text-emerald-400" />
+                    </motion.div>
+                  ) : (
+                    <motion.div key="copy" initial={{ scale: 0.6 }} animate={{ scale: 1 }} exit={{ scale: 0.6 }}>
+                      <Copy size={13} className="text-white/35" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium text-white/75">@{auth.username}</p>
-            <p className="text-[11px] text-white/28 truncate">All devices signed into this account share your data</p>
-          </div>
-          <div className="ml-auto flex-shrink-0 w-2 h-2 rounded-full bg-emerald-400/70" title="Connected" />
-        </div>
-      </Card>
+        </Card>
+      </div>
 
-      {/* Enable toggle */}
+      {/* ── Adopt another device's code ── */}
+      <div>
+        <SubLabel>Sync from Another Device</SubLabel>
+        <Card>
+          <div className="p-5">
+            <p className="text-[11px] text-white/30 mb-4 leading-relaxed">
+              Enter the sync code from another device. Your local data merges with that device's data — nothing is lost.
+            </p>
+            <div className="flex gap-2">
+              <input
+                value={inputCode}
+                onChange={e => setInputCode(e.target.value.toUpperCase())}
+                onKeyDown={e => { if (e.key === 'Enter' && inputCode.trim()) adoptCode() }}
+                placeholder="ORIV-XXXX-XXXX-XXXX-XXXX"
+                spellCheck={false}
+                className="flex-1 font-mono text-[13px] tracking-[0.07em] bg-white/[0.04] border border-white/[0.07] rounded-xl px-4 py-2.5 text-white/70 placeholder-white/18 outline-none focus:border-amber-500/30 transition-colors"
+                style={{ caretColor: '#D97706' }}
+              />
+              <motion.button
+                onClick={adoptCode}
+                disabled={adopting || !inputCode.trim()}
+                whileTap={{ scale: 0.96 }}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[12px] font-semibold transition-all disabled:opacity-35"
+                style={{ background: '#D97706', color: '#fff' }}
+              >
+                {adopting && <Loader2 size={11} className="animate-spin" />}
+                {adopting ? 'Adopting…' : 'Adopt'}
+              </motion.button>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* ── Enable toggle ── */}
       <Card>
         <div className="divide-y divide-white/[0.04]">
           <SettingRow
             label="Enable auto-sync"
-            sub="Push every write to the cloud instantly and pull on startup."
+            sub="Push every write to the cloud and pull on startup."
           >
             <Toggle
               label="" sub=""
@@ -669,7 +745,7 @@ function SyncSection() {
         </div>
       </Card>
 
-      {/* Manual sync */}
+      {/* ── Manual sync ── */}
       <div>
         <SubLabel>Manual sync</SubLabel>
         <Card>
@@ -695,7 +771,6 @@ function SyncSection() {
                 {sync.isSyncing ? 'Syncing…' : 'Sync now'}
               </motion.button>
             </div>
-
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: 'Last pushed', ts: sync.lastPushedAt },
@@ -707,7 +782,6 @@ function SyncSection() {
                 </div>
               ))}
             </div>
-
             {sync.syncError && (
               <p className="mt-3 text-[11px] text-red-400/70 bg-red-500/8 border border-red-500/12 rounded-lg px-3 py-2">
                 {sync.syncError}
@@ -720,7 +794,7 @@ function SyncSection() {
       <div className="flex items-start gap-3 px-4 py-4 rounded-xl border border-white/[0.05] bg-white/[0.015]">
         <Cloud size={12} className="text-white/20 mt-0.5 flex-shrink-0" />
         <p className="text-[11px] text-white/22 leading-relaxed">
-          Powered by <span className="text-white/40">orivane.pages.dev</span> — data lives in Cloudflare D1, keyed to your account. Sign into any device with your username to access everything.
+          Powered by <span className="text-white/40">orivane.pages.dev</span> — data stored in Cloudflare D1, keyed to your sync code. No account needed.
         </p>
       </div>
     </div>
@@ -749,7 +823,6 @@ export default function Settings() {
   const { restart: restartTutorial } = useTutorialStore()
   const toast = useToast()
   const s    = useSettingsStore()
-  const auth = useAuthStore()
   const navigate = useNavigate()
 
   const [activeSection, setActiveSection] = useState<SectionId>('model')
@@ -821,7 +894,7 @@ export default function Settings() {
     }
   }
 
-  const sharedProps = { profile, memories, isRecomputing, recompute, toast, s, navigate, restartTutorial, auth }
+  const sharedProps = { profile, memories, isRecomputing, recompute, toast, s, navigate, restartTutorial }
 
   return (
     <div className="h-full flex overflow-hidden">
