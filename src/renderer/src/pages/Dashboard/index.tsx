@@ -1030,7 +1030,7 @@ export default function Dashboard() {
   const memories = allMemories.filter(m => (m as any).source !== 'onboarding')
 
   useEffect(() => {
-    loadMemories({ limit: 100 })
+    loadMemories()   // no limit — all memories needed for accurate heatmap, pulse, mood and insights
     loadInsights()
     loadBlindSpots()
     loadPatterns()

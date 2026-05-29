@@ -185,11 +185,16 @@ function AddUpdateModal({ goal, open, onClose, onSaved }: {
   const save = async () => {
     if (!note.trim()) return
     setSaving(true)
-    await window.api.goals.userAddUpdate(goal.id, { note: note.trim(), progress })
-    setNote('')
-    setSaving(false)
-    onSaved()
-    onClose()
+    try {
+      await window.api.goals.userAddUpdate(goal.id, { note: note.trim(), progress })
+      setNote('')
+      onSaved()
+      onClose()
+    } catch (e) {
+      console.warn('[Goals] userAddUpdate failed:', e)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -307,8 +312,14 @@ function UserGoalCard({ goal, onUpdate, onDelete, onStatusChange }: {
 
   const handleDelete = async () => {
     setDeleting(true)
-    await window.api.goals.userDelete(goal.id)
-    onDelete()
+    try {
+      await window.api.goals.userDelete(goal.id)
+      onDelete()
+    } catch (e) {
+      console.warn('[Goals] userDelete failed:', e)
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
@@ -519,7 +530,11 @@ export default function Goals() {
   }
 
   const handleStatusChange = async (goalId: string, status: UserGoal['status']) => {
-    await window.api.goals.userUpdate(goalId, { status, progress: status === 'completed' ? 100 : undefined })
+    // Never spread `progress: undefined` — it serialises to null and corrupts the stored value.
+    await window.api.goals.userUpdate(goalId, {
+      status,
+      ...(status === 'completed' ? { progress: 100 } : {}),
+    })
     await loadAll()
   }
 
