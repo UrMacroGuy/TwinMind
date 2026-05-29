@@ -104,13 +104,16 @@ export class EmbeddingService {
       .sort((a, b) => b.score - a.score)
       .slice(0, topK)
 
-    // Supplement with keyword matches if not enough semantic results
+    // Supplement with keyword matches if not enough semantic results, then re-sort
+    // so keyword scores (0–1 keyword overlap ratio) are interleaved correctly with
+    // semantic cosine scores rather than appended in an arbitrary order.
     if (results.length < topK) {
       const kwResults = this.keywordFallback(query, memories, topK - results.length)
       const existingIds = new Set(results.map(r => r.memory.id))
       kwResults.forEach(r => {
         if (!existingIds.has(r.memory.id)) results.push(r)
       })
+      results.sort((a, b) => b.score - a.score)
     }
 
     return results
