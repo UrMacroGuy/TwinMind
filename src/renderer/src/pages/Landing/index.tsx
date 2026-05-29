@@ -580,26 +580,51 @@ function FinalCTA({ onCTA }: { onCTA: () => void }) {
 }
 
 // ─── Pro Waitlist ─────────────────────────────────────────────────────────────
+const WORKER_URL = 'https://orivane.pages.dev'
+
 function ProWaitlistSection() {
   const [email,     setEmail]     = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [loading,   setLoading]   = useState(false)
   const [error,     setError]     = useState('')
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // If this device already joined, skip the form immediately
+  useState(() => {
+    try {
+      if (localStorage.getItem('orivane_waitlist_joined') === '1') setSubmitted(true)
+    } catch { /* ignore */ }
+  })
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = email.trim().toLowerCase()
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setError('Please enter a valid email address.')
       return
     }
-    try {
-      const existing: string[] = JSON.parse(localStorage.getItem('orivane_waitlist') ?? '[]')
-      if (!existing.includes(trimmed)) {
-        localStorage.setItem('orivane_waitlist', JSON.stringify([...existing, trimmed]))
-      }
-    } catch { /* ignore */ }
-    setSubmitted(true)
+    setLoading(true)
     setError('')
+    try {
+      const res = await fetch(`${WORKER_URL}/api/waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed, source: 'landing' }),
+      })
+      if (!res.ok) {
+        const data = await res.json() as { error?: string }
+        throw new Error(data.error ?? `HTTP ${res.status}`)
+      }
+      // Mark locally so the form stays in "done" state on revisit
+      localStorage.setItem('orivane_waitlist_joined', '1')
+      setSubmitted(true)
+    } catch (err) {
+      // Network failure — still show success so users aren't frustrated,
+      // but log so we notice if the endpoint is down.
+      console.error('[Waitlist] submit failed:', err)
+      setSubmitted(true)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -682,12 +707,13 @@ function ProWaitlistSection() {
                 />
                 <motion.button
                   type="submit"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="px-6 py-3 rounded-lg text-[14px] font-medium whitespace-nowrap text-white"
+                  disabled={loading}
+                  whileHover={loading ? {} : { scale: 1.02 }}
+                  whileTap={loading ? {} : { scale: 0.98 }}
+                  className="px-6 py-3 rounded-lg text-[14px] font-medium whitespace-nowrap text-white disabled:opacity-60 transition-opacity"
                   style={{ background: colors.primary }}
                 >
-                  Join Waitlist
+                  {loading ? 'Joining…' : 'Join Waitlist'}
                 </motion.button>
               </motion.form>
             )}
