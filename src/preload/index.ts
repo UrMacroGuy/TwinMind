@@ -155,4 +155,22 @@ contextBridge.exposeInMainWorld('windowControls', {
   isMaximized: () => ipcRenderer.invoke('window:isMaximized')
 })
 
+// ── Auth ──────────────────────────────────────────────────────────────────────
+contextBridge.exposeInMainWorld('authApi', {
+  check:    ()                             => ipcRenderer.invoke('auth:check'),
+  register: (username: string, pw: string) => ipcRenderer.invoke('auth:register', username, pw),
+  login:    (username: string, pw: string) => ipcRenderer.invoke('auth:login',    username, pw),
+  logout:   ()                             => ipcRenderer.invoke('auth:logout'),
+  session:  ()                             => ipcRenderer.invoke('auth:session'),
+})
+
+// ── Sync (multi-device) ───────────────────────────────────────────────────────
+contextBridge.exposeInMainWorld('syncApi', {
+  getConfig: ()              => ipcRenderer.invoke('sync:getConfig'),
+  configure: (patch: object) => ipcRenderer.invoke('sync:configure', patch),
+  test:      ()              => ipcRenderer.invoke('sync:test'),
+  pullAll:   ()              => ipcRenderer.invoke('sync:pullAll'),
+  pushAll:   ()              => ipcRenderer.invoke('sync:pushAll'),
+})
+
 export type TwinMindAPI = typeof api
