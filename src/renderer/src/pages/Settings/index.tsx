@@ -598,7 +598,8 @@ function DataSection({ memories, profile, exportData, exportDone, fileInputRef, 
 // ── Section: Sync ─────────────────────────────────────────────────────────────
 
 type SyncCodeApi = { get: () => Promise<string>; set: (c: string) => Promise<{ ok: boolean; error?: string }> }
-const syncCodeApi = () => (window as unknown as { syncCodeApi: SyncCodeApi }).syncCodeApi
+const syncCodeApi = (): SyncCodeApi | undefined =>
+  (window as unknown as { syncCodeApi?: SyncCodeApi }).syncCodeApi
 
 function SyncSection() {
   const sync  = useSyncStore()
@@ -611,7 +612,9 @@ function SyncSection() {
 
   useEffect(() => {
     sync.load()
-    syncCodeApi().get().then(c => setMyCode(c.toUpperCase()))
+    syncCodeApi()?.get()
+      .then(c => setMyCode(c.toUpperCase()))
+      .catch(() => setMyCode('—'))
   }, [])
 
   const copyCode = () => {
@@ -630,7 +633,9 @@ function SyncSection() {
     if (trimmed === myCode) { toast.warning("That's already your sync code"); return }
     setAdopting(true)
     try {
-      const res = await syncCodeApi().set(trimmed)
+      const api = syncCodeApi()
+      if (!api) { toast.error('Restart Orivane to enable sync codes'); return }
+      const res = await api.set(trimmed)
       if (!res.ok) { toast.error(res.error ?? 'Failed to adopt code'); return }
       setMyCode(trimmed)
       setInputCode('')
