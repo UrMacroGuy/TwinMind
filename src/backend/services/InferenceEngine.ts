@@ -117,119 +117,17 @@ export class InferenceEngine {
   }
 
   /**
-   * Enrich the top 3 insights (by confidence) with NVIDIA-generated analysis.
-   * Sends full memory content — no truncation.
+   * Generate AI insights from scratch and return them.
+   * Falls back to the pre-computed template insights if AI is unavailable or fails.
    */
   async enrichInsightsWithAI(insights: Insight[], memories: Memory[], profile: TwinProfile): Promise<Insight[]> {
     if (!this.aiAnalyzer?.isConfigured()) return insights
     try {
-      return await this.aiAnalyzer.refineInsights(insights, memories, profile)
+      return await this.aiAnalyzer.generateInsights(profile, memories)
     } catch (err) {
-      console.warn('[InferenceEngine] AI insight refinement failed, keeping local insights:', err)
+      console.warn('[InferenceEngine] AI insight generation failed, keeping local insights:', err)
       return insights
     }
-
-    const apiKey = ''
-
-    // Sort by confidence, take top 3 for enrichment
-    const sorted = [...insights].sort((a, b) => b.confidence - a.confidence)
-    const toEnrich = sorted.slice(0, 3)
-
-    const memMap = new Map(memories.map(m => [m.id, m]))
-    const topTraitKey = Object.entries(profile.personalityTraits)
-      .sort((a, b) => b[1].confidence - a[1].confidence)[0]?.[0] ?? ''
-    const topTraitValue = profile.personalityTraits[topTraitKey as keyof typeof profile.personalityTraits]
-    const traitSummary = `${topTraitKey}: ${Math.round((topTraitValue?.value ?? 0) * 100)}% (conf ${Math.round((topTraitValue?.confidence ?? 0) * 100)}%)`
-
-    const enriched = await Promise.all(toEnrich.map(async (insight) => {
-      // Get the 3 most relevant memories (full content)
-      const evidenceMems = insight.evidenceIds
-        .slice(0, 3)
-        .map(id => memMap.get(id))
-        .filter(Boolean) as Memory[]
-
-      const memSnippets = evidenceMems.length > 0
-        ? evidenceMems.map((m, i) => `[${i + 1}] "${m.content}"`).join('\n')
-        : memories.slice(0, 3).map((m, i) => `[${i + 1}] "${m.content}"`).join('\n')
-
-      const userMessage = `Insight title: "${insight.title}"
-Current body: "${insight.body}"
-
-Top traits: ${traitSummary}
-Primary motivation: ${profile.motivationDrivers[0]?.label ?? 'unknown'}
-
-Most relevant memories:
-${memSnippets}
-
-Rewrite the insight body to be specific, honest, and actionable. Reference their actual memories above. 2-4 sentences. First person ("You"). No generic advice. Return ONLY the rewritten body text — no quotes, no labels, no extra text.`
-
-      try {
-        const enrichedBody = await this._callNvidia(apiKey, userMessage)
-        if (enrichedBody && enrichedBody.trim().length > 20) {
-          return { ...insight, body: enrichedBody.trim() }
-        }
-      } catch (err) {
-        console.warn(`[InferenceEngine] NVIDIA enrichment failed for "${insight.title}":`, err)
-      }
-      return insight
-    }))
-
-    // Restore original order (by original index in insights array)
-    const enrichedMap = new Map(enriched.map(ins => [ins.id, ins]))
-    return insights.map(ins => enrichedMap.get(ins.id) ?? ins)
-  }
-
-  /** Low-level NVIDIA https caller (no dependency on AIAnalyzer). */
-  private _callNvidia(apiKey: string, userMessage: string): Promise<string> {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const https = require('https') as typeof import('https')
-    const body = JSON.stringify({
-      model: 'meta/llama-3.1-8b-instruct',
-      messages: [
-        {
-          role: 'system',
-          content: 'You are analyzing a person\'s digital twin profile. Rewrite this insight to be specific, honest, and actionable. Use first person as if speaking directly to the user. Reference their actual memories. 2-4 sentences. No generic advice.'
-        },
-        { role: 'user', content: userMessage }
-      ],
-      max_tokens: 300,
-      temperature: 0.65,
-      stream: false
-    })
-    return new Promise((resolve, reject) => {
-      const req = https.request({
-        hostname: 'integrate.api.nvidia.com',
-        port: 443,
-        path: '/v1/chat/completions',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-          'Accept': 'application/json',
-          'Content-Length': Buffer.byteLength(body)
-        }
-      }, (res) => {
-        let raw = ''
-        res.on('data', (chunk: Buffer) => { raw += chunk.toString() })
-        res.on('end', () => {
-          if (res.statusCode !== 200) {
-            reject(new Error(`NVIDIA API ${res.statusCode}: ${raw.slice(0, 300)}`))
-            return
-          }
-          try {
-            const data = JSON.parse(raw) as { choices: Array<{ message: { content: string } }> }
-            const content = data.choices?.[0]?.message?.content
-            if (content) resolve(content)
-            else reject(new Error('Empty NVIDIA response'))
-          } catch (e) {
-            reject(new Error(`NVIDIA parse error: ${raw.slice(0, 200)}`))
-          }
-        })
-      })
-      req.on('error', (e: Error) => reject(e))
-      req.write(body)
-      req.end()
-    })
   }
 
   generateInsights(profile: TwinProfile, memories: Memory[]): Insight[] {

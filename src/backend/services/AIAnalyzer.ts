@@ -108,14 +108,34 @@ export class AIAnalyzer {
     })
   }
 
-  /** Extract the first JSON object or array from a raw string (strips markdown fences). */
+  /**
+   * Extract the first balanced JSON object or array from a raw LLM response.
+   * Handles markdown fences (```json ... ```) and correctly ignores brackets
+   * that appear inside string values.
+   */
   private extractJson(raw: string): string {
+    // 1. Prefer an explicit markdown code fence — strip it and return the inner content
     const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/)
-    if (fenced) return fenced[1].trim()
-    const obj = raw.match(/\{[\s\S]*\}/)
-    if (obj) return obj[0]
-    const arr = raw.match(/\[[\s\S]*\]/)
-    if (arr) return arr[0]
+    if (fenced) {
+      const inner = fenced[1].trim()
+      if (inner.startsWith('{') || inner.startsWith('[')) return inner
+    }
+    // 2. Walk the string to find the first balanced JSON structure (array or object).
+    //    Bracket-counting respects string boundaries so brackets inside "..." are ignored.
+    const startIdx = raw.search(/[[{]/)
+    if (startIdx === -1) return raw.trim()
+    const open  = raw[startIdx] as '[' | '{'
+    const close = open === '[' ? ']' : '}'
+    let depth = 0, inStr = false, escape = false
+    for (let i = startIdx; i < raw.length; i++) {
+      const c = raw[i]
+      if (escape)            { escape = false; continue }
+      if (c === '\\' && inStr) { escape = true;  continue }
+      if (c === '"')           { inStr = !inStr;  continue }
+      if (inStr)               { continue }
+      if (c === open)          { depth++ }
+      else if (c === close && --depth === 0) return raw.slice(startIdx, i + 1)
+    }
     return raw.trim()
   }
 
