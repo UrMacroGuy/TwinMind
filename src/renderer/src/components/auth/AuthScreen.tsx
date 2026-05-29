@@ -40,6 +40,9 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
       }
 
       onDone()
+    } catch (e) {
+      console.error('[AuthScreen] submit error:', e)
+      setError('Something went wrong. Please try again.')
     } finally {
       setLoading(false)
     }
