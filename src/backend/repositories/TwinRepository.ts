@@ -2,17 +2,22 @@ import type { SqlDatabase } from '../database/types'
 import type { TwinProfile } from '../../shared/types'
 import { TWIN_PROFILE_ID } from '../../shared/constants'
 
+function safeJsonParse<T>(raw: unknown, fallback: T): T {
+  if (raw == null) return fallback
+  try { return JSON.parse(raw as string) as T } catch { return fallback }
+}
+
 function rowToProfile(row: Record<string, unknown>): TwinProfile {
   return {
     id: row.id as string,
-    personalityTraits: JSON.parse(row.personality_traits as string),
-    behaviorPatterns: JSON.parse(row.behavior_patterns as string),
-    motivationDrivers: JSON.parse(row.motivation_drivers as string),
-    blindSpots: JSON.parse(row.blind_spots as string),
-    growthScore: row.growth_score as number,
+    personalityTraits: safeJsonParse(row.personality_traits, {} as TwinProfile['personalityTraits']),
+    behaviorPatterns:  safeJsonParse(row.behavior_patterns,  [] as TwinProfile['behaviorPatterns']),
+    motivationDrivers: safeJsonParse(row.motivation_drivers, [] as TwinProfile['motivationDrivers']),
+    blindSpots:        safeJsonParse(row.blind_spots,        [] as TwinProfile['blindSpots']),
+    growthScore:   row.growth_score   as number,
     evidenceCount: row.evidence_count as number,
-    confidence: row.confidence as number,
-    updatedAt: row.updated_at as number
+    confidence:    row.confidence     as number,
+    updatedAt:     row.updated_at     as number
   }
 }
 

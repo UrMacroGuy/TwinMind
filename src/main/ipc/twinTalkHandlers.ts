@@ -61,8 +61,18 @@ export function registerTwinTalkHandlers(geminiService: GeminiService): void {
     const ext = extname(filePath).toLowerCase()
     const mimeType = SUPPORTED_EXTENSIONS[ext] ?? 'text/plain'
     const name = basename(filePath)
-    const buffer = readFileSync(filePath)
 
+    // Guard against huge files — Gemini's API limit is ~20 MB for inline data.
+    // Reading a large file into memory + base64-encoding it (+33%) + IPC overhead
+    // would either hang the app or silently drop the IPC message.
+    const MAX_BYTES = 20 * 1024 * 1024 // 20 MB
+    const { statSync } = await import('fs')
+    const { size } = statSync(filePath)
+    if (size > MAX_BYTES) {
+      throw new Error(`File too large (${(size / 1024 / 1024).toFixed(1)} MB). Maximum allowed is 20 MB.`)
+    }
+
+    const buffer = readFileSync(filePath)
     return { name, mimeType, base64: buffer.toString('base64') } satisfies FileAttachment
   })
 }
