@@ -23,6 +23,7 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
   searchQuery: '',
 
   loadMemories: async (filter?: MemoryFilter) => {
+    if (!window.api) throw new Error('App is still loading. Please wait a moment and try again.')
     set({ isLoading: true })
     try {
       const memories = await window.api.memory.list(filter ?? get().filter)
@@ -40,6 +41,7 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
   },
 
   updateMemory: async (id: string, patch: UpdateMemoryInput) => {
+    if (!window.api) throw new Error('App is still loading. Please wait a moment and try again.')
     const updated = await window.api.memory.update(id, patch)
     set(s => ({
       memories: s.memories.map(m => m.id === id ? updated : m)
@@ -47,11 +49,13 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
   },
 
   deleteMemory: async (id: string) => {
+    if (!window.api) throw new Error('App is still loading. Please wait a moment and try again.')
     await window.api.memory.remove(id)
     set(s => ({ memories: s.memories.filter(m => m.id !== id) }))
   },
 
   searchMemories: async (query: string): Promise<Memory[]> => {
+    if (!window.api) throw new Error('App is still loading. Please wait a moment and try again.')
     if (!query.trim()) return get().memories
     const results = await window.api.memory.search(query, 30)
     return results.map((r: { memory: Memory }) => r.memory)

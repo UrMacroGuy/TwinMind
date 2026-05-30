@@ -28,12 +28,16 @@ function calcStreak(memories: Memory[], now: number): number {
   if (memories.length === 0) return 0
   const daySet = new Set(memories.map(m => {
     const d = new Date(m.createdAt)
-    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    const month = (d.getMonth() + 1).toString().padStart(2, '0')
+    const date = d.getDate().toString().padStart(2, '0')
+    return `${d.getFullYear()}-${month}-${date}`
   }))
   let streak = 0
   const cursor = new Date(now)
   for (let i = 0; i < 365; i++) {
-    const key = `${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`
+    const month = (cursor.getMonth() + 1).toString().padStart(2, '0')
+    const date = cursor.getDate().toString().padStart(2, '0')
+    const key = `${cursor.getFullYear()}-${month}-${date}`
     if (daySet.has(key)) {
       streak++
       cursor.setDate(cursor.getDate() - 1)

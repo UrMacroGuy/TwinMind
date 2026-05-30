@@ -2,6 +2,11 @@ import { v4 as uuid } from 'uuid'
 import type { SqlDatabase } from '../database/types'
 import type { TimelineEntry, CreateTimelineInput } from '../../shared/types'
 
+function safeJsonParse<T>(raw: unknown, fallback: T): T {
+  if (raw == null) return fallback
+  try { return JSON.parse(raw as string) as T } catch { return fallback }
+}
+
 function rowToEntry(row: Record<string, unknown>): TimelineEntry {
   return {
     id: row.id as string,
@@ -10,8 +15,8 @@ function rowToEntry(row: Record<string, unknown>): TimelineEntry {
     period: row.period as string,
     type: row.type as TimelineEntry['type'],
     significance: row.significance as number,
-    tags: JSON.parse(row.tags as string),
-    evidenceIds: JSON.parse(row.evidence_ids as string),
+    tags: safeJsonParse<string[]>(row.tags, []),
+    evidenceIds: safeJsonParse<string[]>(row.evidence_ids, []),
     createdAt: row.created_at as number
   }
 }
@@ -46,5 +51,24 @@ export class TimelineRepository {
 
   delete(id: string): void {
     this.db.prepare('DELETE FROM timeline_entries WHERE id = ?').run(id)
+  }
+
+  importFromSync(row: Record<string, unknown>): void {
+    this.db.prepare(`
+      INSERT INTO timeline_entries
+        (id, title, description, period, type, significance, tags, evidence_ids, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO NOTHING
+    `).run(
+      row.id,
+      row.title ?? '',
+      row.description ?? '',
+      row.period ?? '',
+      row.type ?? 'milestone',
+      row.significance ?? 0.5,
+      row.tags ?? '[]',
+      row.evidence_ids ?? '[]',
+      row.created_at ?? Date.now()
+    )
   }
 }

@@ -8,10 +8,27 @@ import type { TimelineService } from '../../backend/services/TimelineService'
 import type { MemoryRepository } from '../../backend/repositories/MemoryRepository'
 import type { GraphBuilder } from '../../backend/services/GraphBuilder'
 import { GraphAnalyzer } from '../../backend/services/GraphAnalyzer'
-import type { CreateProjectInput, UpdateProjectInput, CreateNodeInput, CreateEdgeInput, Memory } from '../../shared/types'
+import type { SyncService } from '../../backend/services/SyncService'
+import type { CreateProjectInput, UpdateProjectInput, CreateNodeInput, CreateEdgeInput, Memory, Project } from '../../shared/types'
 import { IPC_CHANNELS } from '../../shared/constants'
 
 const graphAnalyzer = new GraphAnalyzer()
+
+function toSyncProject(p: Project) {
+  return {
+    id:              p.id,
+    name:            p.name,
+    description:     p.description,
+    status:          p.status,
+    phase:           p.phase,
+    excitement_score: p.excitementScore,
+    phase_history:   JSON.stringify(p.phaseHistory),
+    tags:            JSON.stringify(p.tags),
+    started_at:      p.startedAt,
+    updated_at:      p.updatedAt,
+    ended_at:        p.endedAt ?? null,
+  }
+}
 
 function rowToNode(row: Record<string, unknown>) {
   return {
@@ -40,20 +57,36 @@ export function registerProjectHandlers(
   timelineService: TimelineService,
   db: SqlDatabase,
   memRepo: MemoryRepository,
-  graphBuilder: GraphBuilder
+  graphBuilder: GraphBuilder,
+  sync?: SyncService
 ): void {
-  ipcMain.handle(IPC_CHANNELS.PROJECT_LIST, async () => projectRepo.findAll())
+  ipcMain.handle(IPC_CHANNELS.PROJECT_LIST, async () => {
+    try {
+      return projectRepo.findAll()
+    } catch (err) {
+      console.error('[PROJECT_LIST] IPC handler error:', err)
+      throw err
+    }
+  })
 
   ipcMain.handle(IPC_CHANNELS.PROJECT_CREATE, async (_, input: CreateProjectInput) => {
-    const p = projectRepo.create(input); persistNow(); return p
+    const p = projectRepo.create(input)
+    persistNow()
+    sync?.pushProject(toSyncProject(p)).catch(() => {})
+    return p
   })
 
   ipcMain.handle(IPC_CHANNELS.PROJECT_UPDATE, async (_, id: string, patch: UpdateProjectInput) => {
-    const p = projectRepo.update(id, patch); persistNow(); return p
+    const p = projectRepo.update(id, patch)
+    persistNow()
+    sync?.pushProject(toSyncProject(p)).catch(() => {})
+    return p
   })
 
   ipcMain.handle(IPC_CHANNELS.PROJECT_DELETE, async (_, id: string) => {
-    projectRepo.delete(id); persistNow()
+    projectRepo.delete(id)
+    persistNow()
+    sync?.deleteProject(id).catch(() => {})
   })
 
   ipcMain.handle(IPC_CHANNELS.PROJECT_ANALYSIS, async () => {
@@ -75,48 +108,82 @@ export function registerProjectHandlers(
 
   ipcMain.handle(IPC_CHANNELS.TIMELINE_LIST, async () => timelineRepo.findAll())
 
-  ipcMain.handle(IPC_CHANNELS.TIMELINE_CREATE, async (_, input) => timelineRepo.create(input))
+  ipcMain.handle(IPC_CHANNELS.TIMELINE_CREATE, async (_, input) => {
+    const entry = timelineRepo.create(input)
+    persistNow()
+    return entry
+  })
 
   ipcMain.handle(IPC_CHANNELS.TIMELINE_GROWTH, async (_, memories) =>
     timelineService.generateGrowthTrend(memories || []))
 
-  ipcMain.handle(IPC_CHANNELS.GRAPH_DATA, async () => ({
-    nodes: db.prepare('SELECT * FROM kg_nodes ORDER BY created_at DESC').all().map(rowToNode),
-    edges: db.prepare('SELECT * FROM kg_edges').all().map(rowToEdge)
-  }))
+  ipcMain.handle(IPC_CHANNELS.GRAPH_DATA, async () => {
+    try {
+      return {
+        nodes: db.prepare('SELECT * FROM kg_nodes ORDER BY created_at DESC').all().map(rowToNode),
+        edges: db.prepare('SELECT * FROM kg_edges').all().map(rowToEdge)
+      }
+    } catch (err) {
+      console.error('[GRAPH_DATA] IPC handler error:', err)
+      throw err
+    }
+  })
 
   ipcMain.handle(IPC_CHANNELS.GRAPH_ADD_NODE, async (_, input: CreateNodeInput) => {
-    const id = uuid()
-    const now = Date.now()
-    db.prepare('INSERT INTO kg_nodes (id, label, type, weight, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(id, input.label, input.type, input.weight ?? 1.0, JSON.stringify(input.metadata ?? {}), now)
-    persistNow()
-    return rowToNode(db.prepare('SELECT * FROM kg_nodes WHERE id = ?').get(id)!)
+    try {
+      const id = uuid()
+      const now = Date.now()
+      db.prepare('INSERT INTO kg_nodes (id, label, type, weight, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, input.label, input.type, input.weight ?? 1.0, JSON.stringify(input.metadata ?? {}), now)
+      persistNow()
+      return rowToNode(db.prepare('SELECT * FROM kg_nodes WHERE id = ?').get(id)!)
+    } catch (err) {
+      console.error('[GRAPH_ADD_NODE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.GRAPH_ADD_EDGE, async (_, input: CreateEdgeInput) => {
-    const id = uuid()
-    db.prepare('INSERT INTO kg_edges (id, source_id, target_id, relation, weight) VALUES (?, ?, ?, ?, ?)')
-      .run(id, input.sourceId, input.targetId, input.relation, input.weight ?? 1.0)
-    persistNow()
-    return rowToEdge(db.prepare('SELECT * FROM kg_edges WHERE id = ?').get(id)!)
+    try {
+      const id = uuid()
+      db.prepare('INSERT INTO kg_edges (id, source_id, target_id, relation, weight) VALUES (?, ?, ?, ?, ?)')
+        .run(id, input.sourceId, input.targetId, input.relation, input.weight ?? 1.0)
+      persistNow()
+      return rowToEdge(db.prepare('SELECT * FROM kg_edges WHERE id = ?').get(id)!)
+    } catch (err) {
+      console.error('[GRAPH_ADD_EDGE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.GRAPH_REMOVE_NODE, async (_, id: string) => {
-    db.prepare('DELETE FROM kg_edges WHERE source_id = ? OR target_id = ?').run(id, id)
-    db.prepare('DELETE FROM kg_nodes WHERE id = ?').run(id)
-    persistNow()
+    try {
+      db.prepare('DELETE FROM kg_edges WHERE source_id = ? OR target_id = ?').run(id, id)
+      db.prepare('DELETE FROM kg_nodes WHERE id = ?').run(id)
+      persistNow()
+    } catch (err) {
+      console.error('[GRAPH_REMOVE_NODE] IPC handler error:', err)
+      throw err
+    }
   })
 
-  ipcMain.handle(IPC_CHANNELS.GRAPH_REBUILD, async () => ({
-    nodes: db.prepare('SELECT * FROM kg_nodes ORDER BY created_at DESC').all().map(rowToNode),
-    edges: db.prepare('SELECT * FROM kg_edges').all().map(rowToEdge)
-  }))
+  ipcMain.handle(IPC_CHANNELS.GRAPH_REBUILD, async () => {
+    try {
+      return {
+        nodes: db.prepare('SELECT * FROM kg_nodes ORDER BY created_at DESC').all().map(rowToNode),
+        edges: db.prepare('SELECT * FROM kg_edges').all().map(rowToEdge)
+      }
+    } catch (err) {
+      console.error('[GRAPH_REBUILD] IPC handler error:', err)
+      throw err
+    }
+  })
 
   ipcMain.handle(IPC_CHANNELS.GRAPH_AUTO_BUILD, async () => {
     const memories = memRepo.findAll()
     const projects = projectRepo.findAll()
     const result   = graphBuilder.build(memories, projects)
+    persistNow()
     // Run AI analysis immediately after build and attach it to the result
     try {
       const analysis = await graphAnalyzer.analyze(result.graph, memories)
@@ -128,9 +195,14 @@ export function registerProjectHandlers(
 
   // Re-analyze an existing graph without rebuilding
   ipcMain.handle(IPC_CHANNELS.GRAPH_ANALYZE, async () => {
-    const memories = memRepo.findAll()
-    const graph = graphBuilder.readGraph()
-    return graphAnalyzer.analyze(graph, memories)
+    try {
+      const memories = memRepo.findAll()
+      const graph = graphBuilder.readGraph()
+      return await graphAnalyzer.analyze(graph, memories)
+    } catch (err) {
+      console.error('[GRAPH_ANALYZE] IPC handler error:', err)
+      throw err
+    }
   })
 
   // Explain a single node in context
@@ -141,14 +213,26 @@ export function registerProjectHandlers(
     connectedLabels: string[],
     sourceMemoryIds: string[]
   ) => {
-    const allMems   = memRepo.findAll()
-    const sourceMems: Memory[] = allMems.filter(m => sourceMemoryIds.includes(m.id))
-    return graphAnalyzer.explainNode(nodeLabel, nodeType, connectedLabels, sourceMems)
+    try {
+      const allMems   = memRepo.findAll()
+      const sourceMems: Memory[] = allMems.filter(m => sourceMemoryIds.includes(m.id))
+      return await graphAnalyzer.explainNode(nodeLabel, nodeType, connectedLabels, sourceMems)
+    } catch (err) {
+      console.error('[GRAPH_EXPLAIN_NODE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.TIMELINE_AUTO_GENERATE, async () => {
-    const memories = memRepo.findAll()
-    const projects = projectRepo.findAll()
-    return timelineService.autoGenerate(memories, projects)
+    try {
+      const memories = memRepo.findAll()
+      const projects = projectRepo.findAll()
+      const entries = timelineService.autoGenerate(memories, projects)
+      persistNow()
+      return entries
+    } catch (err) {
+      console.error('[TIMELINE_AUTO_GENERATE] IPC handler error:', err)
+      throw err
+    }
   })
 }
