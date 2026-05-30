@@ -9,7 +9,7 @@ import type { TwinRepository } from '../../backend/repositories/TwinRepository'
 import { ReflectionService } from '../../backend/services/ReflectionService'
 import { IPC_CHANNELS } from '../../shared/constants'
 
-const reflectionService = new ReflectionService()
+export const reflectionService = new ReflectionService()
 
 export function registerReflectionHandlers(
   memRepo: MemoryRepository,
