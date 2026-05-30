@@ -70,52 +70,91 @@ export function registerProjectHandlers(
   })
 
   ipcMain.handle(IPC_CHANNELS.PROJECT_CREATE, async (_, input: CreateProjectInput) => {
-    const p = projectRepo.create(input)
-    persistNow()
-    sync?.pushProject(toSyncProject(p)).catch(() => {})
-    return p
-  })
-
-  ipcMain.handle(IPC_CHANNELS.PROJECT_UPDATE, async (_, id: string, patch: UpdateProjectInput) => {
-    const p = projectRepo.update(id, patch)
-    persistNow()
-    sync?.pushProject(toSyncProject(p)).catch(() => {})
-    return p
-  })
-
-  ipcMain.handle(IPC_CHANNELS.PROJECT_DELETE, async (_, id: string) => {
-    projectRepo.delete(id)
-    persistNow()
-    sync?.deleteProject(id).catch(() => {})
-  })
-
-  ipcMain.handle(IPC_CHANNELS.PROJECT_ANALYSIS, async () => {
-    const projects = projectRepo.findAll()
-    const abandoned = projects.filter(p => p.status === 'abandoned')
-    const completed = projects.filter(p => p.status === 'completed')
-    const phaseCount: Record<string, number> = {}
-    abandoned.forEach(p => { phaseCount[p.phase] = (phaseCount[p.phase] || 0) + 1 })
-    const mostCommonAbandonPhase = Object.entries(phaseCount).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
-    return {
-      totalProjects: projects.length,
-      abandonedCount: abandoned.length,
-      completedCount: completed.length,
-      averagePhaseAtAbandon: mostCommonAbandonPhase,
-      mostCommonAbandonPhase,
-      patterns: []
+    try {
+      const p = projectRepo.create(input)
+      persistNow()
+      sync?.pushProject(toSyncProject(p)).catch(() => {})
+      return p
+    } catch (err) {
+      console.error('[PROJECT_CREATE] IPC handler error:', err)
+      throw err
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.TIMELINE_LIST, async () => timelineRepo.findAll())
-
-  ipcMain.handle(IPC_CHANNELS.TIMELINE_CREATE, async (_, input) => {
-    const entry = timelineRepo.create(input)
-    persistNow()
-    return entry
+  ipcMain.handle(IPC_CHANNELS.PROJECT_UPDATE, async (_, id: string, patch: UpdateProjectInput) => {
+    try {
+      const p = projectRepo.update(id, patch)
+      persistNow()
+      sync?.pushProject(toSyncProject(p)).catch(() => {})
+      return p
+    } catch (err) {
+      console.error('[PROJECT_UPDATE] IPC handler error:', err)
+      throw err
+    }
   })
 
-  ipcMain.handle(IPC_CHANNELS.TIMELINE_GROWTH, async (_, memories) =>
-    timelineService.generateGrowthTrend(memories || []))
+  ipcMain.handle(IPC_CHANNELS.PROJECT_DELETE, async (_, id: string) => {
+    try {
+      projectRepo.delete(id)
+      persistNow()
+      sync?.deleteProject(id).catch(() => {})
+      return { ok: true }
+    } catch (err) {
+      console.error('[PROJECT_DELETE] IPC handler error:', err)
+      throw err
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.PROJECT_ANALYSIS, async () => {
+    try {
+      const projects = projectRepo.findAll()
+      const abandoned = projects.filter(p => p.status === 'abandoned')
+      const completed = projects.filter(p => p.status === 'completed')
+      const phaseCount: Record<string, number> = {}
+      abandoned.forEach(p => { phaseCount[p.phase] = (phaseCount[p.phase] || 0) + 1 })
+      const mostCommonAbandonPhase = Object.entries(phaseCount).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+      return {
+        totalProjects: projects.length,
+        abandonedCount: abandoned.length,
+        completedCount: completed.length,
+        averagePhaseAtAbandon: mostCommonAbandonPhase,
+        mostCommonAbandonPhase,
+        patterns: []
+      }
+    } catch (err) {
+      console.error('[PROJECT_ANALYSIS] IPC handler error:', err)
+      throw err
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.TIMELINE_LIST, async () => {
+    try {
+      return timelineRepo.findAll()
+    } catch (err) {
+      console.error('[TIMELINE_LIST] IPC handler error:', err)
+      throw err
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.TIMELINE_CREATE, async (_, input) => {
+    try {
+      const entry = timelineRepo.create(input)
+      persistNow()
+      return entry
+    } catch (err) {
+      console.error('[TIMELINE_CREATE] IPC handler error:', err)
+      throw err
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.TIMELINE_GROWTH, async (_, memories) => {
+    try {
+      return timelineService.generateGrowthTrend(memories || [])
+    } catch (err) {
+      console.error('[TIMELINE_GROWTH] IPC handler error:', err)
+      throw err
+    }
+  })
 
   ipcMain.handle(IPC_CHANNELS.GRAPH_DATA, async () => {
     try {
@@ -161,6 +200,7 @@ export function registerProjectHandlers(
       db.prepare('DELETE FROM kg_edges WHERE source_id = ? OR target_id = ?').run(id, id)
       db.prepare('DELETE FROM kg_nodes WHERE id = ?').run(id)
       persistNow()
+      return { ok: true }
     } catch (err) {
       console.error('[GRAPH_REMOVE_NODE] IPC handler error:', err)
       throw err
@@ -180,16 +220,21 @@ export function registerProjectHandlers(
   })
 
   ipcMain.handle(IPC_CHANNELS.GRAPH_AUTO_BUILD, async () => {
-    const memories = memRepo.findAll()
-    const projects = projectRepo.findAll()
-    const result   = graphBuilder.build(memories, projects)
-    persistNow()
-    // Run AI analysis immediately after build and attach it to the result
     try {
-      const analysis = await graphAnalyzer.analyze(result.graph, memories)
-      return { ...result, analysis }
-    } catch {
-      return result
+      const memories = memRepo.findAll()
+      const projects = projectRepo.findAll()
+      const result   = graphBuilder.build(memories, projects)
+      persistNow()
+      // Run AI analysis immediately after build and attach it to the result
+      try {
+        const analysis = await graphAnalyzer.analyze(result.graph, memories)
+        return { ...result, analysis }
+      } catch {
+        return result
+      }
+    } catch (err) {
+      console.error('[GRAPH_AUTO_BUILD] IPC handler error:', err)
+      throw err
     }
   })
 
