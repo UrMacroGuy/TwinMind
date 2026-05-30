@@ -5,6 +5,7 @@ import type { SqlDatabase } from '../../backend/database/types'
 import { GoalAnalyzer } from '../../backend/services/GoalAnalyzer'
 import type { UserGoal, UserGoalUpdate } from '../../shared/types'
 import { IPC_CHANNELS } from '../../shared/constants'
+import { persistNow } from '../../backend/database/connection'
 
 const USER_GOALS_KEY = 'user_goals'
 
@@ -45,22 +46,28 @@ export function registerGoalHandlers(memRepo: MemoryRepository, db?: SqlDatabase
     _,
     input: { title: string; description: string; targetDate?: number }
   ) => {
-    const goals = loadUserGoals(db)
-    const now = Date.now()
-    const newGoal: UserGoal = {
-      id:          uuid(),
-      title:       input.title.trim(),
-      description: input.description?.trim() ?? '',
-      targetDate:  input.targetDate,
-      status:      'active',
-      progress:    0,
-      updates:     [],
-      createdAt:   now,
-      updatedAt:   now
+    try {
+      const goals = loadUserGoals(db)
+      const now = Date.now()
+      const newGoal: UserGoal = {
+        id:          uuid(),
+        title:       input.title.trim(),
+        description: input.description?.trim() ?? '',
+        targetDate:  input.targetDate,
+        status:      'active',
+        progress:    0,
+        updates:     [],
+        createdAt:   now,
+        updatedAt:   now
+      }
+      goals.unshift(newGoal)
+      saveUserGoals(db, goals)
+      persistNow()
+      return newGoal
+    } catch (err) {
+      console.error('[GOAL_USER_CREATE] IPC handler error:', err)
+      throw err
     }
-    goals.unshift(newGoal)
-    saveUserGoals(db, goals)
-    return newGoal
   })
 
   ipcMain.handle(IPC_CHANNELS.GOAL_USER_UPDATE, (
@@ -68,18 +75,30 @@ export function registerGoalHandlers(memRepo: MemoryRepository, db?: SqlDatabase
     id: string,
     patch: Partial<Pick<UserGoal, 'title' | 'description' | 'status' | 'progress' | 'targetDate'>>
   ) => {
-    const goals = loadUserGoals(db)
-    const idx = goals.findIndex(g => g.id === id)
-    if (idx === -1) throw new Error(`Goal ${id} not found`)
-    goals[idx] = { ...goals[idx], ...patch, updatedAt: Date.now() }
-    saveUserGoals(db, goals)
-    return goals[idx]
+    try {
+      const goals = loadUserGoals(db)
+      const idx = goals.findIndex(g => g.id === id)
+      if (idx === -1) throw new Error(`Goal ${id} not found`)
+      goals[idx] = { ...goals[idx], ...patch, updatedAt: Date.now() }
+      saveUserGoals(db, goals)
+      persistNow()
+      return goals[idx]
+    } catch (err) {
+      console.error('[GOAL_USER_UPDATE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.GOAL_USER_DELETE, (_, id: string) => {
-    const goals = loadUserGoals(db).filter(g => g.id !== id)
-    saveUserGoals(db, goals)
-    return true
+    try {
+      const goals = loadUserGoals(db).filter(g => g.id !== id)
+      saveUserGoals(db, goals)
+      persistNow()
+      return { ok: true }
+    } catch (err) {
+      console.error('[GOAL_USER_DELETE] IPC handler error:', err)
+      throw err
+    }
   })
 
   ipcMain.handle(IPC_CHANNELS.GOAL_USER_ADD_UPDATE, (
@@ -87,20 +106,26 @@ export function registerGoalHandlers(memRepo: MemoryRepository, db?: SqlDatabase
     goalId: string,
     update: { note: string; progress: number }
   ) => {
-    const goals = loadUserGoals(db)
-    const idx = goals.findIndex(g => g.id === goalId)
-    if (idx === -1) throw new Error(`Goal ${goalId} not found`)
-    const entry: UserGoalUpdate = {
-      id:        uuid(),
-      note:      update.note.trim(),
-      progress:  Math.max(0, Math.min(100, update.progress)),
-      createdAt: Date.now()
+    try {
+      const goals = loadUserGoals(db)
+      const idx = goals.findIndex(g => g.id === goalId)
+      if (idx === -1) throw new Error(`Goal ${goalId} not found`)
+      const entry: UserGoalUpdate = {
+        id:        uuid(),
+        note:      update.note.trim(),
+        progress:  Math.max(0, Math.min(100, update.progress)),
+        createdAt: Date.now()
+      }
+      goals[idx].updates.unshift(entry)
+      goals[idx].progress  = entry.progress
+      goals[idx].updatedAt = Date.now()
+      if (entry.progress >= 100) goals[idx].status = 'completed'
+      saveUserGoals(db, goals)
+      persistNow()
+      return goals[idx]
+    } catch (err) {
+      console.error('[GOAL_USER_ADD_UPDATE] IPC handler error:', err)
+      throw err
     }
-    goals[idx].updates.unshift(entry)
-    goals[idx].progress  = entry.progress
-    goals[idx].updatedAt = Date.now()
-    if (entry.progress >= 100) goals[idx].status = 'completed'
-    saveUserGoals(db, goals)
-    return goals[idx]
   })
 }
