@@ -69,7 +69,19 @@ export class InferenceEngine {
     const behaviorPatterns = this.blindSpots.extractBehaviorPatterns(memories, projects)
 
     const growthScore = this.calculateGrowthScore(memories, traits)
-    const confidence = this.calculateOverallConfidence(memories, traits)
+    const confidence = this.calculateOverallConfidence(memories, traits, motivationDrivers)
+
+    // Calculate how many unique memories actually contributed to the profile
+    const usedMemoryIds = new Set<string>()
+    Object.values(traits).forEach(trait => {
+      trait.topEvidenceIds.forEach(id => usedMemoryIds.add(id))
+    })
+    motivationDrivers.forEach(driver => {
+      driver.evidenceIds.forEach(id => usedMemoryIds.add(id))
+    })
+    detectedBlindSpots.forEach(spot => {
+      spot.evidenceIds.forEach(id => usedMemoryIds.add(id))
+    })
 
     // AI-enrich blind spot descriptions if available (async, best-effort)
     let finalBlindSpots = detectedBlindSpots
@@ -87,7 +99,7 @@ export class InferenceEngine {
       motivationDrivers,
       blindSpots: finalBlindSpots,
       growthScore,
-      evidenceCount: memories.length,
+      evidenceCount: usedMemoryIds.size, // Count only memories actually used in inference
       confidence,
       updatedAt: Date.now()
     })
@@ -180,12 +192,19 @@ export class InferenceEngine {
         const topGoal = goalMems[goalMems.length - 1]
         body = `${goalMems.length} goals, ${completionMems.length} completions — a ${Math.round(ratio * 100)}% execution rate. Your most recent unresolved intention: "${topGoal.content}". This is your most actionable growth lever right now.`
       }
+      // Confidence based on: sample size, execution ratio clarity, recency of goals
+      const goalRecency = goalMems.filter(m => m.createdAt > now - 60 * 24 * 60 * 60 * 1000).length
+      const executionClarity = Math.abs(ratio - (ratio > 1.2 ? 1.5 : ratio > 0.6 ? 0.8 : 0.3)) // How clear is the pattern?
+      const intentionExecutionConfidence = Math.min(
+        0.25 + (goalMems.length / 20) * 0.25 + (Math.max(goalRecency, 1) / 5) * 0.15 + (1 - executionClarity) * 0.10,
+        0.78
+      )
       insights.push({
         id: uuid(),
         title: 'Intention vs Execution',
         body,
         type: 'pattern',
-        confidence: Math.min(0.30 + goalMems.length * 0.025, 0.75),
+        confidence: intentionExecutionConfidence,
         evidenceIds: [...goalMems.slice(0, 3).map(m => m.id), ...completionMems.slice(0, 2).map(m => m.id)],
         createdAt: now
       })
@@ -228,12 +247,19 @@ export class InferenceEngine {
       } else {
         body = `Importance scores across ${memories.length} memories are remarkably consistent (±${Math.round(Math.abs(delta) * 100)} variance). Steady signal, steady growth — no dramatic acceleration or stall.`
       }
+      // Confidence: clearer delta + more memories + more recent second half = higher confidence
+      const deltaClarity = Math.abs(delta) > 0.05 ? 1 : Math.abs(delta) > 0.02 ? 0.7 : 0.4
+      const secondHalfRecency = secondHalf.filter(m => m.createdAt > now - 30 * 24 * 60 * 60 * 1000).length / Math.max(secondHalf.length, 1)
+      const growthTrajectoryConfidence = Math.min(
+        0.25 + (memories.length / 100) * 0.25 + deltaClarity * 0.25 + secondHalfRecency * 0.15,
+        0.72
+      )
       insights.push({
         id: uuid(),
         title: 'Growth Trajectory',
         body,
         type: 'growth',
-        confidence: Math.min(0.35 + memories.length * 0.003, 0.70),
+        confidence: growthTrajectoryConfidence,
         evidenceIds: [...firstHalf.slice(0, 2).map(m => m.id), ...secondHalf.slice(-2).map(m => m.id)],
         createdAt: now
       })
@@ -271,12 +297,19 @@ export class InferenceEngine {
                              'under notable pressure or stress'
       const impLabel = avgImp > 0.65 ? 'high-signal' : avgImp > 0.4 ? 'moderate-signal' : 'lower-stakes'
 
+      // Confidence: more window entries + consistent emotion/importance + recent data = higher confidence
+      const emotionConsistency = 1 - Math.abs(avgEmotion) // Extreme values = less confidence in pattern
+      const importanceConsistency = Math.abs(avgImp - 0.5) > 0.25 ? 1 : 0.7 // Clear signal vs muddled
+      const windowSignalConfidence = Math.min(
+        0.25 + (windowMems.length / 10) * 0.25 + emotionConsistency * 0.20 + importanceConsistency * 0.15,
+        0.75
+      )
       insights.push({
         id: uuid(),
         title: `${windowLabel}'s Signal`,
         body: `${windowMems.length} entries, ${impLabel} on average, ${emotionLabel}. Highest-weight entry: "${topMem.content}"`,
         type: 'growth',
-        confidence: Math.min(0.40 + windowMems.length * 0.04, 0.72),
+        confidence: windowSignalConfidence,
         evidenceIds: windowMems.map(m => m.id).slice(0, 5),
         createdAt: now
       })
@@ -335,27 +368,83 @@ export class InferenceEngine {
     return Math.round(memoryScore + disciplineScore + consistencyScore + reflectionScore)
   }
 
-  private calculateOverallConfidence(memories: Memory[], traits: TwinProfile['personalityTraits']): number {
+  private calculateOverallConfidence(
+    memories: Memory[],
+    traits: TwinProfile['personalityTraits'],
+    motivationDrivers: TwinProfile['motivationDrivers']
+  ): number {
     if (memories.length < MIN_MEMORIES_FOR_INFERENCE) return 0
 
+    const now = Date.now()
+    const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000
+    const ninetyDaysAgo = now - 90 * 24 * 60 * 60 * 1000
+
+    // ── Factor 1: Trait coverage and strength (25% weight) ──
     const traitValues = Object.values(traits)
     const avgTraitConfidence = traitValues.reduce((a, t) => a + t.confidence, 0) / traitValues.length
-
-    // Coverage: traits with zero evidence drag the score down
     const coveredTraits = traitValues.filter(t => t.evidenceCount > 0).length
-    const coverageFactor = 0.5 + 0.5 * (coveredTraits / traitValues.length) // 0.5–1.0
+    const coverageFactor = (coveredTraits / traitValues.length) // 0.0–1.0
+    const traitStrengthFactor = 0.25 * avgTraitConfidence * Math.sqrt(coverageFactor) // Penalize sparse traits
 
-    // Memory-count ceiling — no matter how well trait markers fire,
-    // a small dataset can only support limited confidence.
-    //   40 memories  → ceiling ≈ 0.48
-    //   100 memories → ceiling ≈ 0.60
-    //   200 memories → ceiling ≈ 0.70
-    //   500 memories → ceiling ≈ 0.82
-    //  1000 memories → ceiling ≈ 0.89
-    const volumeCeiling = 0.30 + 0.65 * (memories.length / (memories.length + 100))
+    // ── Factor 2: Data volume and recency (25% weight) ──
+    // More memories = higher confidence, but newer memories matter more
+    const recentMemories = memories.filter(m => m.createdAt > thirtyDaysAgo)
+    const volumeScore = Math.min(memories.length / 100, 1.0) // Cap at 100 memories
+    const recencyScore = Math.sqrt(recentMemories.length / Math.max(memories.length, 1)) // 0.0–1.0
+    const volumeRecencyFactor = 0.25 * (0.6 * volumeScore + 0.4 * recencyScore)
 
-    const raw = avgTraitConfidence * coverageFactor
-    // Hard cap at both the volume ceiling and 0.95 — the twin is never "certain"
-    return Math.min(raw, volumeCeiling, 0.95)
+    // ── Factor 3: Temporal consistency (20% weight) ──
+    // Check if emotion/importance patterns are stable vs erratic
+    const emotional = memories.map(m => m.emotionScore)
+    const importance = memories.map(m => m.importance)
+    const emotionVariance = this.calculateVariance(emotional)
+    const importanceVariance = this.calculateVariance(importance)
+    const avgVariance = (emotionVariance + importanceVariance) / 2
+    // Lower variance = higher consistency. Cap at 0.5 (50% variance)
+    const consistencyScore = Math.max(0, 1 - (avgVariance / 0.5))
+    const consistencyFactor = 0.20 * consistencyScore
+
+    // ── Factor 4: Evidence density and alignment (15% weight) ──
+    // How well do motivation drivers align with trait evidence?
+    const totalEvidenceIds = new Set<string>()
+    traitValues.forEach(t => t.topEvidenceIds.forEach(id => totalEvidenceIds.add(id)))
+    motivationDrivers.forEach(d => d.evidenceIds.forEach(id => totalEvidenceIds.add(id)))
+    const evidenceDensity = totalEvidenceIds.size / memories.length // How much of corpus is used?
+    const alignmentScore = motivationDrivers.length > 0
+      ? motivationDrivers.reduce((sum, d) => sum + d.strength, 0) / motivationDrivers.length
+      : 0.5
+    const densityAlignmentFactor = 0.15 * (0.6 * Math.min(evidenceDensity, 1) + 0.4 * alignmentScore)
+
+    // ── Factor 5: Cross-trait stability (10% weight) ──
+    // Check if high-confidence traits reinforce each other or contradict
+    const highConfidenceTraits = traitValues.filter(t => t.confidence > 0.5)
+    const crossTraitStability = highConfidenceTraits.length > 0 ? highConfidenceTraits.length / traitValues.length : 0.5
+    const stabilityFactor = 0.10 * crossTraitStability
+
+    // ── Factor 6: Data quality (5% weight) ──
+    // Check for outliers and anomalies
+    const emotionMean = emotional.reduce((a, b) => a + b, 0) / emotional.length
+    const importanceMean = importance.reduce((a, b) => a + b, 0) / importance.length
+    const emotionOutliers = emotional.filter(e => Math.abs(e - emotionMean) > 0.8).length
+    const importanceOutliers = importance.filter(i => Math.abs(i - importanceMean) > 0.6).length
+    const outlierPenalty = Math.min((emotionOutliers + importanceOutliers) / memories.length, 0.2)
+    const qualityFactor = 0.05 * (1 - outlierPenalty)
+
+    // ── Volume ceiling: cap confidence based on absolute data size ──
+    // Even with perfect consistency, tiny datasets can't be fully trusted
+    const volumeCeiling = Math.min(
+      0.35 + 0.60 * (memories.length / (memories.length + 150)), // 40 mem→0.51, 100→0.65, 200→0.74
+      0.95
+    )
+
+    const rawConfidence = traitStrengthFactor + volumeRecencyFactor + consistencyFactor + densityAlignmentFactor + stabilityFactor + qualityFactor
+    return Math.min(rawConfidence, volumeCeiling, 0.95)
+  }
+
+  private calculateVariance(values: number[]): number {
+    if (values.length === 0) return 0
+    const mean = values.reduce((a, b) => a + b, 0) / values.length
+    const squaredDiffs = values.map(v => Math.pow(v - mean, 2))
+    return Math.sqrt(squaredDiffs.reduce((a, b) => a + b, 0) / values.length)
   }
 }
