@@ -83,7 +83,7 @@ export function registerInferenceHandlers(
       return await twinAgent.chatWithTwin(message, history, profile, memories)
     } catch (err) {
       console.error('[TWIN_CHAT] IPC handler error:', err)
-      return `I'm processing your memories — ask me again in a moment. (${String(err).slice(0, 80)})`
+      throw err
     }
   })
 
