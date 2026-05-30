@@ -5,7 +5,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { INFERENCE_CONFIGURE_NVIDIA } from '../shared/constants'
 import { AIAnalyzer } from '../backend/services/AIAnalyzer'
 
-import { initDb, closeDb } from '../backend/database/connection'
+import { initDb, closeDb, persistNow } from '../backend/database/connection'
 import { MemoryRepository } from '../backend/repositories/MemoryRepository'
 import { TwinRepository } from '../backend/repositories/TwinRepository'
 import { TimelineRepository } from '../backend/repositories/TimelineRepository'
@@ -26,6 +26,7 @@ import { registerGoalHandlers } from './ipc/goalHandlers'
 import { registerDigestHandlers } from './ipc/digestHandlers'
 import { registerTwinTalkHandlers } from './ipc/twinTalkHandlers'
 import { registerSyncHandlers } from './ipc/syncHandlers'
+import { registerReflectionHandlers } from './ipc/reflectionHandlers'
 import { GeminiService } from '../backend/services/GeminiService'
 import { SyncService } from '../backend/services/SyncService'
 import { SyncCodeService } from '../backend/services/SyncCodeService'
@@ -205,10 +206,8 @@ app.whenReady().then(async () => {
     sessionId: syncCodeService.getCode(),
     ...(existingSync.sessionId === '' ? { enabled: true } : {}),
   })
-  // Use stored key if present, otherwise fall back to the built-in default key
-  const DEFAULT_NVIDIA_KEY = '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'
-  const storedKey  = loadApiKey(userData) || DEFAULT_NVIDIA_KEY
-  aiAnalyzer.configure(storedKey)
+  const storedKey = loadApiKey(userData)
+  if (storedKey) aiAnalyzer.configure(storedKey)
 
   const inferenceEngine = new InferenceEngine(memRepo, twinRepo, projectRepo, aiAnalyzer)
   const blindSpotDetector = new BlindSpotDetector()
@@ -217,17 +216,18 @@ app.whenReady().then(async () => {
   const backgroundIndexer = new BackgroundIndexer(memRepo, inferenceEngine.embeddingService)
   const graphBuilder = new GraphBuilder(db)
 
-  // Configure TwinAgent with the same key (for simulations)
-  twinAgent.setNvidiaConfig({ apiKey: storedKey, enabled: true })
+  // Configure TwinAgent with the same user-provided key (for simulations)
+  if (storedKey) twinAgent.setNvidiaConfig({ apiKey: storedKey, enabled: true })
 
   registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer, syncService)
   registerSyncHandlers(syncService, memRepo, projectRepo, backgroundIndexer, inferenceEngine, syncCodeService)
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
   registerInferenceHandlers(twinRepo, memRepo, projectRepo, twinAgent, blindSpotDetector, inferenceEngine, aiAnalyzer)
-  registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder)
+  registerProjectHandlers(projectRepo, timelineRepo, timelineService, db, memRepo, graphBuilder, syncService)
   registerBlindspotHandlers(db)
   registerGoalHandlers(memRepo, db)
   registerDigestHandlers(db, memRepo, projectRepo, blindSpotDetector, aiAnalyzer)
+  registerReflectionHandlers(memRepo, twinRepo)
 
   // ── Twin Talk (Gemini) — key stored in OS-level encrypted safeStorage ───────
   const geminiService = new GeminiService()
@@ -258,12 +258,18 @@ app.whenReady().then(async () => {
   // The actual key value is never sent back — only a boolean status.
   ipcMain.handle('nvidia:set-key', (_, apiKey: string) => {
     const trimmed = (apiKey ?? '').trim()
-    const saved = saveApiKey(userData, trimmed)
-    if (trimmed) {
-      // Always configure in-memory regardless of whether disk save succeeded
-      aiAnalyzer.configure(trimmed)
-      twinAgent.setNvidiaConfig({ apiKey: trimmed, enabled: true })
+    if (!trimmed) {
+      clearApiKey(userData)
+      aiAnalyzer.reset()
+      twinAgent.setNvidiaConfig({ apiKey: '', enabled: false })
+      return { success: true, active: false }
     }
+    const saved = saveApiKey(userData, trimmed)
+    // Always configure in-memory regardless of whether disk save succeeded
+    aiAnalyzer.configure(trimmed)
+    twinAgent.setNvidiaConfig({ apiKey: trimmed, enabled: true })
+    // CRITICAL FIX: Also configure reflection service with NVIDIA key for unique answers
+    ipcMain.emit('REFLECTION_SET_API_KEY', apiKey, undefined)
     return { success: saved || aiAnalyzer.isConfigured(), active: aiAnalyzer.isConfigured() }
   })
 
@@ -274,9 +280,8 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('nvidia:clear-key', () => {
     clearApiKey(userData)
-    // Fall back to the built-in default so AI features stay active
-    aiAnalyzer.configure(DEFAULT_NVIDIA_KEY)
-    twinAgent.setNvidiaConfig({ apiKey: DEFAULT_NVIDIA_KEY, enabled: true })
+    aiAnalyzer.reset()
+    twinAgent.setNvidiaConfig({ apiKey: '', enabled: false })
     return { success: true }
   })
 
@@ -286,6 +291,10 @@ app.whenReady().then(async () => {
       saveApiKey(userData, config.apiKey)
       aiAnalyzer.configure(config.apiKey)
       twinAgent.setNvidiaConfig(config)
+    } else {
+      clearApiKey(userData)
+      aiAnalyzer.reset()
+      twinAgent.setNvidiaConfig({ apiKey: '', enabled: false })
     }
     return true
   })
@@ -325,13 +334,16 @@ app.whenReady().then(async () => {
       for (const row of rows) {
         try { memRepo.importFromSync(row); imported++ } catch { /* skip */ }
       }
+      if (imported > 0) persistNow()
       if (imported > 0) inferenceEngine.scheduleRecompute()
     }).catch(() => { /* non-fatal */ })
 
     syncService.pullProjects().then(rows => {
+      let imported = 0
       for (const row of rows) {
-        try { projectRepo.importFromSync(row) } catch { /* skip */ }
+        try { projectRepo.importFromSync(row); imported++ } catch { /* skip */ }
       }
+      if (imported > 0) persistNow()
     }).catch(() => { /* non-fatal */ })
   }
 
