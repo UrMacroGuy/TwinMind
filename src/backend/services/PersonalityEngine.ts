@@ -215,10 +215,10 @@ export class PersonalityEngine {
   }
 
   inferMotivationDrivers(memories: Memory[]): MotivationDriver[] {
-    const themeScores: Record<string, { score: number; ids: string[] }> = {}
+    const themeScores: Record<string, { score: number; ids: Set<string> }> = {}
 
     Object.keys(MOTIVATION_THEMES).forEach(theme => {
-      themeScores[theme] = { score: 0, ids: [] }
+      themeScores[theme] = { score: 0, ids: new Set() }
     })
 
     memories.forEach(m => {
@@ -228,7 +228,7 @@ export class PersonalityEngine {
         keywords.forEach(kw => { if (text.includes(kw)) matches++ })
         if (matches > 0) {
           themeScores[theme].score += (matches / keywords.length) * m.importance
-          themeScores[theme].ids.push(m.id)
+          themeScores[theme].ids.add(m.id) // Use Set to prevent duplicate IDs
         }
       })
     })
@@ -242,7 +242,7 @@ export class PersonalityEngine {
         label: theme,
         description: this.describeMotivation(theme),
         strength: v.score / maxScore,
-        evidenceIds: v.ids.slice(0, 5)
+        evidenceIds: Array.from(v.ids).slice(0, 5) // Convert Set to Array for slicing
       }))
       .sort((a, b) => b.strength - a.strength)
       .slice(0, 6)
