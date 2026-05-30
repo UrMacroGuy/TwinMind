@@ -26,7 +26,7 @@ import { registerGoalHandlers } from './ipc/goalHandlers'
 import { registerDigestHandlers } from './ipc/digestHandlers'
 import { registerTwinTalkHandlers } from './ipc/twinTalkHandlers'
 import { registerSyncHandlers } from './ipc/syncHandlers'
-import { registerReflectionHandlers } from './ipc/reflectionHandlers'
+import { registerReflectionHandlers, reflectionService } from './ipc/reflectionHandlers'
 import { GeminiService } from '../backend/services/GeminiService'
 import { SyncService } from '../backend/services/SyncService'
 import { SyncCodeService } from '../backend/services/SyncCodeService'
@@ -219,6 +219,9 @@ app.whenReady().then(async () => {
   // Configure TwinAgent with the same user-provided key (for simulations)
   if (storedKey) twinAgent.setNvidiaConfig({ apiKey: storedKey, enabled: true })
 
+  // Configure ReflectionService with the same user-provided key (for personalized reflection answers)
+  if (storedKey) reflectionService.setNvidiaConfig(storedKey)
+
   registerMemoryHandlers(memRepo, inferenceEngine, backgroundIndexer, syncService)
   registerSyncHandlers(syncService, memRepo, projectRepo, backgroundIndexer, inferenceEngine, syncCodeService)
   registerTwinHandlers(twinRepo, memRepo, inferenceEngine)
@@ -262,14 +265,14 @@ app.whenReady().then(async () => {
       clearApiKey(userData)
       aiAnalyzer.reset()
       twinAgent.setNvidiaConfig({ apiKey: '', enabled: false })
+      reflectionService.setNvidiaConfig('') // Clear reflection service key
       return { success: true, active: false }
     }
     const saved = saveApiKey(userData, trimmed)
     // Always configure in-memory regardless of whether disk save succeeded
     aiAnalyzer.configure(trimmed)
     twinAgent.setNvidiaConfig({ apiKey: trimmed, enabled: true })
-    // CRITICAL FIX: Also configure reflection service with NVIDIA key for unique answers
-    ipcMain.emit('REFLECTION_SET_API_KEY', apiKey, undefined)
+    reflectionService.setNvidiaConfig(trimmed) // Configure reflection service with NVIDIA key
     return { success: saved || aiAnalyzer.isConfigured(), active: aiAnalyzer.isConfigured() }
   })
 
@@ -282,6 +285,7 @@ app.whenReady().then(async () => {
     clearApiKey(userData)
     aiAnalyzer.reset()
     twinAgent.setNvidiaConfig({ apiKey: '', enabled: false })
+    reflectionService.setNvidiaConfig('') // Clear reflection service key
     return { success: true }
   })
 
@@ -291,10 +295,12 @@ app.whenReady().then(async () => {
       saveApiKey(userData, config.apiKey)
       aiAnalyzer.configure(config.apiKey)
       twinAgent.setNvidiaConfig(config)
+      reflectionService.setNvidiaConfig(config.apiKey)
     } else {
       clearApiKey(userData)
       aiAnalyzer.reset()
       twinAgent.setNvidiaConfig({ apiKey: '', enabled: false })
+      reflectionService.setNvidiaConfig('') // Clear reflection service key
     }
     return true
   })
