@@ -103,6 +103,7 @@ export function registerMemoryHandlers(
       persistNow()                          // flush to disk immediately
       inferenceEngine.scheduleRecompute()
       sync?.deleteMemory(id).catch(() => {})                // fire-and-forget
+      return { ok: true }
     } catch (err) {
       console.error('[MEMORY_DELETE] IPC handler error:', err)
       throw err
@@ -113,6 +114,7 @@ export function registerMemoryHandlers(
     try {
       memRepo.link(fromId, toId)
       persistNow()
+      return { ok: true }
     } catch (err) {
       console.error('[MEMORY_LINK] IPC handler error:', err)
       throw err
