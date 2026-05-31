@@ -14,7 +14,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/goals':      'Goals',
   '/digest':     'Insights',
   '/future':     'Futures',
-  '/chat':       'Reflect',
+  // '/chat': 'Reflect',  // disabled
   '/projects':   'Projects',
   '/blindspots': 'Blind Spots',
   '/graph':      'Mind Map',
@@ -159,10 +159,11 @@ export default function TopBar() {
           <motion.button
             id="add-memory-btn"
             onClick={() => setAddOpen(true)}
-            whileHover={{ scale: 1.02, y: -0.5 }}
-            whileTap={{ scale: 0.96 }}
-            className="relative flex items-center gap-1.5 px-3 py-[7px] rounded-[8px] text-[12px] font-medium text-white transition-all duration-150"
-            style={{ background: '#D97706' }}
+            whileTap={{ scale: 0.97 }}
+            className="relative flex items-center gap-1.5 px-3 py-[7px] rounded-[8px] text-[12px] font-semibold text-white transition-colors duration-150"
+            style={{ background: '#C47F17' }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = '#D48F20' }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = '#C47F17' }}
           >
             <Plus size={11} />
             <span className="hidden sm:inline">Add Reflection</span>
