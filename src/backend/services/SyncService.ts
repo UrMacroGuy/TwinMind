@@ -49,13 +49,17 @@ export class SyncService {
       if (existsSync(this.configPath)) {
         this.config = { ...DEFAULTS, ...JSON.parse(readFileSync(this.configPath, 'utf-8')) }
       }
-    } catch { /* ignore corrupt config */ }
+    } catch (e) {
+      console.error('[SyncService] Failed to load config:', e)
+    }
   }
 
   private save(): void {
     try {
       writeFileSync(this.configPath, JSON.stringify(this.config, null, 2), 'utf-8')
-    } catch { /* ignore write errors */ }
+    } catch (e) {
+      console.error('[SyncService] Failed to save config:', e)
+    }
   }
 
   getConfig(): SyncConfig { return { ...this.config } }
