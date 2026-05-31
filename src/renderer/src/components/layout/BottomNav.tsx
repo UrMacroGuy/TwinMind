@@ -30,13 +30,13 @@ const BOTTOM_NAV = [
 
 // ── All routes housed inside the More sheet ──────────────────────────────────
 const MORE_PATHS = new Set([
-  '/chat', '/future', '/blindspots', '/graph',
+  /* '/chat', */ '/future', '/blindspots', '/graph',  // /chat disabled — Reflect hidden
   '/goals', '/digest', '/projects', '/twintalk', '/contact', '/settings', '/guide',
 ])
 
 // Feature rows — each gets a coloured icon tile (iOS-style). All free on mobile.
 const MORE_FEATURES = [
-  { path: '/chat',       icon: MessageSquare, label: 'Reflect',          iconBg: 'rgba(217,119,6,0.18)',  iconColor: 'text-amber-400'  },
+  // { path: '/chat', icon: MessageSquare, label: 'Reflect', iconBg: 'rgba(217,119,6,0.18)', iconColor: 'text-amber-400' },  // disabled
   { path: '/future',     icon: Zap,           label: 'Futures',          iconBg: 'rgba(34,211,238,0.15)', iconColor: 'text-cyan-400'   },
   { path: '/blindspots', icon: Eye,           label: 'Blind Spots',      iconBg: 'rgba(248,113,113,0.15)',iconColor: 'text-red-400'    },
   { path: '/graph',      icon: Network,       label: 'Mind Map',         iconBg: 'rgba(251,191,36,0.15)', iconColor: 'text-yellow-400' },
