@@ -57,7 +57,14 @@ function createWindow(): BrowserWindow {
   win.on('ready-to-show', () => win.show())
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    try {
+      const parsed = new URL(url)
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        shell.openExternal(parsed.toString())
+      }
+    } catch {
+      // Ignore malformed or non-web URLs.
+    }
     return { action: 'deny' }
   })
 
