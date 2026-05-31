@@ -74,10 +74,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
   syncNow: async () => {
     set({ isSyncing: true, syncError: null })
     try {
-      const [pushRes, pullRes] = await Promise.all([
-        api().pushAll() as Promise<{ ok: boolean; pushed: number; error?: string }>,
-        api().pullAll() as Promise<{ ok: boolean; imported: number; error?: string }>,
-      ])
+      const pushRes = await api().pushAll() as { ok: boolean; pushed: number; error?: string }
+      const pullRes = await api().pullAll() as { ok: boolean; imported: number; error?: string }
 
       const err = (!pushRes.ok ? pushRes.error : null) ?? (!pullRes.ok ? pullRes.error : null)
       if (err) set({ syncError: err })
