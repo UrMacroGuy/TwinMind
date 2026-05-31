@@ -45,15 +45,16 @@ export function registerTwinTalkHandlers(geminiService: GeminiService): void {
   )
 
   ipcMain.handle('twintalk:open-file', async (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender) ?? undefined
-    const result = await dialog.showOpenDialog(win!, {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const dialogOpts = {
       title: 'Attach file for analysis',
       filters: [
         { name: 'Supported files', extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'txt'] },
         { name: 'All files', extensions: ['*'] },
       ],
-      properties: ['openFile'],
-    })
+      properties: ['openFile'] as const,
+    }
+    const result = await (win ? dialog.showOpenDialog(win, dialogOpts) : dialog.showOpenDialog(dialogOpts))
 
     if (result.canceled || result.filePaths.length === 0) return null
 
