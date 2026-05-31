@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import type { SqlDatabase } from '../../backend/database/types'
 import type { ResolvedBlindSpot } from '../../shared/types'
 import { IPC_CHANNELS } from '../../shared/constants'
+import { persistNow } from '../../backend/database/connection'
 
 const RESOLVED_KEY = 'resolved_blind_spots'
 
@@ -31,6 +32,7 @@ export function registerBlindspotHandlers(db: SqlDatabase): void {
       if (current.some(r => r.title === spot.title)) return current
       const updated: ResolvedBlindSpot[] = [...current, { ...spot, resolvedAt: Date.now() }]
       saveResolved(db, updated)
+      persistNow()
       return updated
     } catch (err) {
       console.error('[BLINDSPOT_RESOLVE] IPC handler error:', err)
@@ -42,6 +44,7 @@ export function registerBlindspotHandlers(db: SqlDatabase): void {
     try {
       const updated = getResolved(db).filter(r => r.title !== title)
       saveResolved(db, updated)
+      persistNow()
       return updated
     } catch (err) {
       console.error('[BLINDSPOT_UNRESOLVE] IPC handler error:', err)

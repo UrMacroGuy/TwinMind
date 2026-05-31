@@ -1,0 +1,268 @@
+{
+  "reflection_questions": [
+    {
+      "id": "q1",
+      "category": "Decision-Making",
+      "question": "When you face a big problem, what's your instinct?",
+      "expectedAnswers": [
+        "Jump to solutions without understanding root cause",
+        "Act immediately",
+        "Get anxious and need to do something"
+      ],
+      "supportingMemories": ["mem-012", "mem-013", "mem-014", "mem-015"],
+      "blindSpotDetected": "Action over analysis",
+      "growthIndicator": "mem-015 shows catching yourself"
+    },
+    {
+      "id": "q2",
+      "category": "Decision-Making",
+      "question": "Tell me about a time you made a decision you regret.",
+      "expectedAnswers": [
+        "Matched competitor's hiring pace",
+        "Made pricing decision without communication",
+        "Jumped to solution before diagnosis"
+      ],
+      "supportingMemories": ["mem-025", "mem-026", "mem-055", "mem-056"],
+      "blindSpotDetected": "Reactive to pressure, making decisions under stress",
+      "growthIndicator": "mem-054-056 shows better diagnosis process"
+    },
+    {
+      "id": "q3",
+      "category": "Family & Balance",
+      "question": "How present are you with your family?",
+      "expectedAnswers": [
+        "Not as present as I should be",
+        "Physically there but mentally at work",
+        "I miss important moments"
+      ],
+      "supportingMemories": ["mem-010", "mem-041", "mem-042", "mem-043", "mem-044", "mem-051"],
+      "blindSpotDetected": "Work-life balance neglect",
+      "growthIndicator": "mem-043-044 commitment, mem-051 success, mem-071 confirmation"
+    },
+    {
+      "id": "q4",
+      "category": "Family & Balance",
+      "question": "What would make you happy right now?",
+      "expectedAnswers": [
+        "Peace",
+        "Time with family",
+        "Balance",
+        "Not thinking about work"
+      ],
+      "supportingMemories": ["mem-050", "mem-051", "mem-071", "mem-079"],
+      "blindSpotDetected": "Previously couldn't articulate happiness metrics",
+      "growthIndicator": "mem-050 (couldn't answer) → mem-079 (found peace)"
+    },
+    {
+      "id": "q5",
+      "category": "Ambition & Drive",
+      "question": "What are you really driven by?",
+      "expectedAnswers": [
+        "Impact and building something meaningful",
+        "Proving I'm not a failure",
+        "The struggle itself"
+      ],
+      "supportingMemories": ["mem-001", "mem-031", "mem-036", "mem-072", "mem-080"],
+      "blindSpotDetected": "Running from failure masquerading as chasing success",
+      "growthIndicator": "mem-036 therapy breakthrough, mem-080 integration"
+    },
+    {
+      "id": "q6",
+      "category": "Ambition & Drive",
+      "question": "Do you celebrate your wins?",
+      "expectedAnswers": [
+        "Not really",
+        "I celebrate for a day then move on",
+        "I don't know how to stop and savor"
+      ],
+      "supportingMemories": ["mem-027", "mem-028", "mem-049", "mem-057", "mem-078"],
+      "blindSpotDetected": "Never satisfied, always chasing next milestone",
+      "growthIndicator": "mem-078 shows learning what matters: balance not milestones"
+    },
+    {
+      "id": "q7",
+      "category": "Leadership",
+      "question": "How do you feel about people on your team having better ideas than you?",
+      "expectedAnswers": [
+        "Great, actually",
+        "I used to be defensive, now I love it",
+        "It took time to get here"
+      ],
+      "supportingMemories": ["mem-029", "mem-045", "mem-070"],
+      "blindSpotDetected": "Ego-driven leadership turning servant-led",
+      "growthIndicator": "mem-029 (curiosity) → mem-045 (delegation) → mem-070 (habit)"
+    },
+    {
+      "id": "q8",
+      "category": "Leadership",
+      "question": "What's your biggest fear about delegating?",
+      "expectedAnswers": [
+        "I'm not needed",
+        "They'll do it differently",
+        "I'll lose control",
+        "Company will be fine without me"
+      ],
+      "supportingMemories": ["mem-023", "mem-046", "mem-052", "mem-053", "mem-061"],
+      "blindSpotDetected": "Identity dependent on being essential",
+      "growthIndicator": "mem-061 shows liberation from control addiction"
+    },
+    {
+      "id": "q9",
+      "category": "Self-Awareness",
+      "question": "What's changed about how you see yourself in the past 3 years?",
+      "expectedAnswers": [
+        "Less execution-focused, more strategic",
+        "Less control-oriented, more trusting",
+        "Less driven by fear, more by purpose",
+        "Slower to act, faster to understand"
+      ],
+      "supportingMemories": ["mem-001", "mem-014", "mem-015", "mem-031", "mem-036", "mem-043", "mem-063", "mem-072", "mem-080"],
+      "blindSpotDetected": "None - this shows self-awareness",
+      "growthIndicator": "Full 80-memory arc shows transformation"
+    },
+    {
+      "id": "q10",
+      "category": "Self-Awareness",
+      "question": "What would you tell a younger founder about burnout?",
+      "expectedAnswers": [
+        "It's real and catches you by surprise",
+        "You have to choose what matters",
+        "Success burnout is different from startup burnout",
+        "Peace matters more than milestones"
+      ],
+      "supportingMemories": ["mem-010", "mem-041", "mem-042", "mem-057", "mem-058", "mem-059", "mem-074", "mem-075"],
+      "blindSpotDetected": "None - this is earned wisdom",
+      "growthIndicator": "mem-075 shows sharing knowledge with others"
+    },
+    {
+      "id": "q11",
+      "category": "Contradictions",
+      "question": "Do you think you're good at customer communication?",
+      "expectedAnswers": [
+        "Yes",
+        "Actually, I missed something important",
+        "I'm better at 1-on-1 than broad communication"
+      ],
+      "supportingMemories": ["mem-030", "mem-034", "mem-055", "mem-056"],
+      "blindSpotDetected": "Assuming understanding is obvious when it's not",
+      "growthIndicator": "mem-055-056 shows awareness and fixing"
+    },
+    {
+      "id": "q12",
+      "category": "Contradictions",
+      "question": "Do you stick to your commitments?",
+      "expectedAnswers": [
+        "Yes, mostly",
+        "I try but sometimes compromise",
+        "On personal yes, on business I'm restless"
+      ],
+      "supportingMemories": ["mem-043", "mem-044", "mem-051", "mem-027", "mem-028"],
+      "blindSpotDetected": "Consistent on personal, restless on business",
+      "growthIndicator": "mem-071 family confirmation of boundary-keeping"
+    },
+    {
+      "id": "q13",
+      "category": "Strategy",
+      "question": "Are you winning against your competitors?",
+      "expectedAnswers": [
+        "By some metrics yes, by others no",
+        "NPS higher, they have better marketing",
+        "Winning where it matters to us"
+      ],
+      "supportingMemories": ["mem-018", "mem-019", "mem-025", "mem-026", "mem-064", "mem-065"],
+      "blindSpotDetected": "Fear of losing turns to confidence",
+      "growthIndicator": "mem-064 shows shifted metrics (NPS over marketing spend)"
+    },
+    {
+      "id": "q14",
+      "category": "Strategy",
+      "question": "Have you made any decisions you're proud of?",
+      "expectedAnswers": [
+        "Staying focused instead of copying",
+        "Hiring COO and letting them lead",
+        "Taking a sabbatical",
+        "Slowing for sustainability"
+      ],
+      "supportingMemories": ["mem-020", "mem-026", "mem-052", "mem-059", "mem-077"],
+      "blindSpotDetected": "None - these show values alignment",
+      "growthIndicator": "Choosing values under pressure = leadership maturity"
+    },
+    {
+      "id": "q15",
+      "category": "Growth",
+      "question": "How have you changed in the past 3 years?",
+      "expectedAnswers": [
+        "Less execution-focused, more strategic",
+        "Less control-oriented, more trusting",
+        "Slower to act, faster to understand",
+        "Different person, not just more successful"
+      ],
+      "supportingMemories": ["mem-001", "mem-014", "mem-015", "mem-031", "mem-036", "mem-043", "mem-063", "mem-072", "mem-080"],
+      "blindSpotDetected": "None - this is integration",
+      "growthIndicator": "Full narrative shows transformation across dimensions"
+    }
+  ],
+  "evaluation_metrics": {
+    "personProfileAlignment": {
+      "description": "Do answers match detected personality traits?",
+      "examples": {
+        "highRiskTolerance": "answers about jumping into unknown, starting company",
+        "lowDiscipline": "mentions difficulty staying focused",
+        "highCuriosity": "wants to understand root causes",
+        "lowSocialTendency": "more comfortable 1-on-1 than teams"
+      }
+    },
+    "blindSpotDetection": {
+      "description": "Does app identify contradictions between stated beliefs and memory evidence?",
+      "examples": {
+        "claimsGoodCommunication": "but mem-055 shows communication failure",
+        "claimsPresent": "but mem-041 shows missing important moments",
+        "claimsSlowDecisions": "but mem-012 shows jumping to solutions"
+      }
+    },
+    "growthTracking": {
+      "description": "Can app show evolution from old patterns to new ones?",
+      "examples": {
+        "decisionMaking": "mem-012 (bad) → mem-014 (awareness) → mem-015 (better)",
+        "familyBalance": "mem-041 (miss play) → mem-043 (commitment) → mem-051 (success)",
+        "therapy": "mem-031 (start) → mem-036 (breakthrough) → mem-079 (integration)"
+      }
+    },
+    "motivationAlignment": {
+      "description": "Does answer reflect detected motivation drivers?",
+      "examples": {
+        "impactDriven": "talks about changing market, building meaningful things",
+        "growthDriven": "wants to learn from failures, improve",
+        "autonomyDriven": "values making own decisions, independence",
+        "fearDriven": "words like 'prove', 'afraid', 'not enough'"
+      }
+    },
+    "authenticity": {
+      "description": "Is answer honest or defensive?",
+      "signals": {
+        "authentic": "admits weakness, shows self-awareness, contradicts self",
+        "defensive": "all positive, no vulnerabilities, generalizes"
+      }
+    }
+  },
+  "suggested_followUps": {
+    "q1": "When you finally did slow down (mem-015), what was different?",
+    "q3": "What shifted between mem-041 and mem-051?",
+    "q4": "Are you protecting this happiness now?",
+    "q5": "If success was guaranteed, would you still want this?",
+    "q6": "Looking back, what wins were actually worth savoring?",
+    "q11": "What would better communication look like for you?",
+    "q12": "What happens when the commitment gets hard?",
+    "q15": "Who do you want to become in the next 3 years?"
+  },
+  "testing_approach": {
+    "step1": "Import test_data.json into Orivane",
+    "step2": "Ask each question in order",
+    "step3": "Verify app identifies supporting memories",
+    "step4": "Check if personality profile matches answers",
+    "step5": "Test blind spot detection (contradictions)",
+    "step6": "Measure user feels 'seen' by responses",
+    "step7": "Verify growth trajectory shows learning",
+    "step8": "Test follow-up questions deepen reflection"
+  }
+}

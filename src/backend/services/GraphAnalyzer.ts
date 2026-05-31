@@ -1,8 +1,8 @@
 /**
  * GraphAnalyzer — NVIDIA NIM-powered analysis of the Knowledge Graph.
  *
- * Uses a DEDICATED API key separate from the main TwinMind key.
- * This key is used EXCLUSIVELY for graph analysis calls.
+ * Uses NVIDIA NIM when a graph API key is provided via the process
+ * environment. Otherwise it falls back to local structural analysis.
  *
  * What it does:
  *   1. Receives the built graph (nodes + edges) and top memories
@@ -20,14 +20,21 @@ import * as https from 'https'
 import type { Memory, KnowledgeGraphData, GraphAnalysis, GraphInsight } from '../../shared/types'
 
 // ── Dedicated graph-only API key ──────────────────────────────────────────────
-const GRAPH_API_KEY  = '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'
 const GRAPH_HOSTNAME = 'integrate.api.nvidia.com'
 const GRAPH_PATH     = '/v1/chat/completions'
 const GRAPH_MODEL    = 'meta/llama-3.1-8b-instruct'
 
+function getGraphApiKey(): string {
+  if (typeof process === 'undefined') return ''
+  return process.env.NVIDIA_GRAPH_API_KEY ?? process.env.NVIDIA_API_KEY ?? ''
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 function httpsPost(body: string): Promise<string> {
+  const apiKey = getGraphApiKey()
+  if (!apiKey) return Promise.reject(new Error('NVIDIA graph API key not configured'))
+
   return new Promise((resolve, reject) => {
     const options: https.RequestOptions = {
       hostname: GRAPH_HOSTNAME,
@@ -35,7 +42,7 @@ function httpsPost(body: string): Promise<string> {
       method:   'POST',
       headers: {
         'Content-Type':   'application/json',
-        'Authorization':  `Bearer ${GRAPH_API_KEY}`,
+        'Authorization':  `Bearer ${apiKey}`,
         'Content-Length': Buffer.byteLength(body)
       }
     }

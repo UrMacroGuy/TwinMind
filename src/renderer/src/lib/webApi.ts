@@ -55,9 +55,7 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
   const contentAnalyzer = new ContentAnalyzer()
   const aiAnalyzer      = new AIAnalyzer()
 
-  // Web mode: prefer env var key (Vercel), fall back to localStorage
-  const envKey       = (import.meta as unknown as { env: Record<string,string> }).env?.VITE_NVIDIA_KEY ?? ''
-  const webStoredKey = envKey || (localStorage.getItem(NVIDIA_API_KEY_STORAGE_KEY) ?? '')
+  const webStoredKey = localStorage.getItem(NVIDIA_API_KEY_STORAGE_KEY) ?? ''
   if (webStoredKey) aiAnalyzer.configure(webStoredKey)
 
   const inferenceEngine   = new InferenceEngine(memRepo, twinRepo, projectRepo, aiAnalyzer)
@@ -220,7 +218,9 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
       autoGenerate: async () => {
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
-        return timelineService.autoGenerate(memories, projects)
+        const entries = timelineService.autoGenerate(memories, projects)
+        persistBrowserDb()
+        return entries
       }
     },
 
@@ -340,6 +340,11 @@ export async function buildWebApi(): Promise<TwinMindAPI> {
         return digest
       },
       list: async () => getSetting<WeeklyDigest[]>('weekly_digests') ?? []
+    },
+
+    twinTalk: {
+      chat: async () => 'Twin Talk file chat is available in the desktop app.',
+      openFile: async () => null
     }
   }
 

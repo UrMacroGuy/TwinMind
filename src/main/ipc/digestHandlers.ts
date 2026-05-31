@@ -7,6 +7,7 @@ import type { AIAnalyzer } from '../../backend/services/AIAnalyzer'
 import { DigestService } from '../../backend/services/DigestService'
 import { IPC_CHANNELS } from '../../shared/constants'
 import type { WeeklyDigest } from '../../shared/types'
+import { persistNow } from '../../backend/database/connection'
 
 const DIGESTS_KEY = 'weekly_digests'
 const MAX_STORED  = 12  // keep ~3 months
@@ -56,6 +57,7 @@ export function registerDigestHandlers(
       // Upsert: replace existing digest for same week if present
       const existing = getDigests(db).filter(d => d.weekStart !== digest.weekStart)
       saveDigests(db, [digest, ...existing])
+      persistNow()
 
       return digest
     } catch (err) {

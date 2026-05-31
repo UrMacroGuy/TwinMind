@@ -188,7 +188,7 @@ function buildMemory(input: CreateMemoryInput): Memory {
     type: input.type,
     importance: input.importance ?? 0.5,
     emotionScore: (input as Memory).emotionScore ?? 0,
-    confidence: 1.0,
+    confidence: input.confidence ?? 1.0,
     tags: input.tags ?? [],
     source: input.source ?? 'manual',
     linkedMemoryIds: [],
@@ -213,8 +213,7 @@ export async function buildCloudflareApi(
   const contentAnalyzer = new ContentAnalyzer()
   const aiAnalyzer      = new AIAnalyzer()
 
-  const envKey       = (import.meta as unknown as { env: Record<string,string> }).env?.VITE_NVIDIA_KEY ?? ''
-  const webStoredKey = envKey || (localStorage.getItem(NVIDIA_API_KEY_STORAGE_KEY) ?? '')
+  const webStoredKey = localStorage.getItem(NVIDIA_API_KEY_STORAGE_KEY) ?? ''
   if (webStoredKey) aiAnalyzer.configure(webStoredKey)
 
   // ── In-memory fallback store (used when sql.js is unavailable) ────────────
@@ -304,17 +303,7 @@ export async function buildCloudflareApi(
 
       if (remoteProjs.status === 'fulfilled' && Array.isArray(remoteProjs.value) && projectRepo) {
         for (const p of remoteProjs.value as Record<string, unknown>[]) {
-          const existing = db.prepare('SELECT id FROM projects WHERE id=?').get(p.id as string)
-          if (!existing) {
-            try {
-              projectRepo.create({
-                name: p.name as string, description: (p.description as string) ?? '',
-                status: p.status as 'active' | 'completed' | 'abandoned',
-                phase: p.phase as string, excitementScore: p.excitement_score as number,
-                tags: JSON.parse(p.tags as string || '[]'),
-              } as CreateProjectInput)
-            } catch { /* skip */ }
-          }
+          try { projectRepo.importFromSync(p) } catch { /* skip */ }
         }
       }
 
@@ -336,18 +325,7 @@ export async function buildCloudflareApi(
 
       if (remoteTl.status === 'fulfilled' && Array.isArray(remoteTl.value) && timelineRepo) {
         for (const e of remoteTl.value as Record<string, unknown>[]) {
-          try {
-            const existing = db.prepare('SELECT id FROM timeline_entries WHERE id=?').get(e.id as string)
-            if (!existing) {
-              timelineRepo.create({
-                title: e.title as string, description: e.description as string,
-                period: e.period as string, type: e.type as string,
-                significance: e.significance as number,
-                tags: JSON.parse(e.tags as string || '[]'),
-                evidenceIds: JSON.parse(e.evidence_ids as string || '[]'),
-              } as CreateTimelineInput)
-            }
-          } catch { /* skip */ }
+          try { timelineRepo.importFromSync(e) } catch { /* skip */ }
         }
       }
 
@@ -549,7 +527,7 @@ export async function buildCloudflareApi(
         }).catch(() => {})
       },
 
-      getIndexerStatus: async () => ({ indexed: 0, total: 0, running: false })
+      getIndexerStatus: async () => ({ queued: 0, processed: 0, running: false, lastRun: Date.now() })
     },
 
     twin: {
@@ -718,9 +696,23 @@ export async function buildCloudflareApi(
       },
       autoGenerate: async () => {
         if (!sqlJsReady || !timelineService || !memRepo || !projectRepo) return []
+        const existingIds = new Set(timelineRepo?.findAll().map(entry => entry.id) ?? [])
         const memories = memRepo.findAll()
         const projects = projectRepo.findAll()
-        return timelineService.autoGenerate(memories, projects)
+        const entries = timelineService.autoGenerate(memories, projects)
+        persistBrowserDb()
+        await Promise.all(entries
+          .filter(entry => !existingIds.has(entry.id))
+          .map(entry => cf('/api/timeline', {
+            method: 'POST',
+            body: JSON.stringify({
+              id: entry.id, session_id: sid, title: entry.title, description: entry.description,
+              period: entry.period, type: entry.type, significance: entry.significance,
+              tags: JSON.stringify(entry.tags), evidence_ids: JSON.stringify(entry.evidenceIds),
+              created_at: entry.createdAt,
+            })
+          }).catch(() => null)))
+        return entries
       }
     },
 
@@ -866,6 +858,11 @@ export async function buildCloudflareApi(
         return digest
       },
       list: async () => await kvGet<WeeklyDigest[]>('weekly_digests') ?? []
+    },
+
+    twinTalk: {
+      chat: async () => 'Twin Talk file chat is available in the desktop app.',
+      openFile: async () => null
     }
   }
 

@@ -63,6 +63,7 @@ export interface CreateMemoryInput {
   type: MemoryType
   importance?: number
   emotionScore?: number
+  confidence?: number
   tags?: string[]
   source?: string
   metadata?: Record<string, unknown>
@@ -73,6 +74,7 @@ export interface UpdateMemoryInput {
   type?: MemoryType
   importance?: number
   emotionScore?: number
+  confidence?: number
   tags?: string[]
   metadata?: Record<string, unknown>
 }

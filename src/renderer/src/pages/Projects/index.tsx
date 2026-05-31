@@ -31,19 +31,32 @@ function ProjectCard({ project, onUpdate, index }: { project: Project; onUpdate:
 
   const updateStatus = async (status: ProjectStatus) => {
     setUpdating(true)
-    await window.api.projects.update(project.id, { status })
-    onUpdate()
-    setUpdating(false)
+    try {
+      await window.api.projects.update(project.id, { status })
+      onUpdate()
+    } catch (e) {
+      console.warn('[Projects] updateStatus failed:', e)
+    } finally {
+      setUpdating(false)
+    }
   }
 
   const updatePhase = async (phase: ProjectPhase) => {
-    await window.api.projects.update(project.id, { phase })
-    onUpdate()
+    try {
+      await window.api.projects.update(project.id, { phase })
+      onUpdate()
+    } catch (e) {
+      console.warn('[Projects] updatePhase failed:', e)
+    }
   }
 
   const deleteProject = async () => {
-    await window.api.projects.remove(project.id)
-    onUpdate()
+    try {
+      await window.api.projects.remove(project.id)
+      onUpdate()
+    } catch (e) {
+      console.warn('[Projects] deleteProject failed:', e)
+    }
   }
 
   const daysActive = Math.round((Date.now() - project.startedAt) / (24 * 60 * 60 * 1000))

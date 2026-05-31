@@ -3,7 +3,7 @@ import { motion, AnimatePresence, useInView } from 'framer-motion'
 import {
   Eye, RefreshCw, AlertTriangle, Repeat, Crosshair,
   TrendingDown, ChevronDown, Activity, Scan, CheckCircle2, RotateCcw,
-  Quote
+  Quote, type LucideIcon
 } from 'lucide-react'
 import ProGate from '@components/ui/ProGate'
 import { useTwinStore } from '@store/twinStore'
@@ -442,7 +442,7 @@ function ScanningEmpty() {
 
 function SectionLabel({ color, icon: Icon, children }: {
   color: string
-  icon:  React.FC<{ size?: number; style?: React.CSSProperties }>
+  icon:  LucideIcon
   children: React.ReactNode
 }) {
   return (

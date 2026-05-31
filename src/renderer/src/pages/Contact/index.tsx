@@ -43,8 +43,12 @@ function SocialCard({ link, index }: { link: SocialLink; index: number }) {
   const Icon = link.icon
 
   const handleOpen = () => {
-    if (typeof window !== 'undefined' && window.api?.shell?.openExternal) {
-      window.api.shell.openExternal(link.url)
+    const shellApi = typeof window !== 'undefined'
+      ? (window as unknown as { api?: { shell?: { openExternal?: (url: string) => void } } }).api?.shell
+      : undefined
+
+    if (shellApi?.openExternal) {
+      shellApi.openExternal(link.url)
     } else {
       window.open(link.url, '_blank', 'noopener,noreferrer')
     }

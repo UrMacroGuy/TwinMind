@@ -16,6 +16,7 @@ import type { ProjectRepository } from '../../backend/repositories/ProjectReposi
 import type { BackgroundIndexer } from '../../backend/services/BackgroundIndexer'
 import type { InferenceEngine } from '../../backend/services/InferenceEngine'
 import { SyncCodeService } from '../../backend/services/SyncCodeService'
+import { persistNow } from '../../backend/database/connection'
 
 export function registerSyncHandlers(
   sync:        SyncService,
@@ -84,6 +85,8 @@ export function registerSyncHandlers(
           imported++
         } catch { /* skip invalid rows */ }
       }
+
+      if (imported > 0) persistNow()
 
       // Re-run inference so the twin profile reflects the newly imported memories
       if (imported > 0) inference.scheduleRecompute()

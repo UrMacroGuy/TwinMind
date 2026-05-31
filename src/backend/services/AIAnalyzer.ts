@@ -39,6 +39,11 @@ export class AIAnalyzer {
     if (model) this.model = model
   }
 
+  reset(): void {
+    this.apiKey = ''
+    this.model = NVIDIA_DEFAULT_MODEL
+  }
+
   isConfigured(): boolean {
     return this.apiKey.startsWith('nvapi-') && this.apiKey.length > 30
   }

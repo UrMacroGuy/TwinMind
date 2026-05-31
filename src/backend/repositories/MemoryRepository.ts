@@ -47,7 +47,9 @@ export class MemoryRepository {
       now,
       now
     )
-    return this.findById(id)!
+    const created = this.findById(id)
+    if (!created) throw new Error(`Failed to create memory ${id}`)
+    return created
   }
 
   findById(id: string): Memory | null {

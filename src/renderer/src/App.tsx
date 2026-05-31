@@ -4,6 +4,7 @@ import Layout from '@components/layout/Layout'
 import Landing from '@pages/Landing'
 // import Pricing from '@pages/Pricing'  // hidden — payment disabled
 import Dashboard from '@pages/Dashboard'
+import TodayPage from '@pages/TodayPage'
 import TwinProfile from '@pages/TwinProfile'
 import MemoryTimeline from '@pages/MemoryTimeline'
 import FutureSimulator from '@pages/FutureSimulator'
@@ -77,10 +78,11 @@ function AppInner() {
 
       <Routes>
         {/* Public routes — visible without auth */}
-        <Route path="/"        element={<Navigate to="/dashboard" replace />} />
+        <Route path="/"        element={<Navigate to="/today" replace />} />
 
         {/* Protected routes */}
         <Route path="/" element={<Layout />}>
+          <Route path="today"      element={<TodayPage />} />
           <Route path="dashboard"  element={<Dashboard />} />
           <Route path="twin"       element={<TwinProfile />} />
           <Route path="memories"   element={<MemoryTimeline />} />

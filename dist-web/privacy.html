@@ -129,7 +129,7 @@
     <div class="section-num">04</div>
     <div class="section-title">Data Storage & How It Moves</div>
     <div class="section-body">
-      Your reflection data is stored in your browser (using IndexedDB / sql.js) on your own device. Orivane does not maintain a central database of your personal reflections.
+      Orivane is local-first. Desktop data is stored in a local SQLite database; the web app and optional multi-device sync store reflection data in Cloudflare D1 under your session or sync code.
     </div>
     <div class="section-body">
       However, when you use AI-powered features (Blind Spots, Self Model analysis, Futures, Reflect chat, etc.), the relevant text from your reflections is transmitted to third-party AI API providers to generate your insights. This is necessary for the features to function.
@@ -168,7 +168,7 @@
       <li>Request a copy of any personal data we hold about you (primarily your email address)</li>
     </ul>
     <div class="section-body" style="margin-top:12px;">
-      Because your reflections are stored in your own browser and not on our servers, you have full control over them at all times.
+      Because Orivane is local-first and sync can be disabled, you can clear local app data directly. If you use web or sync, you can also request deletion of server-side data associated with your email or sync identifier.
     </div>
   </div>
 

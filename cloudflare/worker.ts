@@ -47,6 +47,17 @@ function err(msg: string, status = 400) {
   return json({ error: msg }, status)
 }
 
+function requireSession(sid: string): Response | null {
+  return sid ? null : err('session_id required', 401)
+}
+
+function rejectSessionMismatch(body: Record<string, unknown>, sid: string): Response | null {
+  const bodySid = body.session_id
+  return typeof bodySid === 'string' && bodySid && bodySid !== sid
+    ? err('session_id mismatch', 403)
+    : null
+}
+
 // ── PBKDF2 password helpers ───────────────────────────────────────────────────
 
 const PBKDF2_ITERATIONS = 100_000
@@ -215,7 +226,9 @@ export default {
 
       if (method === 'POST') {
         const b = await request.json() as Record<string, unknown>
-        if (!b.session_id || !b.id) return err('session_id and id required')
+        const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+        if (sessionError) return sessionError
+        if (!b.id) return err('id required')
         await env.DB.prepare(`
           INSERT INTO memories
             (id, session_id, content, type, importance, emotion_score, confidence,
@@ -226,8 +239,9 @@ export default {
             emotion_score=excluded.emotion_score, confidence=excluded.confidence,
             tags=excluded.tags, linked_memory_ids=excluded.linked_memory_ids,
             metadata=excluded.metadata, updated_at=excluded.updated_at
+          WHERE memories.session_id=excluded.session_id
         `).bind(
-          b.id, b.session_id, b.content ?? '', b.type ?? 'note',
+          b.id, sid, b.content ?? '', b.type ?? 'note',
           b.importance ?? 0.5, b.emotion_score ?? 0, b.confidence ?? 1.0,
           b.tags ?? '[]', b.source ?? 'manual', b.linked_memory_ids ?? '[]',
           b.metadata ?? '{}', b.created_at ?? Date.now(), b.updated_at ?? Date.now()
@@ -243,6 +257,8 @@ export default {
 
       if (method === 'PATCH' || method === 'PUT') {
         const b = await request.json() as Record<string, unknown>
+        const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+        if (sessionError) return sessionError
         const fields: string[] = []
         const vals:   unknown[] = []
         const allowed = ['content','type','importance','emotion_score','confidence',
@@ -251,31 +267,40 @@ export default {
           if (k in b) { fields.push(`${k}=?`); vals.push(b[k]) }
         }
         if (fields.length === 0) return err('nothing to update')
-        vals.push(id)
+        vals.push(id, sid)
         await env.DB.prepare(
-          `UPDATE memories SET ${fields.join(', ')} WHERE id=?`
+          `UPDATE memories SET ${fields.join(', ')} WHERE id=? AND session_id=?`
         ).bind(...vals).run()
         return json({ ok: true })
       }
 
       if (method === 'DELETE') {
-        await env.DB.prepare('DELETE FROM memories WHERE id=?').bind(id).run()
+        const sessionError = requireSession(sid)
+        if (sessionError) return sessionError
+        await env.DB.prepare('DELETE FROM memories WHERE id=? AND session_id=?').bind(id, sid).run()
         return json({ ok: true })
       }
     }
 
     // POST /api/memories/link  { session_id, from_id, to_id }
     if (path === '/api/memories/link' && method === 'POST') {
-      const b = await request.json() as { from_id: string; to_id: string }
+      const b = await request.json() as Record<string, unknown> & { from_id: string; to_id: string }
+      const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+      if (sessionError) return sessionError
+      if (!b.from_id || !b.to_id) return err('from_id and to_id required')
       const row = await env.DB.prepare(
-        'SELECT linked_memory_ids FROM memories WHERE id=?'
-      ).bind(b.from_id).first<{ linked_memory_ids: string }>()
+        'SELECT linked_memory_ids FROM memories WHERE id=? AND session_id=?'
+      ).bind(b.from_id, sid).first<{ linked_memory_ids: string }>()
       if (!row) return err('memory not found', 404)
+      const target = await env.DB.prepare(
+        'SELECT id FROM memories WHERE id=? AND session_id=?'
+      ).bind(b.to_id, sid).first<{ id: string }>()
+      if (!target) return err('linked memory not found', 404)
       const ids: string[] = JSON.parse(row.linked_memory_ids ?? '[]')
       if (!ids.includes(b.to_id)) ids.push(b.to_id)
       await env.DB.prepare(
-        'UPDATE memories SET linked_memory_ids=? WHERE id=?'
-      ).bind(JSON.stringify(ids), b.from_id).run()
+        'UPDATE memories SET linked_memory_ids=? WHERE id=? AND session_id=?'
+      ).bind(JSON.stringify(ids), b.from_id, sid).run()
       return json({ ok: true })
     }
 
@@ -291,6 +316,9 @@ export default {
       }
       if (method === 'POST') {
         const b = await request.json() as Record<string, unknown>
+        const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+        if (sessionError) return sessionError
+        if (!b.id) return err('id required')
         await env.DB.prepare(`
           INSERT INTO projects
             (id, session_id, name, description, status, phase, excitement_score,
@@ -302,8 +330,9 @@ export default {
             excitement_score=excluded.excitement_score,
             phase_history=excluded.phase_history, tags=excluded.tags,
             updated_at=excluded.updated_at, ended_at=excluded.ended_at
+          WHERE projects.session_id=excluded.session_id
         `).bind(
-          b.id, b.session_id, b.name ?? '', b.description ?? '',
+          b.id, sid, b.name ?? '', b.description ?? '',
           b.status ?? 'active', b.phase ?? 'ideation', b.excitement_score ?? 0.5,
           b.phase_history ?? '[]', b.tags ?? '[]',
           b.started_at ?? Date.now(), b.updated_at ?? Date.now(), b.ended_at ?? null
@@ -317,6 +346,8 @@ export default {
       const id = projId[1]
       if (method === 'PATCH' || method === 'PUT') {
         const b = await request.json() as Record<string, unknown>
+        const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+        if (sessionError) return sessionError
         const fields: string[] = []
         const vals: unknown[]  = []
         const allowed = ['name','description','status','phase','excitement_score',
@@ -325,14 +356,16 @@ export default {
           if (k in b) { fields.push(`${k}=?`); vals.push(b[k]) }
         }
         if (fields.length === 0) return err('nothing to update')
-        vals.push(id)
+        vals.push(id, sid)
         await env.DB.prepare(
-          `UPDATE projects SET ${fields.join(', ')} WHERE id=?`
+          `UPDATE projects SET ${fields.join(', ')} WHERE id=? AND session_id=?`
         ).bind(...vals).run()
         return json({ ok: true })
       }
       if (method === 'DELETE') {
-        await env.DB.prepare('DELETE FROM projects WHERE id=?').bind(id).run()
+        const sessionError = requireSession(sid)
+        if (sessionError) return sessionError
+        await env.DB.prepare('DELETE FROM projects WHERE id=? AND session_id=?').bind(id, sid).run()
         return json({ ok: true })
       }
     }
@@ -349,6 +382,8 @@ export default {
       }
       if (method === 'PUT' || method === 'POST') {
         const b = await request.json() as Record<string, unknown>
+        const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+        if (sessionError) return sessionError
         await env.DB.prepare(`
           INSERT INTO twin_profile
             (id, session_id, personality_traits, behavior_patterns, motivation_drivers,
@@ -364,7 +399,7 @@ export default {
             confidence=excluded.confidence,
             updated_at=excluded.updated_at
         `).bind(
-          b.id ?? b.session_id, b.session_id,
+          b.id ?? sid, sid,
           b.personality_traits ?? '{}', b.behavior_patterns ?? '[]',
           b.motivation_drivers ?? '[]', b.blind_spots ?? '[]',
           b.growth_score ?? 0, b.evidence_count ?? 0,
@@ -386,13 +421,16 @@ export default {
       }
       if (method === 'POST') {
         const b = await request.json() as Record<string, unknown>
+        const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+        if (sessionError) return sessionError
+        if (!b.id) return err('id required')
         await env.DB.prepare(`
           INSERT INTO timeline_entries
             (id, session_id, title, description, period, type, significance,
              tags, evidence_ids, created_at)
           VALUES (?,?,?,?,?,?,?,?,?,?)
         `).bind(
-          b.id, b.session_id, b.title ?? '', b.description ?? '',
+          b.id, sid, b.title ?? '', b.description ?? '',
           b.period ?? '', b.type ?? 'milestone', b.significance ?? 0.5,
           b.tags ?? '[]', b.evidence_ids ?? '[]', b.created_at ?? Date.now()
         ).run()
@@ -417,11 +455,14 @@ export default {
 
     if (path === '/api/graph/nodes' && method === 'POST') {
       const b = await request.json() as Record<string, unknown>
+      const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+      if (sessionError) return sessionError
+      if (!b.id) return err('id required')
       await env.DB.prepare(`
         INSERT INTO kg_nodes (id, session_id, label, type, weight, metadata, created_at)
         VALUES (?,?,?,?,?,?,?)
       `).bind(
-        b.id, b.session_id, b.label ?? '', b.type ?? 'concept',
+        b.id, sid, b.label ?? '', b.type ?? 'concept',
         b.weight ?? 1.0, b.metadata ?? '{}', b.created_at ?? Date.now()
       ).run()
       return json({ ok: true })
@@ -429,11 +470,21 @@ export default {
 
     if (path === '/api/graph/edges' && method === 'POST') {
       const b = await request.json() as Record<string, unknown>
+      const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+      if (sessionError) return sessionError
+      if (!b.id || !b.source_id || !b.target_id) return err('id, source_id and target_id required')
+      const source = await env.DB.prepare(
+        'SELECT id FROM kg_nodes WHERE id=? AND session_id=?'
+      ).bind(b.source_id, sid).first<{ id: string }>()
+      const target = await env.DB.prepare(
+        'SELECT id FROM kg_nodes WHERE id=? AND session_id=?'
+      ).bind(b.target_id, sid).first<{ id: string }>()
+      if (!source || !target) return err('graph node not found', 404)
       await env.DB.prepare(`
         INSERT INTO kg_edges (id, session_id, source_id, target_id, relation, weight)
         VALUES (?,?,?,?,?,?)
       `).bind(
-        b.id, b.session_id, b.source_id, b.target_id,
+        b.id, sid, b.source_id, b.target_id,
         b.relation ?? 'related', b.weight ?? 1.0
       ).run()
       return json({ ok: true })
@@ -441,11 +492,13 @@ export default {
 
     const nodeId = path.match(/^\/api\/graph\/nodes\/([^/]+)$/)
     if (nodeId && method === 'DELETE') {
+      const sessionError = requireSession(sid)
+      if (sessionError) return sessionError
       const id = nodeId[1]
-      await env.DB.prepare('DELETE FROM kg_nodes WHERE id=?').bind(id).run()
+      await env.DB.prepare('DELETE FROM kg_nodes WHERE id=? AND session_id=?').bind(id, sid).run()
       await env.DB.prepare(
-        'DELETE FROM kg_edges WHERE source_id=? OR target_id=?'
-      ).bind(id, id).run()
+        'DELETE FROM kg_edges WHERE session_id=? AND (source_id=? OR target_id=?)'
+      ).bind(sid, id, id).run()
       return json({ ok: true })
     }
 
@@ -462,11 +515,14 @@ export default {
         return json(row ? JSON.parse(row.value) : null)
       }
       if (method === 'PUT' || method === 'POST') {
-        const b = await request.json() as { session_id: string; key: string; value: unknown }
+        const b = await request.json() as Record<string, unknown> & { key: string; value: unknown }
+        const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
+        if (sessionError) return sessionError
+        if (!b.key) return err('key required')
         await env.DB.prepare(`
           INSERT INTO kv_store (session_id, key, value) VALUES (?,?,?)
           ON CONFLICT(session_id, key) DO UPDATE SET value=excluded.value
-        `).bind(b.session_id, b.key, JSON.stringify(b.value)).run()
+        `).bind(sid, b.key, JSON.stringify(b.value)).run()
         return json({ ok: true })
       }
     }

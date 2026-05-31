@@ -23,9 +23,9 @@ interface NvidiaResponse {
 
 export class TwinAgent {
   private nvidiaConfig: NvidiaConfig = {
-    apiKey: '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',
+    apiKey: '',
     model: NVIDIA_DEFAULT_MODEL,
-    enabled: true
+    enabled: false
   }
   private goalAnalyzer = new GoalAnalyzer()
 

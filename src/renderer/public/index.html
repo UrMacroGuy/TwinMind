@@ -667,15 +667,22 @@
     window.location.href = '/app.html';
   }
 
-  function storeEmail(email) {
+  async function storeEmail(email, source) {
     try {
       const list = JSON.parse(localStorage.getItem('orivane_waitlist') || '[]');
       if (!list.includes(email)) localStorage.setItem('orivane_waitlist', JSON.stringify([...list, email]));
     } catch(e) {}
+    try {
+      await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, source: source || 'landing' })
+      });
+    } catch(e) {}
   }
 
   /* Hero gate — blocks navigation if email missing or invalid */
-  function heroSignup() {
+  async function heroSignup() {
     const input   = document.getElementById('hero-email');
     const errEl   = document.getElementById('hero-error');
     const email   = input.value.trim().toLowerCase();
@@ -689,7 +696,7 @@
 
     errEl.style.display = 'none';
     input.classList.remove('input-error');
-    storeEmail(email);
+    await storeEmail(email, 'hero');
     if (typeof gtag !== 'undefined') gtag('event','hero_signup',{event_category:'conversion',event_label:email});
     goToApp();
   }
@@ -701,7 +708,7 @@
   });
 
   /* Waitlist gate — stores email, shows confirmation, then navigates */
-  function submitWaitlist() {
+  async function submitWaitlist() {
     const input = document.getElementById('wl-email');
     const errEl = document.getElementById('wl-error');
     const email = input.value.trim().toLowerCase();
@@ -714,7 +721,7 @@
       return;
     }
 
-    storeEmail(email);
+    await storeEmail(email, 'pro_waitlist');
     if (typeof gtag !== 'undefined') gtag('event','waitlist_signup',{event_category:'conversion',event_label:'pro_waitlist'});
 
     /* Show confirmation briefly, then navigate */

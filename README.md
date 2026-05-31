@@ -174,9 +174,7 @@ Go to [vercel.com](https://vercel.com) → **Add New Project** → select this r
 
 ### 4. Set environment variables
 
-```
-VITE_NVIDIA_KEY=nvapi-your-key-here
-```
+Do not put NVIDIA API keys in `VITE_*` variables. Vite exposes those values in browser bundles. Add AI keys from the app UI instead.
 
 Optional — choose one persistence backend for cross-device sync:
 

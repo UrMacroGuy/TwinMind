@@ -26,6 +26,13 @@ import type { MemoryType } from '../../../../shared/types'
 import { MEMORY_TYPES } from '../../../../shared/constants'
 import { requestNotificationPermission } from '../../lib/notifications'
 
+const IMPORTABLE_MEMORY_TYPES = new Set<string>(MEMORY_TYPES)
+
+function normalizeMemoryType(value: unknown): MemoryType {
+  const type = typeof value === 'string' ? value : 'note'
+  return IMPORTABLE_MEMORY_TYPES.has(type) ? type as MemoryType : 'note'
+}
+
 // ── Count-up hook ─────────────────────────────────────────────────────────────
 function useCountUp(target: number, duration = 650, delay = 0) {
   const [value, setValue] = useState(0)
@@ -451,9 +458,9 @@ function PrivacySection({ s }: any) {
         <SubLabel>Data Practices</SubLabel>
         <div className="space-y-2.5">
           {[
-            { icon: Database, label: 'Local SQLite database',  sub: 'All memories and profiles stored locally on your device — never on external servers.', color: 'text-emerald-400/60' },
-            { icon: Activity, label: 'No telemetry',           sub: 'No usage data, analytics, or behavioral tracking of any kind.', color: 'text-emerald-400/60' },
-            { icon: Shield,   label: 'AI inference',            sub: 'Only inference requests are sent to AI APIs — your raw memories stay on your device and are never stored externally.', color: 'text-amber-400/60' },
+            { icon: Database, label: 'Local-first storage',     sub: 'Desktop data is stored in a local SQLite database. Web and sync modes store data in Cloudflare D1 under your session or sync code.', color: 'text-emerald-400/60' },
+            { icon: Activity, label: 'Limited telemetry',       sub: 'The public web app includes Google Analytics for basic product analytics; the desktop app does not send usage analytics by default.', color: 'text-amber-400/60' },
+            { icon: Shield,   label: 'AI inference',            sub: 'AI features send the relevant prompt context to the configured provider when you enable an API key.', color: 'text-amber-400/60' },
           ].map(({ icon: Icon, label, sub, color }) => (
             <div key={label} className="flex items-start gap-3.5 px-4 py-4 rounded-xl border border-white/[0.05] bg-white/[0.015]">
               <div className="p-1.5 rounded-lg bg-white/[0.04] flex-shrink-0 mt-0.5">
@@ -872,7 +879,7 @@ export default function Settings() {
         try {
           await window.api.memory.create({
             content: String(m.content ?? ''),
-            type: (m.type as 'journal' | 'insight' | 'goal' | 'experience' | 'reflection' | 'note') ?? 'note',
+            type: normalizeMemoryType(m.type),
             importance: typeof m.importance === 'number' ? m.importance : 0.5,
             tags: Array.isArray(m.tags) ? m.tags as string[] : [],
             source: 'import',

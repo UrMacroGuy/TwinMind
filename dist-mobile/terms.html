@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Service — Orivane</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas:     #ffffff;
+      --ink:        #212121;
+      --primary:    #17171c;
+      --hairline:   #d9d9dd;
+      --muted:      #93939f;
+      --coral:      #ff7759;
+      --body-muted: #616161;
+      --soft-stone: #eeece7;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { background:var(--canvas); color:var(--ink); font-family:'Inter',Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+    a { color:var(--coral); text-decoration:underline; text-underline-offset:2px; }
+    a:hover { opacity:.75; }
+
+    .nav { background:var(--primary); height:56px; display:flex; align-items:center; padding:0 32px; }
+    .nav-inner { max-width:860px; margin:0 auto; width:100%; display:flex; align-items:center; justify-content:space-between; }
+    .nav-logo { display:flex; align-items:center; gap:8px; text-decoration:none; }
+    .nav-logo img { width:24px; height:24px; border-radius:5px; object-fit:cover; }
+    .nav-logo-text { font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:500; color:#fff; letter-spacing:-0.2px; }
+    .nav-back { font-size:13px; color:rgba(255,255,255,.5); text-decoration:none; transition:color .15s; }
+    .nav-back:hover { color:#fff; opacity:1; }
+
+    .page { max-width:860px; margin:0 auto; padding:72px 32px 96px; }
+    .page-label { font-family:monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.28px; color:var(--coral); margin-bottom:16px; }
+    .page-title { font-family:'Space Grotesk',sans-serif; font-size:clamp(36px,5vw,56px); font-weight:400; letter-spacing:-1px; line-height:1.05; color:var(--primary); margin-bottom:12px; }
+    .page-meta { font-size:13px; color:var(--muted); margin-bottom:56px; padding-bottom:32px; border-bottom:1px solid var(--hairline); }
+
+    .section { margin-bottom:48px; }
+    .section-num { font-family:monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.2px; color:var(--muted); margin-bottom:8px; }
+    .section-title { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:400; letter-spacing:-0.3px; color:var(--primary); margin-bottom:14px; }
+    .section-body { font-size:15px; line-height:1.7; color:var(--body-muted); }
+    .section-body + .section-body { margin-top:12px; }
+    ul.doc-list { margin-top:12px; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
+    ul.doc-list li { display:flex; gap:10px; font-size:15px; line-height:1.6; color:var(--body-muted); }
+    ul.doc-list li::before { content:"—"; color:var(--coral); flex-shrink:0; }
+    .highlight-box { background:var(--soft-stone); border-radius:8px; padding:20px 24px; margin-top:16px; font-size:14px; line-height:1.65; color:var(--body-muted); }
+    .highlight-box strong { color:var(--primary); font-weight:500; }
+    .warning-box { background:#fff5f3; border:1px solid rgba(255,119,89,.25); border-radius:8px; padding:20px 24px; margin-top:16px; font-size:14px; line-height:1.65; color:var(--body-muted); }
+    .warning-box strong { color:#c0392b; font-weight:500; }
+
+    .divider { height:1px; background:var(--hairline); margin:48px 0; }
+
+    .footer { background:var(--primary); padding:40px 32px; text-align:center; margin-top:96px; }
+    .footer-text { font-size:13px; color:rgba(255,255,255,.4); }
+    .footer-text a { color:rgba(255,255,255,.6); text-decoration:underline; text-underline-offset:2px; }
+    .footer-text a:hover { color:#fff; opacity:1; }
+
+    @media (max-width:640px) {
+      .page { padding:48px 20px 64px; }
+      .nav { padding:0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-logo">
+      <img src="/icon.jpeg" alt="Orivane" />
+      <span class="nav-logo-text">Orivane</span>
+    </a>
+    <a href="/" class="nav-back">← Back to home</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <div class="page-label">Legal</div>
+  <h1 class="page-title">Terms of Service</h1>
+  <div class="page-meta">Last updated: May 28, 2026 &nbsp;·&nbsp; Effective immediately</div>
+
+  <div class="section">
+    <div class="section-num">01</div>
+    <div class="section-title">Acceptance of Terms</div>
+    <div class="section-body">
+      By accessing or using Orivane at <a href="https://orivane.pages.dev">orivane.pages.dev</a>, or by providing your email address to access the service, you confirm that you have read, understood, and agree to be bound by these Terms of Service and our <a href="/privacy.html">Privacy Policy</a>.
+    </div>
+    <div class="section-body">
+      If you do not agree to these Terms, you must not use Orivane. We reserve the right to update these Terms at any time — continued use after changes constitutes acceptance.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">02</div>
+    <div class="section-title">Eligibility</div>
+    <div class="section-body">
+      You must be at least 13 years of age to use Orivane. By using the service, you represent that you meet this requirement. If you are under 18, you should review these Terms with a parent or guardian.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">03</div>
+    <div class="section-title">Description of the Service</div>
+    <div class="section-body">
+      Orivane is a psychological self-intelligence tool that analyzes personal reflections — journal entries, goals, decisions, and other writing — to surface patterns, blind spots, and insights. It is provided for personal, non-commercial, introspective use.
+    </div>
+    <div class="warning-box">
+      <strong>Important:</strong> Orivane is not a mental health service, therapy platform, crisis intervention tool, or medical application. The insights generated are AI-produced patterns drawn from your own writing — they are not clinical assessments, diagnoses, or professional advice of any kind. If you are experiencing a mental health crisis or are in distress, please contact a qualified mental health professional or emergency services immediately.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">04</div>
+    <div class="section-title">Your Content</div>
+    <div class="section-body">
+      You retain full ownership of all reflections, entries, and other content you create in Orivane. By using the AI-powered features, you grant Orivane a limited, non-exclusive, royalty-free licence to process your content solely for the purpose of generating insights and displaying results back to you. This licence does not permit us to share, sell, or repurpose your content for any other use.
+    </div>
+    <div class="section-body">
+      You are responsible for the content you enter. Do not input content that is unlawful, that belongs to someone else without permission, or that could harm others.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">05</div>
+    <div class="section-title">Acceptable Use</div>
+    <div class="section-body">You agree not to:</div>
+    <ul class="doc-list">
+      <li>Attempt to reverse-engineer, decompile, scrape, or otherwise tamper with the service or its underlying systems</li>
+      <li>Use the service for any unlawful purpose or in violation of any applicable laws or regulations</li>
+      <li>Use automated tools, bots, or scripts to access or interact with the service</li>
+      <li>Attempt to gain unauthorised access to any part of the service or its infrastructure</li>
+      <li>Submit content that is threatening, harassing, defamatory, obscene, or otherwise harmful</li>
+      <li>Impersonate any person or entity, or misrepresent your affiliation with any person or entity</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-num">06</div>
+    <div class="section-title">Intellectual Property</div>
+    <div class="section-body">
+      All aspects of the Orivane service — including the design, code, branding, product name, feature names, and AI analysis system — are the intellectual property of Orivane and are protected by applicable laws. Nothing in these Terms grants you any rights to Orivane's intellectual property other than the limited right to use the service as described herein.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">07</div>
+    <div class="section-title">Early Access & Pro Features</div>
+    <div class="section-body">
+      Orivane is currently in early access. Features may change, be added, or be removed without notice. Joining the Pro waitlist does not guarantee access to any specific feature or pricing.
+    </div>
+    <div class="section-body">
+      When Pro features launch, separate pricing terms will be provided at that time. No payment is required to use the current version of Orivane.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">08</div>
+    <div class="section-title">Disclaimers</div>
+    <div class="section-body">
+      Orivane is provided <strong style="color:var(--primary);font-weight:500;">"as is"</strong> and <strong style="color:var(--primary);font-weight:500;">"as available"</strong> without warranties of any kind, express or implied. We do not warrant that:
+    </div>
+    <ul class="doc-list">
+      <li>The service will be uninterrupted, error-free, or available at all times</li>
+      <li>The insights or analyses generated are accurate, complete, or suitable for any particular purpose</li>
+      <li>The service will meet your expectations or requirements</li>
+    </ul>
+    <div class="section-body" style="margin-top:12px;">
+      Use of Orivane is entirely at your own discretion and risk.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">09</div>
+    <div class="section-title">Limitation of Liability</div>
+    <div class="section-body">
+      To the maximum extent permitted by applicable law, Orivane and its creators shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of data, loss of profits, or emotional distress, arising out of or in connection with your use of the service — even if advised of the possibility of such damages.
+    </div>
+    <div class="section-body">
+      Our total liability for any claim arising from your use of Orivane shall not exceed the amount you paid to use the service in the 12 months preceding the claim (which, for free-tier users, is zero).
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">10</div>
+    <div class="section-title">Termination</div>
+    <div class="section-body">
+      We reserve the right to suspend or terminate your access to Orivane at any time, for any reason, including but not limited to violation of these Terms. You may stop using the service at any time. Upon termination, your locally stored data remains on your device and is not deleted by us.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">11</div>
+    <div class="section-title">Governing Law & Disputes</div>
+    <div class="section-body">
+      These Terms are governed by and construed in accordance with the laws of India, without regard to its conflict of law principles. Any disputes arising from these Terms or your use of Orivane shall be subject to the exclusive jurisdiction of the courts of India.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">12</div>
+    <div class="section-title">Changes to These Terms</div>
+    <div class="section-body">
+      We may update these Terms from time to time, particularly as the product evolves and Pro features launch. We will update the "Last updated" date at the top of this page. For material changes, we will make reasonable efforts to notify users who have provided their email address. Your continued use of Orivane after any changes constitutes acceptance.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-num">13</div>
+    <div class="section-title">Contact</div>
+    <div class="section-body">
+      For any questions about these Terms, reach out at <a href="mailto:pratyushdave80@gmail.com">pratyushdave80@gmail.com</a>. We read every message.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div style="font-size:14px;color:var(--muted);line-height:1.7;">
+    Also see our <a href="/privacy.html">Privacy Policy</a> for how we handle your data.
+  </div>
+
+</div>
+
+<footer class="footer">
+  <div class="footer-text">
+    © 2026 Orivane. All rights reserved. &nbsp;·&nbsp;
+    <a href="/privacy.html">Privacy Policy</a> &nbsp;·&nbsp;
+    <a href="/terms.html">Terms of Service</a> &nbsp;·&nbsp;
+    <a href="/">Home</a>
+  </div>
+</footer>
+
+</body>
+</html>

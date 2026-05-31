@@ -98,10 +98,12 @@ export class AuthService {
       // Refresh username in case it changed
       this.session.username = data.username ?? this.session.username
       this.persist()
-      return { ok: true, session: this.session }
+      const session = this.session
+      return session ? { ok: true, session } : { ok: false }
     } catch {
       // Network error — trust the stored session rather than force logout
-      return { ok: true, session: this.session }
+      const session = this.session
+      return session ? { ok: true, session } : { ok: false }
     }
   }
 

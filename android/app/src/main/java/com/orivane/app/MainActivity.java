@@ -1,4 +1,4 @@
-package com.twinmind.app;
+package com.orivane.app;
 
 import com.getcapacitor.BridgeActivity;
 
