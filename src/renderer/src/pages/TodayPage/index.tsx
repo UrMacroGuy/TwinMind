@@ -69,6 +69,7 @@ export default function TodayPage() {
   // null = first load (simple fade), then 'forward' or 'backward' after navigation
   const [direction, setDirection] = useState<'forward' | 'backward' | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768)
 
   const { memories, loadMemories, addMemory } = useMemoryStore()
   const { profile, insights, loadProfile, loadInsights, recompute } = useTwinStore()
@@ -80,6 +81,12 @@ export default function TodayPage() {
   const dayMemories = memories.filter(
     (m) => m.createdAt >= dayStart && m.createdAt <= dayEnd
   )
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   useEffect(() => {
     async function init() {
@@ -501,6 +508,244 @@ export default function TodayPage() {
       )}
     </div>
   )
+
+  // ── Mobile Layout ─────────────────────────────────────────────────────────
+
+  if (isMobile) {
+    return (
+      <div
+        className="absolute inset-0 overflow-y-auto scrollbar-none"
+        style={{ backgroundColor: 'var(--bg-base)' }}
+      >
+        {/* Sticky date navigation header */}
+        <div
+          className="sticky top-0 z-10 flex items-center justify-between px-4 py-3"
+          style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', backgroundColor: 'var(--bg-base)' }}
+        >
+          <motion.button
+            onClick={goToPrev}
+            whileTap={{ scale: 0.88 }}
+            className="w-9 h-9 flex items-center justify-center rounded-full"
+            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
+          >
+            <ChevronLeft size={16} style={{ color: 'rgba(255,255,255,0.45)' }} />
+          </motion.button>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={format(currentDate, 'yyyy-MM-dd')}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+              className="text-center"
+            >
+              <p style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 500, color: 'rgba(255,255,255,0.85)', letterSpacing: '-0.01em' }}>
+                {formatDateLabel(currentDate)}
+              </p>
+              <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.25)', marginTop: 1 }}>
+                {format(currentDate, 'yyyy')}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+
+          <motion.button
+            onClick={goToNext}
+            disabled={isCurrentToday}
+            whileTap={isCurrentToday ? {} : { scale: 0.88 }}
+            className="w-9 h-9 flex items-center justify-center rounded-full"
+            style={{
+              background: isCurrentToday ? 'transparent' : 'rgba(255,255,255,0.05)',
+              border: `1px solid ${isCurrentToday ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.08)'}`,
+            }}
+          >
+            <ChevronRight size={16} style={{ color: isCurrentToday ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.45)' }} />
+          </motion.button>
+        </div>
+
+        {/* Scrollable content */}
+        <div style={{ padding: '16px 16px 32px' }}>
+
+          {/* Write surface — today only */}
+          <AnimatePresence>
+            {isCurrentToday && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22 }}
+                style={{ marginBottom: 20 }}
+              >
+                <div
+                  className="rounded-2xl"
+                  style={{
+                    background: 'var(--paper-warm)',
+                    padding: '16px 16px 12px',
+                    boxShadow: '0 2px 16px rgba(0,0,0,0.40), 0 0 0 1px rgba(0,0,0,0.14)',
+                  }}
+                >
+                  <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--ink-light)', marginBottom: 10 }}>
+                    New entry
+                  </p>
+                  <WritingSurface
+                    placeholder="What is on your mind today?"
+                    onSubmit={handleNewEntry}
+                    isSubmitting={isSubmitting}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Day entries */}
+          {dayMemories.length > 0 ? (
+            <div style={{ marginBottom: 24 }}>
+              <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.20em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.20)', marginBottom: 12 }}>
+                {dayMemories.length} {dayMemories.length === 1 ? 'entry' : 'entries'}
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {dayMemories.map((m, i) => (
+                  <motion.div
+                    key={m.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04, duration: 0.24 }}
+                    className="rounded-2xl"
+                    style={{
+                      background: 'var(--paper-warm)',
+                      padding: '14px 16px',
+                      boxShadow: '0 2px 12px rgba(0,0,0,0.32), 0 0 0 1px rgba(0,0,0,0.10)',
+                    }}
+                  >
+                    <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-faint)', marginBottom: 8 }}>
+                      {format(new Date(m.createdAt), 'h:mm a')}
+                      {m.type !== 'journal' && ` · ${m.type}`}
+                    </p>
+                    <p style={{ fontFamily: 'var(--font-serif)', fontSize: 14, lineHeight: 1.78, color: 'var(--ink-dark)' }}>
+                      {m.content.length > 400 ? `${m.content.slice(0, 400)}…` : m.content}
+                    </p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: 13.5, fontStyle: 'italic', color: 'rgba(255,255,255,0.20)', lineHeight: 1.75, marginBottom: 20 }}>
+              {isCurrentToday ? 'This page awaits your first words.' : 'No entries recorded this day.'}
+            </p>
+          )}
+
+          {/* Awareness section */}
+          {hasAwareness && (
+            <div>
+              <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', marginBottom: 16 }} />
+              <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.20)', marginBottom: 14 }}>
+                Awareness
+              </p>
+
+              {hasInsights && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+                  {(insights as Array<{ id: string; title: string; body: string; type: string }>).slice(0, 2).map((insight, i) => (
+                    <motion.div
+                      key={insight.id ?? i}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.06 + i * 0.05 }}
+                      className="rounded-2xl"
+                      style={{ background: 'rgba(139,105,20,0.10)', border: '1px solid rgba(139,105,20,0.16)', padding: '14px 16px' }}
+                    >
+                      {insight.title && (
+                        <p style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 500, fontStyle: 'italic', color: 'rgba(255,255,255,0.62)', marginBottom: 6 }}>
+                          {insight.title}
+                        </p>
+                      )}
+                      <p style={{ fontFamily: 'var(--font-serif)', fontSize: 13.5, lineHeight: 1.78, color: 'rgba(255,255,255,0.50)' }}>
+                        {insight.body.length > 280 ? `${insight.body.slice(0, 280)}…` : insight.body}
+                      </p>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+
+              {hasPatterns && (
+                <div style={{ marginBottom: 16 }}>
+                  <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.16)', marginBottom: 10 }}>
+                    Patterns emerging
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {patterns.slice(0, 3).map((pattern, i) => {
+                      const desc = safeStr(pattern)
+                      if (!desc) return null
+                      return (
+                        <motion.div
+                          key={i}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ delay: 0.10 + i * 0.04 }}
+                          style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}
+                        >
+                          <span style={{ color: 'var(--ink-gold)', fontSize: 10, lineHeight: '20px', flexShrink: 0 }}>◆</span>
+                          <p style={{ fontFamily: 'var(--font-serif)', fontSize: 13, lineHeight: 1.72, color: 'rgba(255,255,255,0.42)' }}>
+                            {desc.length > 200 ? `${desc.slice(0, 200)}…` : desc}
+                          </p>
+                        </motion.div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {hasDrivers && (
+                <div style={{ marginBottom: 8 }}>
+                  <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.16)', marginBottom: 10 }}>
+                    Core drivers
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {(drivers as Array<{ id: string; label: string; strength: number }>).slice(0, 3).map((driver, i) => {
+                      if (!driver.label) return null
+                      return (
+                        <motion.div key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.14 + i * 0.04 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                            <span style={{ fontFamily: 'var(--font-serif)', fontSize: 13, color: 'rgba(255,255,255,0.52)' }}>{driver.label}</span>
+                            <span style={{ fontFamily: 'var(--font-serif)', fontSize: 10, color: 'rgba(255,255,255,0.22)' }}>{Math.round(driver.strength * 100)}%</span>
+                          </div>
+                          <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                            <motion.div
+                              style={{ height: '100%', background: 'var(--ink-gold)', transformOrigin: 'left' }}
+                              initial={{ scaleX: 0 }}
+                              animate={{ scaleX: driver.strength }}
+                              transition={{ duration: 0.8, delay: 0.3 + i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+                            />
+                          </div>
+                        </motion.div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Empty awareness state */}
+          {!hasAwareness && memories.length > 0 && (
+            <div>
+              <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', marginBottom: 16 }} />
+              <p style={{ fontFamily: 'var(--font-serif)', fontSize: 13, fontStyle: 'italic', color: 'rgba(255,255,255,0.18)', lineHeight: 1.75 }}>
+                Patterns, insights, and themes will appear here as your journal grows.
+              </p>
+            </div>
+          )}
+
+          {/* Footer count */}
+          {memories.length > 0 && (
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: 9, letterSpacing: '0.06em', color: 'rgba(255,255,255,0.12)', marginTop: 24 }}>
+              {memories.length} {memories.length === 1 ? 'entry' : 'entries'} in this journal
+              {profile && profile.confidence > 0 && ` · ${Math.round(profile.confidence * 100)}% clarity`}
+            </p>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   // ── Render ────────────────────────────────────────────────────────────────
 
