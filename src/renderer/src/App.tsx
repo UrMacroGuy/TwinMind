@@ -1,14 +1,13 @@
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import Layout from '@components/layout/Layout'
-import Landing from '@pages/Landing'
 // import Pricing from '@pages/Pricing'  // hidden — payment disabled
 import Dashboard from '@pages/Dashboard'
 import TodayPage from '@pages/TodayPage'
 import TwinProfile from '@pages/TwinProfile'
 import MemoryTimeline from '@pages/MemoryTimeline'
 import FutureSimulator from '@pages/FutureSimulator'
-import TwinChat from '@pages/TwinChat'
+// import TwinChat from '@pages/TwinChat'  // disabled — Reflect hidden
 import TwinTalk from '@pages/TwinTalk'
 import Projects from '@pages/Projects'
 import BlindSpots from '@pages/BlindSpots'
@@ -87,7 +86,7 @@ function AppInner() {
           <Route path="twin"       element={<TwinProfile />} />
           <Route path="memories"   element={<MemoryTimeline />} />
           <Route path="future"     element={<FutureSimulator />} />
-          <Route path="chat"       element={<TwinChat />} />
+          {/* <Route path="chat" element={<TwinChat />} /> */}{/* disabled — Reflect hidden */}
           <Route path="projects"   element={<Projects />} />
           <Route path="blindspots" element={<BlindSpots />} />
           <Route path="graph"      element={<KnowledgeGraphPage />} />
