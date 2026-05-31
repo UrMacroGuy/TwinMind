@@ -27,10 +27,41 @@ export interface Env {
 // ── CORS ──────────────────────────────────────────────────────────────────────
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin':  '*',
+  'Access-Control-Allow-Origin':  'https://orivane.pages.dev',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-Session-Id, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Session-Id, X-Auth-Token, X-Admin-Secret, Authorization',
+  'Vary':                         'Origin',
 }
+
+// ── Security headers added to every API response ──────────────────────────────
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options':    'nosniff',
+  'X-Frame-Options':           'DENY',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Content-Security-Policy':   "default-src 'none'",
+  'Referrer-Policy':           'no-referrer',
+  // Never cache API responses at the edge — prevents stale data and stops
+  // scanner traffic from being amplified by Cloudflare's cache
+  'Cache-Control':             'no-store',
+}
+
+// ── Bot / scanner blocking ─────────────────────────────────────────────────────
+// Matches known hostile crawlers (19scan variants, vuln scanners, directory bruteforcers)
+
+const BLOCKED_UA = [
+  /19scan/i, /masscan/i, /zgrab/i, /nmap/i, /nikto/i, /sqlmap/i,
+  /nuclei/i, /dirbuster/i, /gobuster/i, /wfuzz/i, /hydra/i,
+]
+
+function isBotRequest(req: Request): boolean {
+  const ua = req.headers.get('User-Agent') ?? ''
+  return BLOCKED_UA.some(p => p.test(ua))
+}
+
+// ── Request body size guard (256 KB) ──────────────────────────────────────────
+
+const MAX_BODY_BYTES = 256 * 1024
 
 function cors() {
   return new Response(null, { status: 204, headers: CORS_HEADERS })
@@ -39,7 +70,7 @@ function cors() {
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS, ...SECURITY_HEADERS },
   })
 }
 
@@ -74,7 +105,12 @@ async function hashPassword(password: string, salt: string): Promise<string> {
 
 async function verifyPassword(password: string, salt: string, storedHash: string): Promise<boolean> {
   const hash = await hashPassword(password, salt)
-  return hash === storedHash
+  if (hash.length !== storedHash.length) return false
+  let diff = 0
+  for (let i = 0; i < hash.length; i++) {
+    diff |= hash.charCodeAt(i) ^ storedHash.charCodeAt(i)
+  }
+  return diff === 0
 }
 
 function randomToken(): string {
@@ -186,13 +222,14 @@ async function resolveUserId(req: Request, url: URL, env: Env): Promise<string> 
     const token = auth.slice(7)
 
     if (env.CLERK_PUBLISHABLE_KEY) {
-      // Full JWT verification — use in production with multiple users
+      // Full RS256 verification — required when serving multiple users
       const userId = await verifyClerkJwt(token, env.CLERK_PUBLISHABLE_KEY)
       if (userId) return userId
-      // Reject unverified JWTs when verification is configured
+      // JWT present but invalid — reject immediately, do not fall through
       return ''
     } else {
-      // No verification key set — decode only (fine for local solo testing)
+      // No verification key configured — decode payload only.
+      // Safe for local solo testing; set CLERK_PUBLISHABLE_KEY before going multi-user.
       const payload = decodeJwtPayload(token)
       if (typeof payload?.sub === 'string' && payload.sub) return payload.sub
     }
@@ -208,9 +245,19 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') return cors()
 
+    // Block known scanner / malicious user agents immediately — no DB hit
+    if (isBotRequest(request)) {
+      return new Response(null, { status: 444 })
+    }
+
     const url    = new URL(request.url)
     const path   = url.pathname.replace(/\/$/, '')
     const method = request.method
+
+    // Reject oversized request bodies before parsing JSON
+    const contentLength = parseInt(request.headers.get('Content-Length') ?? '0', 10)
+    if (contentLength > MAX_BODY_BYTES) return err('payload too large', 413)
+
     const sid    = await resolveUserId(request, url, env)
 
     // ── Memories ─────────────────────────────────────────────────────────────
@@ -429,6 +476,12 @@ export default {
             (id, session_id, title, description, period, type, significance,
              tags, evidence_ids, created_at)
           VALUES (?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET
+            title=excluded.title, description=excluded.description,
+            period=excluded.period, type=excluded.type,
+            significance=excluded.significance, tags=excluded.tags,
+            evidence_ids=excluded.evidence_ids
+          WHERE timeline_entries.session_id=excluded.session_id
         `).bind(
           b.id, sid, b.title ?? '', b.description ?? '',
           b.period ?? '', b.type ?? 'milestone', b.significance ?? 0.5,
@@ -461,6 +514,10 @@ export default {
       await env.DB.prepare(`
         INSERT INTO kg_nodes (id, session_id, label, type, weight, metadata, created_at)
         VALUES (?,?,?,?,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET
+          label=excluded.label, type=excluded.type, weight=excluded.weight,
+          metadata=excluded.metadata
+        WHERE kg_nodes.session_id=excluded.session_id
       `).bind(
         b.id, sid, b.label ?? '', b.type ?? 'concept',
         b.weight ?? 1.0, b.metadata ?? '{}', b.created_at ?? Date.now()
@@ -473,16 +530,13 @@ export default {
       const sessionError = requireSession(sid) ?? rejectSessionMismatch(b, sid)
       if (sessionError) return sessionError
       if (!b.id || !b.source_id || !b.target_id) return err('id, source_id and target_id required')
-      const source = await env.DB.prepare(
-        'SELECT id FROM kg_nodes WHERE id=? AND session_id=?'
-      ).bind(b.source_id, sid).first<{ id: string }>()
-      const target = await env.DB.prepare(
-        'SELECT id FROM kg_nodes WHERE id=? AND session_id=?'
-      ).bind(b.target_id, sid).first<{ id: string }>()
-      if (!source || !target) return err('graph node not found', 404)
       await env.DB.prepare(`
         INSERT INTO kg_edges (id, session_id, source_id, target_id, relation, weight)
         VALUES (?,?,?,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET
+          source_id=excluded.source_id, target_id=excluded.target_id,
+          relation=excluded.relation, weight=excluded.weight
+        WHERE kg_edges.session_id=excluded.session_id
       `).bind(
         b.id, sid, b.source_id, b.target_id,
         b.relation ?? 'related', b.weight ?? 1.0
