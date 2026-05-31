@@ -117,7 +117,6 @@ export function registerProjectHandlers(
         totalProjects: projects.length,
         abandonedCount: abandoned.length,
         completedCount: completed.length,
-        averagePhaseAtAbandon: mostCommonAbandonPhase,
         mostCommonAbandonPhase,
         patterns: []
       }
@@ -175,7 +174,9 @@ export function registerProjectHandlers(
       db.prepare('INSERT INTO kg_nodes (id, label, type, weight, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .run(id, input.label, input.type, input.weight ?? 1.0, JSON.stringify(input.metadata ?? {}), now)
       persistNow()
-      return rowToNode(db.prepare('SELECT * FROM kg_nodes WHERE id = ?').get(id)!)
+      const node = db.prepare('SELECT * FROM kg_nodes WHERE id = ?').get(id)
+      if (!node) throw new Error('node missing after insert')
+      return rowToNode(node)
     } catch (err) {
       console.error('[GRAPH_ADD_NODE] IPC handler error:', err)
       throw err
@@ -188,7 +189,9 @@ export function registerProjectHandlers(
       db.prepare('INSERT INTO kg_edges (id, source_id, target_id, relation, weight) VALUES (?, ?, ?, ?, ?)')
         .run(id, input.sourceId, input.targetId, input.relation, input.weight ?? 1.0)
       persistNow()
-      return rowToEdge(db.prepare('SELECT * FROM kg_edges WHERE id = ?').get(id)!)
+      const edge = db.prepare('SELECT * FROM kg_edges WHERE id = ?').get(id)
+      if (!edge) throw new Error('edge missing after insert')
+      return rowToEdge(edge)
     } catch (err) {
       console.error('[GRAPH_ADD_EDGE] IPC handler error:', err)
       throw err
