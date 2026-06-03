@@ -45,6 +45,11 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden relative" style={{ backgroundColor: 'var(--bg-base)' }}>
+      {/* Ambient light leaks — fixed amber orbs, purely decorative */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div style={{ position: 'absolute', top: '-20%', left: '-10%', width: '45%', height: '45%', background: 'radial-gradient(circle, rgba(255,184,0,0.04) 0%, transparent 70%)', filter: 'blur(60px)', borderRadius: '50%' }} />
+        <div style={{ position: 'absolute', bottom: '5%', right: '-8%', width: '35%', height: '40%', background: 'radial-gradient(circle, rgba(255,184,0,0.025) 0%, transparent 70%)', filter: 'blur(80px)', borderRadius: '50%' }} />
+      </div>
       {/* Sidebar — desktop only */}
       <div className="hidden md:flex">
         <Sidebar />

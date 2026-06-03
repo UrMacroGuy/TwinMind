@@ -1,5 +1,6 @@
-/* ─── Import Inter font (must be first) ─────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+/* ─── Design system fonts ────────────────────────────────────────────────── */
+/* Geist (headlines) · Inter (body) · JetBrains Mono (labels/caps)          */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -15,40 +16,43 @@
 
   :root {
     /* Layout */
-    --sidebar-width: 220px;
-    --sidebar-collapsed: 60px;
-    --topbar-height: 48px;
+    --sidebar-width:     280px;
+    --sidebar-collapsed: 64px;
+    --topbar-height:     52px;
 
     /* Scrollbar */
     --scrollbar-track: transparent;
-    --scrollbar-thumb: rgba(255,255,255,0.06);
-    --scrollbar-thumb-hover: rgba(255,255,255,0.12);
+    --scrollbar-thumb: rgba(255,255,255,0.07);
+    --scrollbar-thumb-hover: rgba(255,255,255,0.14);
 
-    /* ── Apple-grade design tokens ── */
+    /* ── Ultra-Dark Intelligence design tokens ── */
     /* --bg-base is overridden at runtime by the theme switcher in App.tsx */
-    --bg-base:          #080808;   /* default = "dark" theme */
-    --bg-surface:       #000000;
-    --bg-card:          rgba(255,255,255,0.04);
-    --bg-card-hover:    rgba(255,255,255,0.06);
-    --border-hairline:  rgba(255,255,255,0.07);
-    --border-subtle:    rgba(255,255,255,0.08);
-    --text-primary:     rgba(255,255,255,0.90);
-    --text-secondary:   rgba(255,255,255,0.55);
-    --text-muted:       rgba(255,255,255,0.28);
-    --text-dim:         rgba(255,255,255,0.18);
-    --accent:           #0071e3;
-    --accent-hover:     #0077ed;
-    --accent-subtle:    rgba(0,113,227,0.12);
-    --accent-border:    rgba(0,113,227,0.28);
+    --bg-base:          #050505;   /* default = "dark" theme  */
+    --bg-surface:       #0D0D0D;   /* level 1 — sidebar, cards */
+    --bg-elevated:      #1A1A1A;   /* level 2 — floating menus */
+    --bg-card:          #0D0D0D;
+    --bg-card-hover:    #111111;
+    --border-hairline:  rgba(255,255,255,0.05);
+    --border-subtle:    rgba(255,255,255,0.07);
+    --text-primary:     #e5e2e1;
+    --text-secondary:   #d5c4ab;   /* on-surface-variant */
+    --text-muted:       rgba(229,226,225,0.45);
+    --text-dim:         rgba(229,226,225,0.22);
+
+    /* Amber — primary brand accent (#FFB800) */
+    --amber:            #FFB800;
+    --amber-dim:        rgba(255,184,0,0.12);
+    --amber-border:     rgba(255,184,0,0.22);
+    --amber-glow:       0 0 20px rgba(255,184,0,0.08);
 
     /* Separator */
-    --separator:        rgba(255,255,255,0.08);
+    --separator:        rgba(255,255,255,0.06);
 
     /* Shadow system */
-    --shadow-card:      0 1px 2px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.04);
-    --shadow-hover:     0 4px 20px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.06);
-    --shadow-deep:      0 8px 40px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.05);
-    --shadow-float:     0 20px 60px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.06);
+    --shadow-card:      0 1px 2px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.04);
+    --shadow-hover:     0 4px 24px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.06);
+    --shadow-deep:      0 8px 40px rgba(0,0,0,1), 0 0 0 1px rgba(255,255,255,0.05);
+    --shadow-float:     0 20px 60px rgba(0,0,0,1), 0 0 0 1px rgba(255,255,255,0.06);
     --inset-top:        inset 0 1px 0 rgba(255,255,255,0.05);
     --inset-top-sm:     inset 0 1px 0 rgba(255,255,255,0.03);
   }
@@ -62,10 +66,10 @@
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     background-color: var(--bg-base);
     color: var(--text-primary);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -73,9 +77,7 @@
     font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "ss01" 1, "tnum" 0;
     letter-spacing: -0.011em;
     text-rendering: optimizeLegibility;
-    /* Prevent text size adjustment on rotation */
     -webkit-text-size-adjust: 100%;
-    /* Smooth momentum scrolling inside scrollable containers on mobile */
     -webkit-overflow-scrolling: touch;
   }
 
@@ -196,11 +198,42 @@
 /* ─── Components ─────────────────────────────────────────────────────────── */
 @layer components {
 
-  /* Card — clean dark surface */
+  /* Glass card — ultra-dark surface with diagonal light catch */
   .glass-card {
     background: var(--bg-card);
-    border: 1px solid var(--border-hairline);
+    border: 1px solid rgba(255,255,255,0.05);
     box-shadow: var(--shadow-card);
+    position: relative;
+    overflow: hidden;
+  }
+  .glass-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Amber glow — active state outer glow */
+  .amber-glow {
+    box-shadow: 0 0 20px rgba(255,184,0,0.06);
+  }
+
+  /* Label caps — JetBrains Mono uppercase metadata style */
+  .label-caps {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+  }
+
+  /* Geist heading */
+  .heading-geist {
+    font-family: 'Geist', 'Inter', sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.025em;
   }
 
   /* Panel section divider */

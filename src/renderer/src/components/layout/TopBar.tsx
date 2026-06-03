@@ -86,11 +86,14 @@ export default function TopBar() {
 
   return (
     <>
-      <header className="relative h-[48px] flex items-center justify-between px-4 md:px-5 flex-shrink-0 drag-region overflow-hidden" style={{ backgroundColor: 'var(--bg-base)' }}>
+      <header
+        className="relative h-[52px] flex items-center justify-between px-4 md:px-5 flex-shrink-0 drag-region overflow-hidden"
+        style={{ backgroundColor: 'rgba(5,5,5,0.95)', backdropFilter: 'blur(20px)' }}
+      >
         {/* Bottom hairline */}
-        <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'rgba(255,255,255,0.07)' }} />
+        <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'rgba(255,255,255,0.05)' }} />
 
-        {/* Page title */}
+        {/* Page title — JetBrains Mono caps */}
         <AnimatePresence mode="wait">
           <motion.h1
             key={location.pathname}
@@ -98,8 +101,15 @@ export default function TopBar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="relative text-[13px] font-semibold text-white/80"
-            style={{ letterSpacing: '-0.02em' }}
+            className="relative"
+            style={{
+              fontFamily:    'JetBrains Mono, monospace',
+              fontSize:      '11px',
+              fontWeight:    500,
+              letterSpacing: '0.10em',
+              textTransform: 'uppercase',
+              color:         'rgba(229,226,225,0.55)',
+            }}
           >
             {title}
           </motion.h1>
@@ -114,14 +124,16 @@ export default function TopBar() {
                 animate={{ opacity: 1, scale: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.88, x: 6 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.06] bg-white/[0.03]"
+                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full"
+                style={{ border: '1px solid rgba(255,184,0,0.18)', background: 'rgba(255,184,0,0.06)' }}
               >
                 <motion.span
-                  className="w-1.5 h-1.5 rounded-full bg-white/70 flex-shrink-0"
+                  className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                  style={{ background: '#FFB800' }}
                   animate={{ opacity: [1, 0.3, 1] }}
                   transition={{ duration: 1.2, repeat: Infinity }}
                 />
-                <span className="text-[10px] text-white/32 tabular-nums">
+                <span className="tabular-nums" style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '9px', letterSpacing: '0.06em', color: 'rgba(255,184,0,0.60)' }}>
                   {indexerStatus!.running
                     ? 'Indexing…'
                     : `${indexerStatus!.queued} queued`}
@@ -161,8 +173,16 @@ export default function TopBar() {
             onClick={() => setAddOpen(true)}
             whileHover={{ scale: 1.02, y: -0.5 }}
             whileTap={{ scale: 0.96 }}
-            className="relative flex items-center gap-1.5 px-3 py-[7px] rounded-[8px] text-[12px] font-medium text-white transition-all duration-150"
-            style={{ background: '#D97706' }}
+            className="relative flex items-center gap-1.5 px-3 py-[7px] rounded-[6px] text-white transition-all duration-150"
+            style={{
+              background:  '#FFB800',
+              fontFamily:  'JetBrains Mono, monospace',
+              fontSize:    '10px',
+              fontWeight:  500,
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color:       '#1a0f00',
+            }}
           >
             <Plus size={11} />
             <span className="hidden sm:inline">Add Reflection</span>

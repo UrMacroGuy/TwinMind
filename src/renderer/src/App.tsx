@@ -26,10 +26,11 @@ import { useSettingsStore } from '@store/settingsStore'
 import { useSyncStore } from '@store/syncStore'
 
 // Maps themeMode → --bg-base CSS variable value
+// Ultra-Dark Intelligence design system: default base is #050505
 const THEME_COLORS: Record<string, string> = {
-  light:  '#f5f5f5',
-  dark:   '#080808',
-  darker: '#050505',
+  light:  '#f0efed',
+  dark:   '#050505',
+  darker: '#030303',
   oled:   '#000000',
 }
 

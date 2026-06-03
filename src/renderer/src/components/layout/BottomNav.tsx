@@ -186,7 +186,7 @@ function NavTab({ path, icon: Icon, label }: { path: string; icon: typeof Settin
             animate={{ opacity: 1, scale: 1 }}
             exit={{   opacity: 0, scale: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#D97706]"
+            className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#FFB800]"
           />
         )}
       </AnimatePresence>
@@ -210,8 +210,8 @@ export default function BottomNav() {
         className="
           md:hidden fixed bottom-0 left-0 right-0 z-50
           flex items-stretch
-          border-t border-white/[0.08]
-          backdrop-blur-xl
+          border-t border-white/[0.05]
+          backdrop-blur-2xl
         "
         style={{ paddingBottom: 'env(safe-area-inset-bottom)', backgroundColor: 'var(--bg-base)' }}
       >
@@ -225,7 +225,7 @@ export default function BottomNav() {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.90 }}
             className="w-12 h-12 rounded-full flex items-center justify-center shadow-lg shadow-black/40"
-            style={{ background: '#D97706' }}
+            style={{ background: '#FFB800' }}
           >
             <Plus size={22} className="text-white" />
           </motion.button>
@@ -254,7 +254,7 @@ export default function BottomNav() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{   opacity: 0, scale: 0 }}
                 transition={{ duration: 0.2 }}
-                className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#D97706]"
+                className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#FFB800]"
               />
             )}
           </AnimatePresence>
