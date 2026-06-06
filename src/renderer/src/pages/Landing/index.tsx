@@ -61,13 +61,15 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
 }
 
 // ─── Nav ─────────────────────────────────────────────────────────────────────
-function Nav({ onCTA }: { onCTA: () => void }) {
+function Nav({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.RefObject<HTMLDivElement> }) {
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40)
-    window.addEventListener('scroll', onScroll)
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    const el = containerRef.current
+    if (!el) return
+    const onScroll = () => setScrolled(el.scrollTop > 40)
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [containerRef])
 
   return (
     <motion.nav
@@ -415,7 +417,7 @@ function HowItWorksSection() {
                 <div className="flex items-start gap-8">
                   {/* Step number bubble */}
                   <div
-                    className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 font-normal text-[18px] relative z-10 flex-shrink-0"
+                    className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 font-normal text-[18px] relative z-10"
                     style={{
                       background: colors.canvas,
                       color: colors.deepGreen,
@@ -589,11 +591,11 @@ function ProWaitlistSection() {
   const [error,     setError]     = useState('')
 
   // If this device already joined, skip the form immediately
-  useState(() => {
+  useEffect(() => {
     try {
       if (localStorage.getItem('orivane_waitlist_joined') === '1') setSubmitted(true)
     } catch { /* ignore */ }
-  })
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -724,9 +726,14 @@ function ProWaitlistSection() {
           )}
 
           {!submitted && (
-            <p className="mt-4 text-[11px]" style={{ color: colors.muted }}>
-              No credit card · No commitment · Just an email
-            </p>
+            <div className="mt-4 flex flex-col items-center gap-1">
+              <p className="text-[11px]" style={{ color: colors.muted }}>
+                No credit card · No commitment · Just an email
+              </p>
+              <p className="text-[11px]" style={{ color: colors.muted }}>
+                No promotional emails. We only write when Pro access opens.
+              </p>
+            </div>
           )}
         </div>
       </Reveal>
@@ -908,7 +915,7 @@ export default function Landing() {
     >
       <ScrollProgress containerRef={containerRef} />
 
-      <Nav onCTA={handleCTA} />
+      <Nav onCTA={handleCTA} containerRef={containerRef} />
 
       <main className="relative z-10">
         <Hero onCTA={handleCTA} containerRef={containerRef} />
