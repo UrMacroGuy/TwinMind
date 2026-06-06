@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { INFERENCE_CONFIGURE_NVIDIA } from '../shared/constants'
 import { AIAnalyzer } from '../backend/services/AIAnalyzer'
+import { clearNvidiaCache } from '../backend/services/nvidiaClient'
 
 import { initDb, closeDb, persistNow } from '../backend/database/connection'
 import { MemoryRepository } from '../backend/repositories/MemoryRepository'
@@ -261,6 +262,7 @@ app.whenReady().then(async () => {
   // The actual key value is never sent back — only a boolean status.
   ipcMain.handle('nvidia:set-key', (_, apiKey: string) => {
     const trimmed = (apiKey ?? '').trim()
+    clearNvidiaCache() // key changed — drop any responses cached under the old key
     if (!trimmed) {
       clearApiKey(userData)
       aiAnalyzer.reset()
@@ -283,6 +285,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('nvidia:clear-key', () => {
     clearApiKey(userData)
+    clearNvidiaCache()
     aiAnalyzer.reset()
     twinAgent.setNvidiaConfig({ apiKey: '', enabled: false })
     reflectionService.setNvidiaConfig('') // Clear reflection service key
