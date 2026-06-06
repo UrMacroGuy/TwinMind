@@ -33,9 +33,11 @@ export class TwinAgent {
 
   setNvidiaConfig(config: Partial<NvidiaConfig>): void {
     this.nvidiaConfig = { ...this.nvidiaConfig, ...config }
-    // Auto-enable when a key is provided
-    if (config.apiKey && config.apiKey.length > 10) {
-      this.nvidiaConfig.enabled = config.enabled ?? true
+    if (config.apiKey !== undefined) {
+      this.nvidiaConfig.enabled =
+        config.apiKey.startsWith('nvapi-') && config.apiKey.length > 30
+          ? (config.enabled ?? true)
+          : false
     }
   }
 
