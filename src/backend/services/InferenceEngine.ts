@@ -74,7 +74,7 @@ export class InferenceEngine {
     // Calculate how many unique memories actually contributed to the profile
     const usedMemoryIds = new Set<string>()
     Object.values(traits).forEach(trait => {
-      trait.topEvidenceIds.forEach(id => usedMemoryIds.add(id))
+      trait.topEvidenceIds.forEach((id: string) => usedMemoryIds.add(id))
     })
     motivationDrivers.forEach(driver => {
       driver.evidenceIds.forEach(id => usedMemoryIds.add(id))
@@ -407,7 +407,7 @@ export class InferenceEngine {
     // ── Factor 4: Evidence density and alignment (15% weight) ──
     // How well do motivation drivers align with trait evidence?
     const totalEvidenceIds = new Set<string>()
-    traitValues.forEach(t => t.topEvidenceIds.forEach(id => totalEvidenceIds.add(id)))
+    traitValues.forEach(t => t.topEvidenceIds.forEach((id: string) => totalEvidenceIds.add(id)))
     motivationDrivers.forEach(d => d.evidenceIds.forEach(id => totalEvidenceIds.add(id)))
     const evidenceDensity = totalEvidenceIds.size / memories.length // How much of corpus is used?
     const alignmentScore = motivationDrivers.length > 0
