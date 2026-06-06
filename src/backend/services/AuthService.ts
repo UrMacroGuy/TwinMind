@@ -101,7 +101,7 @@ export class AuthService {
       return { ok: true, session: this.session }
     } catch {
       // Network error — trust the stored session rather than force logout
-      return { ok: true, session: this.session }
+      return { ok: true, session: this.session ?? undefined }
     }
   }
 
