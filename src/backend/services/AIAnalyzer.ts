@@ -18,15 +18,12 @@
 
 import { v4 as uuid } from 'uuid'
 import type { Memory, TwinProfile, BlindSpot, Insight, Project } from '../../shared/types'
-import { NVIDIA_API_URL, NVIDIA_DEFAULT_MODEL } from '../../shared/constants'
+import { NVIDIA_DEFAULT_MODEL } from '../../shared/constants'
+import { nvidiaChat, isValidNvidiaKey, type NvidiaChatMessage } from './nvidiaClient'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
-interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
-
-interface NvidiaResponse {
-  choices: Array<{ message: { content: string }; finish_reason: string }>
-}
+type ChatMessage = NvidiaChatMessage
 
 // ── AIAnalyzer ────────────────────────────────────────────────────────────────
 
@@ -39,72 +36,26 @@ export class AIAnalyzer {
     if (model) this.model = model
   }
 
-  isConfigured(): boolean {
-    return this.apiKey.startsWith('nvapi-') && this.apiKey.length > 30
+  reset(): void {
+    this.apiKey = ''
+    this.model = NVIDIA_DEFAULT_MODEL
   }
 
-  // ── Shared NVIDIA caller ─────────────────────────────────────────────────
+  isConfigured(): boolean {
+    return isValidNvidiaKey(this.apiKey)
+  }
+
+  // ── Shared NVIDIA caller (routes through the throttled client) ────────────
 
   private async chat(messages: ChatMessage[], maxTokens = 900): Promise<string> {
     if (!this.isConfigured()) throw new Error('AIAnalyzer: not configured')
-
-    const body = JSON.stringify({
-      model: this.model, messages,
-      max_tokens: maxTokens, temperature: 0.70, top_p: 0.95, stream: false
-    })
-
-    // ── Browser / Vercel — use fetch() ──────────────────────────────────────
-    if (typeof window !== 'undefined') {
-      const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Accept': 'application/json'
-        },
-        body
-      })
-      if (!res.ok) {
-        const text = await res.text()
-        throw new Error(`NVIDIA API ${res.status}: ${text.slice(0, 300)}`)
-      }
-      const data = await res.json() as NvidiaResponse
-      const content = data.choices?.[0]?.message?.content
-      if (!content) throw new Error('Empty NVIDIA response')
-      return content
-    }
-
-    // ── Electron / Node.js — use https.request() ─────────────────────────
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const https = require('https') as typeof import('https')
-    return new Promise((resolve, reject) => {
-      const req = https.request({
-        hostname: 'integrate.api.nvidia.com', port: 443,
-        path: '/v1/chat/completions', method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Accept': 'application/json',
-          'Content-Length': Buffer.byteLength(body)
-        }
-      }, (res) => {
-        let raw = ''
-        res.on('data', (chunk: Buffer) => { raw += chunk.toString() })
-        res.on('end', () => {
-          if (res.statusCode !== 200) {
-            reject(new Error(`NVIDIA API ${res.statusCode}: ${raw.slice(0, 300)}`)); return
-          }
-          try {
-            const data = JSON.parse(raw) as NvidiaResponse
-            const content = data.choices?.[0]?.message?.content
-            if (!content) reject(new Error('Empty NVIDIA response'))
-            else resolve(content)
-          } catch { reject(new Error(`NVIDIA parse error: ${raw.slice(0, 200)}`)) }
-        })
-      })
-      req.on('error', (e: Error) => reject(e))
-      req.write(body)
-      req.end()
+    return nvidiaChat({
+      apiKey: this.apiKey,
+      model: this.model,
+      messages,
+      maxTokens,
+      temperature: 0.70,
+      topP: 0.95,
     })
   }
 
