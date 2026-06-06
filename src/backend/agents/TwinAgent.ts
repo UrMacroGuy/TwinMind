@@ -4,21 +4,13 @@ import type {
 } from '../../shared/types'
 import type { EmbeddingService } from '../services/EmbeddingService'
 import { GoalAnalyzer, type GoalContext } from '../services/GoalAnalyzer'
-import { TRAIT_LABELS, NVIDIA_API_URL, NVIDIA_DEFAULT_MODEL } from '../../shared/constants'
+import { TRAIT_LABELS, NVIDIA_DEFAULT_MODEL } from '../../shared/constants'
+import { nvidiaChat, isValidNvidiaKey, type NvidiaChatMessage } from '../services/nvidiaClient'
 
 interface NvidiaConfig {
   apiKey: string
   model: string
   enabled: boolean
-}
-
-interface NvidiaChatMessage {
-  role: 'system' | 'user' | 'assistant'
-  content: string
-}
-
-interface NvidiaResponse {
-  choices: Array<{ message: { content: string }; finish_reason: string }>
 }
 
 export class TwinAgent {
@@ -34,84 +26,24 @@ export class TwinAgent {
   setNvidiaConfig(config: Partial<NvidiaConfig>): void {
     this.nvidiaConfig = { ...this.nvidiaConfig, ...config }
     if (config.apiKey !== undefined) {
-      this.nvidiaConfig.enabled =
-        config.apiKey.startsWith('nvapi-') && config.apiKey.length > 30
-          ? (config.enabled ?? true)
-          : false
+      this.nvidiaConfig.enabled = isValidNvidiaKey(config.apiKey)
+        ? (config.enabled ?? true)
+        : false
     }
   }
 
-  /** Shared NVIDIA API caller — uses fetch() in browser, https in Node/Electron. */
+  /** Shared NVIDIA API caller — routes through the throttled client. */
   private async nvidiaChat(messages: NvidiaChatMessage[], maxTokens = 1024): Promise<string> {
     if (!this.nvidiaConfig.enabled || !this.nvidiaConfig.apiKey) {
       return Promise.reject(new Error('NVIDIA not configured'))
     }
-    const body = JSON.stringify({
+    return nvidiaChat({
+      apiKey: this.nvidiaConfig.apiKey,
       model: this.nvidiaConfig.model,
       messages,
-      max_tokens: maxTokens,
+      maxTokens,
       temperature: 0.72,
-      top_p: 0.95,
-      stream: false
-    })
-
-    // Browser environment — use fetch()
-    if (typeof window !== 'undefined') {
-      const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.nvidiaConfig.apiKey}`,
-          'Accept': 'application/json'
-        },
-        body
-      })
-      if (!res.ok) {
-        const text = await res.text()
-        throw new Error(`NVIDIA API ${res.status}: ${text.slice(0, 300)}`)
-      }
-      const data = await res.json() as NvidiaResponse
-      const content = data.choices?.[0]?.message?.content
-      if (!content) throw new Error('Empty NVIDIA response')
-      return content
-    }
-
-    // Node.js / Electron — use https module
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const https = require('https') as typeof import('https')
-    return new Promise((resolve, reject) => {
-      const req = https.request({
-        hostname: 'integrate.api.nvidia.com',
-        port: 443,
-        path: '/v1/chat/completions',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.nvidiaConfig.apiKey}`,
-          'Accept': 'application/json',
-          'Content-Length': Buffer.byteLength(body)
-        }
-      }, (res) => {
-        let raw = ''
-        res.on('data', (chunk: Buffer) => { raw += chunk.toString() })
-        res.on('end', () => {
-          if (res.statusCode !== 200) {
-            reject(new Error(`NVIDIA API ${res.statusCode}: ${raw.slice(0, 300)}`))
-            return
-          }
-          try {
-            const data = JSON.parse(raw) as NvidiaResponse
-            const content = data.choices?.[0]?.message?.content
-            if (!content) reject(new Error('Empty NVIDIA response'))
-            else resolve(content)
-          } catch (e) {
-            reject(new Error(`NVIDIA parse error: ${raw.slice(0, 200)}`))
-          }
-        })
-      })
-      req.on('error', (e: Error) => reject(e))
-      req.write(body)
-      req.end()
+      topP: 0.95,
     })
   }
 
