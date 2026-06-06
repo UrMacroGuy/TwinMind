@@ -1,12 +1,14 @@
 import { useRef, useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'framer-motion'
+import {
+  motion, useScroll, useTransform, useInView, AnimatePresence,
+  useMotionValue, useSpring, useMotionTemplate,
+} from 'framer-motion'
 import {
   Eye, Zap, Brain, ArrowRight, ChevronDown,
   Instagram, Twitter,
   type LucideIcon,
 } from 'lucide-react'
-import { useLicenseStore } from '@store/licenseStore'
 
 const env = (import.meta as unknown as { env: Record<string, string> }).env
 const CLERK_ENABLED = Boolean(env?.VITE_CLERK_PUBLISHABLE_KEY)
@@ -60,6 +62,210 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
   )
 }
 
+// ─── Aurora background ────────────────────────────────────────────────────────
+// Soft, slow-drifting colour blobs that give the hero depth without imagery.
+function AuroraBackground() {
+  const blobs = [
+    { color: colors.deepGreen, size: 520, x: '8%',  y: '12%', dur: 19, delay: 0   },
+    { color: colors.actionBlue, size: 460, x: '72%', y: '6%',  dur: 23, delay: 1.5 },
+    { color: colors.coral,      size: 400, x: '60%', y: '58%', dur: 27, delay: 0.8 },
+  ]
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      {blobs.map((b, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full"
+          style={{
+            width: b.size, height: b.size, left: b.x, top: b.y,
+            background: b.color,
+            filter: 'blur(90px)',
+            opacity: 0.16,
+          }}
+          animate={{
+            x: [0, 40, -30, 0],
+            y: [0, -34, 26, 0],
+            scale: [1, 1.12, 0.94, 1],
+          }}
+          transition={{ duration: b.dur, delay: b.delay, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      ))}
+      {/* Fine grid overlay for a crafted, technical texture */}
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            `linear-gradient(${colors.hairline}55 1px, transparent 1px), linear-gradient(90deg, ${colors.hairline}55 1px, transparent 1px)`,
+          backgroundSize: '64px 64px',
+          maskImage: 'radial-gradient(ellipse 75% 60% at 50% 35%, #000 35%, transparent 78%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 75% 60% at 50% 35%, #000 35%, transparent 78%)',
+          opacity: 0.5,
+        }}
+      />
+    </div>
+  )
+}
+
+// ─── Cursor glow ──────────────────────────────────────────────────────────────
+// A subtle light that trails the pointer. Fine-pointer devices only.
+function CursorGlow() {
+  const x = useMotionValue(-400)
+  const y = useMotionValue(-400)
+  const sx = useSpring(x, { stiffness: 220, damping: 28, mass: 0.4 })
+  const sy = useSpring(y, { stiffness: 220, damping: 28, mass: 0.4 })
+  const [enabled, setEnabled] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!window.matchMedia?.('(pointer: fine)').matches) return
+    setEnabled(true)
+    const move = (e: MouseEvent) => { x.set(e.clientX - 250); y.set(e.clientY - 250) }
+    window.addEventListener('mousemove', move)
+    return () => window.removeEventListener('mousemove', move)
+  }, [x, y])
+
+  if (!enabled) return null
+  return (
+    <motion.div
+      className="pointer-events-none fixed z-[90] rounded-full"
+      style={{
+        x: sx, y: sy, width: 500, height: 500,
+        background: `radial-gradient(circle, ${colors.deepGreen}14 0%, transparent 60%)`,
+      }}
+      aria-hidden
+    />
+  )
+}
+
+// ─── Magnetic wrapper ─────────────────────────────────────────────────────────
+// Pulls its child slightly toward the cursor on hover for a tactile feel.
+function Magnetic({ children, strength = 0.4 }: { children: React.ReactNode; strength?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const sx = useSpring(x, { stiffness: 260, damping: 18 })
+  const sy = useSpring(y, { stiffness: 260, damping: 18 })
+
+  const onMove = (e: React.MouseEvent) => {
+    const el = ref.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    x.set((e.clientX - (r.left + r.width / 2)) * strength)
+    y.set((e.clientY - (r.top + r.height / 2)) * strength)
+  }
+  const reset = () => { x.set(0); y.set(0) }
+
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={reset}
+      style={{ x: sx, y: sy, display: 'inline-block' }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+// ─── Word-by-word headline reveal ─────────────────────────────────────────────
+function SplitHeadline({ text, className, style }: { text: string; className?: string; style?: React.CSSProperties }) {
+  const words = text.split(' ')
+  return (
+    <h1 className={className} style={style}>
+      {words.map((w, i) => (
+        <span key={i} className="inline-block overflow-hidden align-bottom" style={{ paddingBottom: '0.06em' }}>
+          <motion.span
+            className="inline-block"
+            initial={{ y: '110%', opacity: 0 }}
+            animate={{ y: '0%', opacity: 1 }}
+            transition={{ delay: 0.25 + i * 0.07, duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {w}{i < words.length - 1 ? ' ' : ''}
+          </motion.span>
+        </span>
+      ))}
+    </h1>
+  )
+}
+
+// ─── Count-up number (animates when scrolled into view) ───────────────────────
+function CountUp({ to, suffix = '', duration = 1.6 }: { to: number; suffix?: string; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const inView = useInView(ref, { once: true, margin: '-60px' })
+  const [val, setVal] = useState(0)
+  useEffect(() => {
+    if (!inView) return
+    let raf = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const p = Math.min((now - start) / (duration * 1000), 1)
+      const eased = 1 - Math.pow(1 - p, 3)
+      setVal(to * eased)
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [inView, to, duration])
+  const display = to % 1 === 0 ? Math.round(val).toString() : val.toFixed(1)
+  return <span ref={ref}>{display}{suffix}</span>
+}
+
+// ─── Spotlight card ───────────────────────────────────────────────────────────
+// A card with a radial highlight that follows the cursor across its surface.
+function SpotlightCard({ children, className, style, accent }: {
+  children: React.ReactNode; className?: string; style?: React.CSSProperties; accent: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const mx = useMotionValue(-200)
+  const my = useMotionValue(-200)
+  const bg = useMotionTemplate`radial-gradient(220px circle at ${mx}px ${my}px, ${accent}22, transparent 70%)`
+
+  const onMove = (e: React.MouseEvent) => {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r) return
+    mx.set(e.clientX - r.left)
+    my.set(e.clientY - r.top)
+  }
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={onMove}
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.3 }}
+      className={className}
+      style={{ position: 'relative', ...style }}
+    >
+      <motion.div
+        className="pointer-events-none absolute inset-0 rounded-[inherit]"
+        style={{ background: bg }}
+        aria-hidden
+      />
+      <div style={{ position: 'relative' }}>{children}</div>
+    </motion.div>
+  )
+}
+
+// ─── Infinite marquee ─────────────────────────────────────────────────────────
+function Marquee({ items }: { items: string[] }) {
+  const row = [...items, ...items]
+  return (
+    <div className="relative overflow-hidden py-6" style={{ borderTop: `1px solid ${colors.hairline}`, borderBottom: `1px solid ${colors.hairline}` }}>
+      <motion.div
+        className="flex whitespace-nowrap"
+        animate={{ x: ['0%', '-50%'] }}
+        transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+      >
+        {row.map((item, i) => (
+          <span key={i} className="flex items-center text-[14px] font-medium" style={{ color: colors.body_muted }}>
+            <span className="px-6">{item}</span>
+            <span style={{ color: colors.deepGreen }}>✦</span>
+          </span>
+        ))}
+      </motion.div>
+    </div>
+  )
+}
+
 // ─── Nav ─────────────────────────────────────────────────────────────────────
 function Nav({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.RefObject<HTMLDivElement> }) {
   const [scrolled, setScrolled] = useState(false)
@@ -96,15 +302,17 @@ function Nav({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.R
       </div>
 
       {/* CTA */}
-      <motion.button
-        onClick={onCTA}
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-        className="flex items-center gap-2 px-6 py-2.5 rounded-full text-[13px] font-medium text-white transition-all duration-200"
-        style={{ background: colors.primary }}
-      >
-        Get Started <ArrowRight size={13} />
-      </motion.button>
+      <Magnetic strength={0.3}>
+        <motion.button
+          onClick={onCTA}
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          className="flex items-center gap-2 px-6 py-2.5 rounded-full text-[13px] font-medium text-white transition-colors duration-200"
+          style={{ background: colors.primary }}
+        >
+          Get Started <ArrowRight size={13} />
+        </motion.button>
+      </Magnetic>
     </motion.nav>
   )
 }
@@ -119,34 +327,40 @@ function Hero({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.
   return (
     <section ref={heroRef} className="relative min-h-screen flex flex-col items-center justify-center px-6 pt-32 pb-16 text-center overflow-hidden" style={{ background: colors.canvas }}>
 
-      {/* Headline */}
-      <motion.div style={{ y: textY, opacity }}>
-        <motion.p
-          className="text-[12px] font-semibold uppercase tracking-[0.2em] mb-8"
-          style={{ color: colors.deepGreen }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2, duration: 0.6 }}
-        >
-          Psychological self-intelligence
-        </motion.p>
+      <AuroraBackground />
 
-        <motion.h1
-          className="text-[56px] md:text-[72px] lg:text-[96px] font-normal leading-[0.95] tracking-[-0.04em] mb-8 max-w-5xl"
-          style={{ color: colors.ink, letterSpacing: '-1.92px' }}
-          initial={{ opacity: 0, y: 20 }}
+      {/* Headline */}
+      <motion.div className="relative z-10" style={{ y: textY, opacity }}>
+        <motion.div
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-8"
+          style={{ background: `${colors.deepGreen}0e`, border: `1px solid ${colors.deepGreen}28` }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.15, duration: 0.6 }}
         >
-          See the patterns<br />shaping you.
-        </motion.h1>
+          <motion.span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ background: colors.deepGreen }}
+            animate={{ opacity: [0.4, 1, 0.4] }}
+            transition={{ duration: 2, repeat: Infinity }}
+          />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: colors.deepGreen }}>
+            Psychological self-intelligence
+          </span>
+        </motion.div>
+
+        <SplitHeadline
+          text="See the patterns shaping you."
+          className="text-[56px] md:text-[72px] lg:text-[96px] font-normal leading-[0.95] tracking-[-0.04em] mb-8 max-w-5xl mx-auto"
+          style={{ color: colors.ink, letterSpacing: '-1.92px' }}
+        />
 
         <motion.p
           className="text-[18px] leading-[1.4] max-w-[640px] mx-auto mb-12"
           style={{ color: colors.muted }}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.7, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
           Orivane builds a psychological model from what you write — revealing blind spots, hidden drivers, and the patterns most people never see in themselves.
         </motion.p>
@@ -155,17 +369,19 @@ function Hero({ onCTA, containerRef }: { onCTA: () => void; containerRef: React.
           className="flex flex-col sm:flex-row items-center justify-center gap-4"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.85, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         >
-          <motion.button
-            onClick={onCTA}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="flex items-center gap-2.5 px-8 py-3 rounded-full text-[14px] font-medium text-white transition-all duration-200"
-            style={{ background: colors.primary }}
-          >
-            Start understanding yourself <ArrowRight size={15} />
-          </motion.button>
+          <Magnetic>
+            <motion.button
+              onClick={onCTA}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="flex items-center gap-2.5 px-8 py-3.5 rounded-full text-[14px] font-medium text-white transition-colors duration-200"
+              style={{ background: colors.primary, boxShadow: `0 10px 30px -8px ${colors.deepGreen}55` }}
+            >
+              Start understanding yourself <ArrowRight size={15} />
+            </motion.button>
+          </Magnetic>
           <span className="text-[12px]" style={{ color: colors.muted }}>
             Free · Private · Local-first
           </span>
@@ -322,10 +538,9 @@ function FeaturesSection() {
             const Icon = f.icon
             return (
               <Reveal key={f.label} delay={i * 0.1}>
-                <motion.div
-                  whileHover={{ y: -4 }}
-                  transition={{ duration: 0.3 }}
-                  className="relative rounded-lg p-7 h-full flex flex-col"
+                <SpotlightCard
+                  accent={f.color}
+                  className="rounded-lg p-7 h-full flex flex-col"
                   style={{
                     background: colors.softStone,
                     border: `1px solid ${colors.hairline}`,
@@ -356,7 +571,7 @@ function FeaturesSection() {
                       {f.detail}
                     </span>
                   </div>
-                </motion.div>
+                </SpotlightCard>
               </Reveal>
             )
           })}
@@ -563,15 +778,17 @@ function FinalCTA({ onCTA }: { onCTA: () => void }) {
           <p className="text-[16px] leading-relaxed mb-10" style={{ color: colors.body_muted }}>
             You already know something is off. Orivane helps you see exactly what it is.
           </p>
+          <Magnetic>
           <motion.button
             onClick={onCTA}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
             className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full text-[15px] font-medium text-white"
-            style={{ background: colors.primary }}
+            style={{ background: colors.primary, boxShadow: `0 12px 34px -10px ${colors.deepGreen}66` }}
           >
             Open Orivane <ArrowRight size={16} />
           </motion.button>
+          </Magnetic>
           <p className="mt-4 text-[12px]" style={{ color: colors.muted }}>
             Free to use · No account required to start
           </p>
@@ -886,16 +1103,42 @@ function Footer() {
   )
 }
 
+// ─── Stats band ───────────────────────────────────────────────────────────────
+const STATS: { value: number; suffix: string; label: string }[] = [
+  { value: 8,   suffix: '',   label: 'Personality dimensions modelled' },
+  { value: 100, suffix: '%',  label: 'Processed locally, on your device' },
+  { value: 15,  suffix: '+',  label: 'Reflections to unlock simulations' },
+  { value: 0,   suffix: '',   label: 'Data points ever sold' },
+]
+
+function StatsBand() {
+  return (
+    <section className="relative py-20 px-6" style={{ background: colors.canvas }}>
+      <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
+        {STATS.map((s, i) => (
+          <Reveal key={s.label} delay={i * 0.08}>
+            <div className="text-center">
+              <p
+                className="text-[44px] md:text-[56px] font-normal leading-none mb-3 tabular-nums"
+                style={{ color: colors.deepGreen, letterSpacing: '-0.03em' }}
+              >
+                <CountUp to={s.value} suffix={s.suffix} />
+              </p>
+              <p className="text-[12px] leading-snug" style={{ color: colors.body_muted }}>
+                {s.label}
+              </p>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 // ─── Root ─────────────────────────────────────────────────────────────────────
 export default function Landing() {
-  const isPro      = useLicenseStore(s => s.isPro)
   const navigate   = useNavigate()
   const containerRef = useRef<HTMLDivElement>(null)
-
-  // Pro users skip the landing
-  useEffect(() => {
-    if (isPro) navigate('/dashboard', { replace: true })
-  }, [isPro, navigate])
 
   const handleCTA = useCallback(() => {
     if (CLERK_ENABLED) {
@@ -905,8 +1148,6 @@ export default function Landing() {
     }
   }, [navigate])
 
-  if (isPro) return null
-
   return (
     <div
       ref={containerRef}
@@ -914,13 +1155,19 @@ export default function Landing() {
       style={{ background: colors.canvas, color: colors.ink }}
     >
       <ScrollProgress containerRef={containerRef} />
+      <CursorGlow />
 
       <Nav onCTA={handleCTA} containerRef={containerRef} />
 
       <main className="relative z-10">
         <Hero onCTA={handleCTA} containerRef={containerRef} />
+        <Marquee items={[
+          'Blind spot detection', 'Future simulator', 'Eight personality dimensions',
+          'Evidence-grounded insights', 'Local-first privacy', 'Your own psychological model',
+        ]} />
         <QuestionsSection />
         <FeaturesSection />
+        <StatsBand />
         <HowItWorksSection />
         <PrivacySection />
         <TestimonialsSection />
