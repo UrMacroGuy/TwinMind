@@ -16,60 +16,23 @@
  *   - What theme everything in their life orbits around
  */
 
-import * as https from 'https'
 import type { Memory, KnowledgeGraphData, GraphAnalysis, GraphInsight } from '../../shared/types'
+import { nvidiaChat } from './nvidiaClient'
 
 // ── Dedicated graph-only API key ──────────────────────────────────────────────
 const GRAPH_API_KEY  = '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'
-const GRAPH_HOSTNAME = 'integrate.api.nvidia.com'
-const GRAPH_PATH     = '/v1/chat/completions'
 const GRAPH_MODEL    = 'meta/llama-3.1-8b-instruct'
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function httpsPost(body: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const options: https.RequestOptions = {
-      hostname: GRAPH_HOSTNAME,
-      path:     GRAPH_PATH,
-      method:   'POST',
-      headers: {
-        'Content-Type':   'application/json',
-        'Authorization':  `Bearer ${GRAPH_API_KEY}`,
-        'Content-Length': Buffer.byteLength(body)
-      }
-    }
-
-    const req = https.request(options, res => {
-      let data = ''
-      res.on('data', chunk => { data += chunk })
-      res.on('end', () => {
-        try {
-          const parsed = JSON.parse(data)
-          const content = parsed?.choices?.[0]?.message?.content ?? ''
-          if (!content) reject(new Error(`NVIDIA graph API empty response: ${data.slice(0, 200)}`))
-          else resolve(content)
-        } catch (e) {
-          reject(new Error(`NVIDIA graph API parse error: ${String(e)}`))
-        }
-      })
-    })
-
-    req.on('error', reject)
-    req.setTimeout(25_000, () => { req.destroy(); reject(new Error('NVIDIA graph API timeout')) })
-    req.write(body)
-    req.end()
-  })
-}
-
 async function callNvidia(prompt: string, maxTokens = 400): Promise<string> {
-  const body = JSON.stringify({
+  return nvidiaChat({
+    apiKey:      GRAPH_API_KEY,
     model:       GRAPH_MODEL,
     messages:    [{ role: 'user', content: prompt }],
-    max_tokens:  maxTokens,
-    temperature: 0.3
+    maxTokens,
+    temperature: 0.3,
   })
-  return httpsPost(body)
 }
 
 // ── Graph serializer ─────────────────────────────────────────────────────────
