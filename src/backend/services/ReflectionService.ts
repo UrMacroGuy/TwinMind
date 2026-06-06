@@ -11,6 +11,7 @@
 
 import { v4 as uuid } from 'uuid'
 import type { Memory, TwinProfile } from '../../shared/types'
+import { nvidiaChat as callNvidia, isValidNvidiaKey } from './nvidiaClient'
 
 interface ReflectionQuestion {
   id: string
@@ -152,7 +153,7 @@ export class ReflectionService {
     const trimmed = apiKey.trim()
     this.nvidiaConfig.apiKey = trimmed
     if (model) this.nvidiaConfig.model = model
-    this.nvidiaConfig.enabled = trimmed.startsWith('nvapi-') && trimmed.length > 30
+    this.nvidiaConfig.enabled = isValidNvidiaKey(trimmed)
   }
 
   isConfigured(): boolean {
@@ -299,72 +300,18 @@ Generate a personalized reflection response that:
   }
 
   /**
-   * Call NVIDIA NIM chat API — uses fetch() in browser, https in Node.js/Electron.
+   * Call NVIDIA NIM chat API — routes through the shared throttled client.
+   * Reflection answers should stay fresh per-input, so the cache is bypassed.
    */
   private async nvidiaChat(messages: NvidiaMessage[], maxTokens: number): Promise<string> {
-    const body = JSON.stringify({
+    return callNvidia({
+      apiKey: this.nvidiaConfig.apiKey,
       model: this.nvidiaConfig.model,
       messages,
-      max_tokens: maxTokens,
+      maxTokens,
       temperature: 0.8,
-      top_p: 0.95,
-      stream: false
-    })
-
-    // Browser environment — use fetch()
-    if (typeof window !== 'undefined') {
-      const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.nvidiaConfig.apiKey}`,
-          'Accept': 'application/json'
-        },
-        body
-      })
-      if (!res.ok) {
-        const text = await res.text()
-        throw new Error(`NVIDIA API ${res.status}: ${text.slice(0, 300)}`)
-      }
-      const data = (await res.json()) as { choices?: Array<{ message: { content: string } }> }
-      const content = data.choices?.[0]?.message?.content
-      if (!content) throw new Error('Empty NVIDIA response')
-      return content
-    }
-
-    // Node.js / Electron — use https module
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const https = require('https') as typeof import('https')
-    return new Promise((resolve, reject) => {
-      const req = https.request({
-        hostname: 'integrate.api.nvidia.com',
-        port: 443,
-        path: '/v1/chat/completions',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.nvidiaConfig.apiKey}`,
-          'Accept': 'application/json',
-          'Content-Length': Buffer.byteLength(body)
-        }
-      }, (res) => {
-        let raw = ''
-        res.on('data', (chunk: Buffer) => { raw += chunk.toString() })
-        res.on('end', () => {
-          if (res.statusCode !== 200) {
-            reject(new Error(`NVIDIA API ${res.statusCode}: ${raw.slice(0, 300)}`)); return
-          }
-          try {
-            const data = JSON.parse(raw) as { choices?: Array<{ message: { content: string } }> }
-            const content = data.choices?.[0]?.message?.content
-            if (!content) reject(new Error('Empty NVIDIA response'))
-            else resolve(content)
-          } catch { reject(new Error(`NVIDIA parse error: ${raw.slice(0, 200)}`)) }
-        })
-      })
-      req.on('error', (e: Error) => reject(e))
-      req.write(body)
-      req.end()
+      topP: 0.95,
+      cacheTtlMs: 0,
     })
   }
 
