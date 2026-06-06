@@ -128,6 +128,16 @@ export class SyncService {
     } catch { /* non-fatal */ }
   }
 
+  async deleteProject(id: string): Promise<void> {
+    if (!this.isReady) return
+    try {
+      await fetch(this.url(`/api/projects/${id}`), {
+        method: 'DELETE',
+        headers: this.headers,
+      })
+    } catch { /* non-fatal */ }
+  }
+
   // ── Pull (cloud → local, returns raw rows) ───────────────────────────────────
 
   async pullMemories(): Promise<Record<string, unknown>[]> {
