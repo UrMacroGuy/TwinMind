@@ -130,7 +130,7 @@ export function registerReflectionHandlers(
    */
   ipcMain.handle('REFLECTION_CHECK_API', () => {
     try {
-      return { configured: true } // Would check if API key is set
+      return { configured: reflectionService.isConfigured() }
     } catch (err) {
       console.error('[REFLECTION_CHECK_API] error:', err)
       throw err
