@@ -34,6 +34,11 @@ const THEME_COLORS: Record<string, string> = {
   oled:   '#000000',
 }
 
+// In the installed desktop app we skip the marketing landing and go straight to
+// the dashboard; on the public web build "/" shows the Landing page instead.
+const IS_ELECTRON =
+  typeof navigator !== 'undefined' && /electron/i.test(navigator.userAgent)
+
 // ── Inner app (needs window.api to already be set) ────────────────────────────
 
 function AppInner() {
@@ -77,10 +82,12 @@ function AppInner() {
       <FeedbackWidget />
 
       <Routes>
-        {/* Public routes — visible without auth */}
-        <Route path="/"        element={<Navigate to="/dashboard" replace />} />
+        {/* Entry — marketing Landing on web, straight to dashboard on desktop */}
+        <Route path="/" element={IS_ELECTRON ? <Navigate to="/dashboard" replace /> : <Landing />} />
+        {/* Always-reachable marketing page (direct link, and preview/QA) */}
+        <Route path="/landing" element={<Landing />} />
 
-        {/* Protected routes */}
+        {/* App routes */}
         <Route path="/" element={<Layout />}>
           <Route path="dashboard"  element={<Dashboard />} />
           <Route path="twin"       element={<TwinProfile />} />
